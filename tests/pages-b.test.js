@@ -184,7 +184,11 @@ async function loadPage(name) {
   const code = readFileSync(outfile, 'utf8')
   const mod = { exports: {} }
   const win = { __postapiQueue: [] }
-  vm.runInNewContext(code, { window: win, module: mod, exports: mod.exports, require: requireShim, console })
+  // settings 页 storeRoot 轮询用到定时器：与浏览器一致地暴露最小定时器面
+  vm.runInNewContext(code, {
+    window: win, module: mod, exports: mod.exports, require: requireShim, console,
+    setInterval, clearInterval, setTimeout, clearTimeout,
+  })
   return { exports: mod.exports, queue: win.__postapiQueue, code }
 }
 
@@ -642,14 +646,16 @@ t('history.replayPayload：折算成 debug 请求快照', async () => {
   if (bare.method !== 'GET' || bare.headers.length !== 0 || bare.body !== '') throw new Error('缺 request 时未回落')
 })
 
-t('schema 渲染：.pp-json-editor 编辑器 + 校验结果用 .pp-note-ok/.pp-note-bad', async () => {
+t('schema 渲染：JsonEditor 组件（.pp-json-editor）+ 校验结果用 .pp-note-ok/.pp-note-bad', async () => {
   const ok = await drive('schema', {
     storage: { listProjects: async () => [{ id: 'p1', name: 'P1' }], getProject: async () => ({ id: 'p1', schemas: [] }) },
   }, null, async (tree) => { await buttonByText(tree, '校验').props.onClick() })
   const okNodes = collectNodes(ok.tree)
-  if (!okNodes.some((n) => n.type === 'textarea' && String(n.props.className || '').includes('pp-json-editor'))) {
-    throw new Error('JSON 编辑区未使用 .pp-json-editor')
-  }
+  // schema 页复用共用的 JsonEditor 组件（与调试页同款，自带格式化/压缩工具条）：
+  // 组件是函数节点，collectNodes 不下钻，这里断言页面挂了 JsonEditor 元素本身
+  const findJsonEditor = (nodes) => nodes.find((n) => typeof n.type === 'function' && n.type.name === 'JsonEditor')
+  const je = findJsonEditor(okNodes)
+  if (!je) throw new Error('JSON 编辑区未复用 JsonEditor 组件')
   if (!okNodes.some((n) => String(n.props.className || '').includes('pp-note-ok'))) {
     throw new Error('校验通过未使用 .pp-note-ok：' + okNodes.map((n) => n.props.className).filter(Boolean).join('|'))
   }
@@ -657,8 +663,9 @@ t('schema 渲染：.pp-json-editor 编辑器 + 校验结果用 .pp-note-ok/.pp-n
   const bad = await drive('schema', {
     storage: { listProjects: async () => [{ id: 'p1', name: 'P1' }], getProject: async () => ({ id: 'p1', schemas: [] }) },
   }, null, async (tree, stub, rerender) => {
-    const ta = collectNodes(tree).find((n) => n.type === 'textarea')
-    ta.props.onChange({ target: { value: '{bad' } })
+    const editor = findJsonEditor(collectNodes(tree))
+    // JsonEditor 的 onChange 回传纯文本值（不是 event）
+    editor.props.onChange('{bad')
     const tree2 = await rerender()
     await buttonByText(tree2, '校验').props.onClick()
   })
@@ -692,16 +699,18 @@ t('test.summarizeResult：透传 error 字段', async () => {
   if (r.error !== 'runner 不可用') throw new Error('error 未透传')
 })
 
-t('test.casesOf / scenariosOf：顶层优先，回落 settings 子键，过滤非法项', async () => {
+t('test.casesOf / scenariosOf：settings 子键优先（运行器落点），回落顶层，过滤非法项', async () => {
   const cf = await ex('test', 'casesOf')
   const sf = await ex('test', 'scenariosOf')
-  const a = cf({ testCases: [{ id: 'c1' }], settings: { testCases: [{ id: 'c2' }] } })
-  if (a.length !== 1 || a[0].id !== 'c1') throw new Error('顶层未优先')
-  const b = cf({ settings: { testCases: [{ id: 'c3' }, null] } })
-  if (b.length !== 1 || b[0].id !== 'c3') throw new Error('settings 回落失败')
+  // 回归：getProject 顶层的 testCases/testScenarios 是 v2 骨架兼容位，空项目时恒为
+  // []，若优先读取会把 settings 里已保存的用例遮蔽成「暂无用例」。
+  const a = cf({ testCases: [{ id: 'stale' }], settings: { testCases: [{ id: 'c1' }] } })
+  if (a.length !== 1 || a[0].id !== 'c1') throw new Error('settings 未优先')
+  const b = cf({ testCases: [{ id: 'legacy' }, null] })
+  if (b.length !== 1 || b[0].id !== 'legacy') throw new Error('顶层回落失败')
   if (cf(null).length !== 0) throw new Error('空项目未返回空数组')
-  const s = sf({ settings: { testScenarios: [{ id: 's1' }] } })
-  if (s.length !== 1 || s[0].id !== 's1') throw new Error('场景回落失败')
+  const s = sf({ testScenarios: [{ id: 'stale' }], settings: { testScenarios: [{ id: 's1' }] } })
+  if (s.length !== 1 || s[0].id !== 's1') throw new Error('场景 settings 未优先')
 })
 
 t('test 渲染：断言表 .pp-table + 运行结果 .pp-result-row/.pp-pill', async () => {
@@ -1205,16 +1214,17 @@ t('search.highlight：大小写不敏感切三段，无命中时 hit 为空', as
   if (empty.hit !== '' || empty.before !== 'abc') throw new Error('空关键字应原样返回')
 })
 
-t('search 真接 api：api.storage.search 被调用且结果分组渲染', async () => {
+t('search 真接 api：URL 带 q= 时自动执行搜索并渲染分组结果', async () => {
   const calls = []
+  // 不点「搜索」：顶栏搜索落地（#/search?q=order）后页面应自动执行查询
   const r = await drive('search', { storage: {
     listProjects: async () => [{ id: 'p1', name: 'P1' }],
     search: async (pid, kw) => {
       calls.push([pid, kw])
       return { endpoints: [{ id: 'e1', name: 'A', method: 'GET' }], schemas: [], folders: [] }
     },
-  } }, { name: 'search', arg: '', query: 'q=order' }, async (tree) => { await buttonByText(tree, '搜索').props.onClick() })
-  if (calls.length !== 1 || calls[0][1] !== 'order') throw new Error('search 调用异常：' + JSON.stringify(calls))
+  } }, { name: 'search', arg: '', query: 'q=order' }, null)
+  if (!calls.some((c) => c[1] === 'order')) throw new Error('未自动执行搜索：' + JSON.stringify(calls))
   // 新结构：分组头「接口」+ 计数徽标「1」
   const txt = collectText(r.tree)
   if (!txt.includes('接口')) throw new Error('结果分组未渲染')

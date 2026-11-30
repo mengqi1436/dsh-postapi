@@ -2,7 +2,7 @@
 
 本项目版本遵循语义化版本；发布包见 https://www.npmjs.com/package/dsh-postapi 。
 
-## 未发布 — Apifox 全页面同构 + 模型工具
+## 0.3.0 — Apifox 全页面同构 + 模型工具 + 宿主 inject 修复
 
 ### 新增
 
@@ -20,6 +20,7 @@
 
 ### 修复
 
+- **宿主加载即抛 `cannot get property "tools" without inject`（整插件异常）**：`src/host/index.js` 的 `inject` 清单缺 `tools`，cordis 受控 ctx 读取未声明属性直接抛错，`?.`/`if` 守卫拦不住；清单补入 `tools`（对齐 dsh-db-tool `lib/index.ts:75` 生产形态），新增 6 例受控 ctx 回归测试固化根因复现。取证与验证见 `docs/rootcause-tools-inject.md` / `docs/verify-tools-inject.md`。
 - **`index.json` 的 `updatedAt` 建项后永不更新**：`listProjects()` 是项目列表唯一读源，导致侧栏时间永远是建项时间。`saveProject` 现在同步索引条目。
 - **v1 索引升级写覆盖并发写（丢写）**：升级写挪进队列并重读磁盘，不再用陈旧快照回写。
 - **桥的 6 条老路由缺 `projectId` 返回 500**：`renameProject` / `deleteProject` / `saveEndpoint` / `deleteEndpoint` / `saveFolder` / `deleteFolder` 改为 400 `INVALID_ARGUMENT`。
@@ -28,10 +29,52 @@
 
 ### 验证
 
-- `node tests/run.js`：348 通过 / 0 失败（基线 332，净增 16 条）
-- `node tests/ui-audit.test.js`：18/18，问题合计 0 处（类名规范 493/493）
-- `node src/client/pages/__tests__/heights.test.js`：PASS (150 checks)
-- `node scripts/smoke-host.mjs`：27 项冒烟全过
+- `node tests/run.js`：500 通过 / 0 失败（26 套件 = master 0.2.1 的 23 套 + 本线新增 debug-parity / live-parity / host-inject）
+- `node scripts/smoke-host.mjs`：30 项冒烟全过
+- `npm run retest`：90 项端到端对比断言全过（合并 0.2.1 功能线后复跑）
+## 0.2.1 — 全功能复测对比（压力 + 异变）修复
+
+### 修复
+
+- **Mock 接口级规则生效**：mock 页保存的 `endpoint.mock.rules` 此前被服务端忽略（只读项目级 `project.mocks`），现规则双来源合并；`endpoint.mock.enabled=false` 时接口级规则跳过。（复测域 10 + host-runtime 新增 2 用例）
+- **前置脚本变量参与请求**：`pm.variables.set` 设置的变量现在参与本次请求的 URL/params/headers/body 模板替换（对齐 Apifox/Postman「先跑前置脚本再定稿请求」语义），脚本变量按 local 最高优先级。（request 新增用例）
+- **坏 JSON body → 400**：桥层非法 JSON / 非 JSON 对象 / 超 2MB 请求体由 500 INTERNAL 修正为 400 INVALID_ARGUMENT（契约 §5 参数错误）。（bridge 用例按契约更新）
+- **历史追加热路径**：`appendHistory` 不再全量 normalize 项目，`historyLimit` 轻量读取 + 进程内缓存（saveProjectSettings/deleteProject 失效）。5000 接口项目 1200 次追加 160.6s → 1.9s（83×）。（storage 新增用例）
+- **Mock 服务并发**：项目读取加 300ms TTL 缓存 + single-flight 合并并发加载（规则改动 300ms 内可见）。5000 接口项目 500 并发 mock 请求 114.7s → 6.5s（17.7×）。
+
+### 测试与工具
+
+- 新增 `npm run retest`（`scripts/parity-retest.mjs`）：对照 feature-matrix 18 功能域 + 桥契约的 90 项端到端断言（真实落盘 + 本地 HTTP/WS 目标服务）。
+- 新增 `npm run stress`（`scripts/stress-test.mjs`）：16 项阈值压测（5000 接口导入/导出/搜索、并发写、Mock 500 并发、20MB 截断、WS 洪泛、深嵌套 Schema、SQLite 万行、沙箱并发）。
+- 新增 `npm run mutation`（`scripts/mutation-test.mjs`）：`src/host` 核心逻辑异变测试（等价变异 + 全套测试验证击杀），总分门槛 60%；首次实测 330 变异体全部击杀（100%）。
+- 套件用例 338 → 342；报告见 `docs/full-parity-retest.md`。
+
+## 0.2.0 — 功能对齐补齐与逐页功能测试
+
+### 功能
+
+- **数据库驱动全族补齐**：MySQL / PostgreSQL / SQL Server / Oracle / MongoDB / Redis / 达梦等七类全部切换 npm 官方包（mysql2 / pg / mssql / oracledb / mongodb / redis / dmDB），新增华为 GaussDB / openGauss 官方驱动（gaussdb-node）；数据库页签从 SQLite 单库扩展到全族真实连接与执行。
+- **gRPC / Dubbo 真调用**：调试与测试场景支持 gRPC 与 Dubbo 后端真实请求。
+- **交互补齐**：接口树与集合支持拖拽排序、右键菜单；项目设置全族补齐。
+- **逐页功能测试**：12 页 E2E 全部跑通，修复 6 项功能缺陷（含菜单二级展开、设置存储路径），补 Before/After 视觉证据截图。
+
+### 测试
+
+- 套件新增 host-grpc / host-drivers 等测试，用例 338 → 413；冒烟 30 项全过；dist/client.js 同步重建。
+
+## 0.1.0 — 核心功能对标 Apifox（WebSocket 调试 / 数据库操作 / Apifox·YApi 导入）
+
+### 功能
+
+- **WebSocket 调试真实现**（feature-matrix 域 3 由 P2 提升为 P1）：调试页新增 HTTP/WebSocket 协议切换；WS 模式支持连接 / 发送消息 / 增量消息日志（1s 轮询）/ 断开，握手头、`{{var}}` 变量与 bearer/basic/apikey 认证注入语义对齐 HTTP 管线，http(s) 地址自动归一 ws(s)。宿主新增 `src/host/ws-client.js`（连接注册表，消息上限 200 条）与 `/ws/open|send|messages|close` 四条桥路由。
+- **数据库操作真实现**（域 9 由 P2 提升）：`src/host/db.js` 用 `node:sqlite` 内置模块实现连接测试 / 单语句执行 / 同配置连接复用（行上限 1000，bigint→字符串、BLOB→base64 归一，多语句拒绝）；调试页新增「数据库」页签（连接表单 / 测试连接 / SQL 执行 / 结果表 / 连接存项目 settings.dbConnections）。MySQL / PostgreSQL 未捆绑驱动，显式返回 `UNSUPPORTED_DRIVER`。
+- **导入 Apifox JSON 与 YApi**（域 14 补齐）：`importApifox` 支持 apiCollection/items 树、OpenAPI 风格叶子（parameters/requestBody/responses）与 models/dataSchemas；`importYApi` 支持 list 数组、req_query/req_headers/req_body_* 与 res_body JSON-Schema。导入页与「新建」菜单新增两个格式入口。
+- 桥路由 48 → 57 条；文档页 WebSocket 协议提示更新为「已支持真实连接」。
+
+### 测试与文档
+
+- 套件 16 → 18（新增 `tests/host-ws.test.js`、`tests/host-db.test.js`），用例 328 → 338；桥套件新增 WS 全链路（本地 echo 服务器）、SQLite 真实现、apifox/yapi 路由接线用例；冒烟 27 → 30 项。
+- feature-matrix 域 3/9/14 与 §4 路由表更新。
 
 ## 0.0.1 — 首个 Demo 版本
 

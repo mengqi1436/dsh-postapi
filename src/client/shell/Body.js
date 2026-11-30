@@ -317,6 +317,8 @@ export function PostApiBody({ useTabInfo }) {
   // fixed 定位的顶层面板坐标（贴按钮下方）；子层坐标由 MenuTree 自己算
   const [menuPos, setMenuPos] = useState(null)
   const menuBtnRef = useRef(null)
+  // 点外关闭判定根：挂在 pp-scope 根 div（ref={shellRef}），onDown 用 contains 判内外（origin/master）。
+  const shellRef = useRef(null)
   // rail 项元素引用：浮层坐标由该项的 getBoundingClientRect 算出
   const railRefs = useRef({})
   // 当前展开的 rail 分组 id（空串 = 收起）：12 条路由改为该浮层里的二级菜单
@@ -335,17 +337,23 @@ export function PostApiBody({ useTabInfo }) {
       if (!event) return
       if (event.key === 'Escape') {
         // Esc 逐级收起：先关最深一层，路径空了再关面板；rail 浮层与帮助卡一并收起
-        setMenuPath((prev) => (prev.length > 0 ? prev.slice(0, -1) : prev))
-        setRailMenu('')
+        if (menuPath.length > 0) setMenuPath(menuPath.slice(0, -1))
+        else setMenuOpen(false)
         setHelpOpen(false)
+        setRailMenu('')
       }
     }
     const onDown = (event) => {
       const target = event && event.target
-      if (!target) return
-      // 点在图标轨 / 浮层锚点 / 帮助卡内部：交给各自的 onClick 处理
-      if (target.closest && (target.closest('.pp-rail')
-        || target.closest('.pp-menu-anchor') || target.closest('.pp-help-card'))) return
+      if (!target || !shellRef.current) return
+      if (typeof shellRef.current.contains === 'function' && shellRef.current.contains(target)) {
+        // 点在图标轨 / 侧栏 / 帮助卡 / 菜单内部：交给各自的 onClick 处理。
+        // shellRef 挂在 pp-scope 根（含顶栏）：挂 .pp-shell 时顶栏的菜单项会被
+        // 误判为「外部点击」，一级菜单点开二级前整个面板先被关掉（二级永远打不开）。
+        // v5（本地）结构无 .pp-sider：图标轨 .pp-rail 与浮层锚点一并放行（closest 永不命中 .pp-sider，保留无害）。
+        if (target.closest && (target.closest('.pp-rail') || target.closest('.pp-sider')
+          || target.closest('.pp-help-card') || target.closest('.pp-menu-anchor'))) return
+      }
       setHelpOpen(false)
       setMenuOpen(false)
       setMenuPath([])
@@ -360,7 +368,8 @@ export function PostApiBody({ useTabInfo }) {
       }
     }
     return undefined
-  }, [])
+    // menuPath 进依赖：Esc 需要读到当前展开层级（空路径时改为收起整个面板）
+  }, [menuPath])
 
   // 路由变化时收起帮助卡片（跳转后说明卡不该留在屏幕上）。
   useEffect(() => { setHelpOpen(false) }, [route.name, route.arg])
@@ -432,7 +441,7 @@ export function PostApiBody({ useTabInfo }) {
   }
 
   return (
-    <div className="pp-scope pp-workbench-v2" data-theme={theme} data-route={route.name}>
+    <div className="pp-scope pp-workbench-v2" data-theme={theme} data-route={route.name} ref={shellRef}>
       {/* 外层 80px 图标轨（Apifox .container-u0LQY9，live-measure §6 §8#13）：贯穿全高，
           是 .pp-workbench-v2 的第一列；顶栏与 shell 在第二列，顶栏因此天然从 x=80 开始
           （§8#14），不需要任何 margin 补偿。项内顺序 Icon 在上、文字在下（CSS flex column）。 */}
@@ -533,7 +542,9 @@ export function PostApiBody({ useTabInfo }) {
       <div className="pp-shell">
         {/* 常驻侧栏整列已删除（live-measure §10）：Apifox 只有「图标轨 80 + 页面左面板 270
             + 主区」一列 270，12 条路由改由 rail 项点击后的二级浮层承载，
-            页面自己的 .pp-panel 就是那唯一一列 270。 */}
+            页面自己的 .pp-panel 就是那唯一一列 270。
+            （origin/master 曾有常驻文字菜单侧栏：其导航功能由 rail 浮层的
+            NAV_GROUPS + routesOfGroup 同一套数据承载，两侧 NAV_GROUPS/ROUTES 定义完全一致。） */}
         <main className="pp-main-v2">
           {/* 页签条：Apifox 主页签条 44px（docs/apifox-visual-parity-spec.md §6）。
               当前只承载「当前页」一个页签，结构按卡片式页签建好，后续多开接口时直接复用。 */}

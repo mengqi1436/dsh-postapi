@@ -98,6 +98,10 @@ export function HistoryPage(props) {
   const [method, setMethod] = useState('')
   // 左面板搜索框：按 URL / 方法过滤历史列表（不影响右侧表格的方法筛选）
   const [keyword, setKeyword] = useState('')
+  // 筛选条：状态段（2xx/3xx/4xx/5xx）+ 方法 + URL 关键字
+  const [filterStatus, setFilterStatus] = useState('')
+  const [filterMethod, setFilterMethod] = useState('')
+  const [filterText, setFilterText] = useState('')
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
 
@@ -227,8 +231,18 @@ export function HistoryPage(props) {
     </nav>
   )
 
-  const rows = entries.filter((e) => matchesMethod(e, method))
   const detail = entries.find((e) => e.id === detailId)
+  // 筛选：页头方法下拉 + 状态段按百位分类（无状态码的条目只受关键字/方法筛选影响）
+  const filtered = entries.filter((e) => {
+    if (!matchesMethod(e, method)) return false
+    if (filterStatus) {
+      const seg = String(e.status).charAt(0) + 'xx'
+      if (seg !== filterStatus) return false
+    }
+    if (filterMethod && String(e.method || '').toUpperCase() !== filterMethod) return false
+    if (filterText && String(e.url || '').toLowerCase().indexOf(filterText.toLowerCase()) < 0) return false
+    return true
+  })
 
   return (
     <div className="pp-scope pp-page-flush" data-page="history" ref={rootRef}>
@@ -255,57 +269,74 @@ export function HistoryPage(props) {
       </div>
       <div className="pp-overview-content" style={{ padding: 'var(--sp-4) var(--sp-5)' }}>
         <div className="pp-toolbar">
+          {/* 筛选条：状态 / 方法 / URL 关键字（历史一多靠肉眼扫不过来） */}
+          <select className="pp-select pp-input-sm" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} aria-label="按状态筛选">
+            <option value="">全部状态</option>
+            <option value="2xx">2xx</option>
+            <option value="3xx">3xx</option>
+            <option value="4xx">4xx</option>
+            <option value="5xx">5xx</option>
+          </select>
+          <select className="pp-select pp-input-sm" value={filterMethod} onChange={(e) => setFilterMethod(e.target.value)} aria-label="按方法筛选">
+            <option value="">全部方法</option>
+            {['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+          <input className="pp-input pp-input-sm" style={{ width: '180px' }} placeholder="按 URL 过滤"
+            value={filterText} onChange={(e) => setFilterText(e.target.value)} />
+          <span className="pp-toolbar-spacer" />
           <span className="pp-meta">
             {isMock
               ? '示例数据 — api.storage.getHistory 不可用，以下为文件内 mock'
               : '数据来源：api.storage（getHistory / clearHistory）'}
           </span>
           <span className="pp-toolbar-spacer" />
-          <span className="pp-meta">{rows.length} / {entries.length} 条</span>
+          <span className="pp-meta">{filtered.length} / {entries.length} 条</span>
         </div>
         {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
         {notice ? <div className="pp-note pp-note-ok">{notice}</div> : null}
 
         <div className="pp-card">
           <div className="pp-table-wrap">
-            <table className="pp-table">
-              <thead>
-                <tr>
-                  <th style={{ width: 'var(--col-xl)' }}>时间</th>
-                  <th style={{ width: 'var(--col-sm)' }}>方法</th>
-                  <th>URL</th>
-                  <th style={{ width: 'var(--col-sm)' }}>状态</th>
-                  <th style={{ width: 'var(--col-sm)' }}>耗时</th>
-                  <th style={{ width: 'var(--col-md)' }}>大小</th>
-                  <th style={{ width: 'var(--col-lg)' }}>操作</th>
+          <table className="pp-table pp-table-wide">
+            <thead>
+              <tr>
+                <th style={{ width: 'var(--col-xl)' }}>时间</th>
+                <th style={{ width: 'var(--col-sm)' }}>方法</th>
+                <th>URL</th>
+                <th style={{ width: 'var(--col-sm)' }}>状态</th>
+                <th style={{ width: 'var(--col-sm)' }}>耗时</th>
+                <th style={{ width: 'var(--col-md)' }}>大小</th>
+                <th style={{ width: 'var(--col-lg)' }}>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((e) => (
+                <tr key={e.id} data-active={detailId === e.id ? 'true' : 'false'} data-clickable="true"
+                  onClick={() => setDetailId(detailId === e.id ? '' : e.id)}>
+                  <td className="pp-meta">{fmtDateTime(e.at)}</td>
+                  <td><span className="pp-method" data-method={e.method}>{e.method}</span></td>
+                  <td className="pp-table-mono pp-cell-clip" title={e.url}>{e.url}</td>
+                  <td><span className={pillClass(statusTone(e.status))}>{e.status}</span></td>
+                  <td className="pp-meta">{e.timeMs} ms</td>
+                  <td className="pp-meta">{fmtSize(e.bodySize)}</td>
+                  <td onClick={(ev) => ev.stopPropagation()}>
+                    <span className="pp-row-actions">
+                      <button className="pp-btn pp-btn-sm" onClick={() => setDetailId(detailId === e.id ? '' : e.id)}>详情</button>
+                      <button className="pp-btn pp-btn-sm" onClick={() => replay(e)}>回放</button>
+                    </span>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {rows.map((e) => (
-                  <tr key={e.id} data-active={detailId === e.id ? 'true' : 'false'}
-                    onClick={() => setDetailId(detailId === e.id ? '' : e.id)}>
-                    <td className="pp-meta">{fmtDateTime(e.at)}</td>
-                    <td><span className="pp-method" data-method={e.method}>{e.method}</span></td>
-                    <td className="pp-table-mono pp-ellipsis">{e.url}</td>
-                    <td><span className={pillClass(statusTone(e.status))}>{e.status}</span></td>
-                    <td className="pp-meta">{e.timeMs} ms</td>
-                    <td className="pp-meta">{fmtSize(e.bodySize)}</td>
-                    <td>
-                      <button className="pp-btn pp-btn-sm" onClick={(ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); setDetailId(detailId === e.id ? '' : e.id) }}>详情</button>{' '}
-                      <button className="pp-btn pp-btn-sm" onClick={(ev) => { if (ev && ev.stopPropagation) ev.stopPropagation(); replay(e) }}>回放</button>
-                    </td>
-                  </tr>
-                ))}
-                {rows.length === 0 ? (
-                  <tr><td colSpan={7} className="pp-muted">暂无历史记录，在调试页发送请求后自动记录</td></tr>
-                ) : null}
-              </tbody>
-            </table>
+              ))}
+              {filtered.length === 0 ? (
+                <tr><td colSpan={7} className="pp-muted pp-table-empty">暂无历史记录，在调试页发送请求后自动记录</td></tr>
+              ) : null}
+            </tbody>
+          </table>
           </div>
         </div>
 
         {detail ? (
-          <div className="pp-pane" style={{ marginTop: 'var(--sp-3)' }}>
+          <div className="pp-pane">
             <div className="pp-card-title">详情 · {detail.id}</div>
             <div className="pp-toolbar-inline">
               <span className="pp-meta">状态</span>

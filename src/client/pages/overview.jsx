@@ -18,6 +18,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
+import { ContextMenu } from './components/ContextMenu.jsx'
 
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['overview', OverviewPage]) // 注册表就绪前入队
 
@@ -157,6 +158,9 @@ export function OverviewPage(props) {
   const [formOpen, setFormOpen] = useState(false)
   // 左面板搜索框：只过滤项目列表，不参与任何写操作
   const [projectFilter, setProjectFilter] = useState('')
+  // —— 项目卡片右键菜单（master）：重命名（行内输入）/ 删除（两段式，复用 pendingDelete）——
+  const [cardMenu, setCardMenu] = useState(null)     // { id, x, y }
+  const [cardRename, setCardRename] = useState(null) // { id, name }
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
 
@@ -283,6 +287,58 @@ export function OverviewPage(props) {
     } catch (err) {
       setError('删除项目失败：' + errText(err))
     }
+  }
+
+  // —— 项目卡片右键：重命名（任意卡片，行内输入，storage.renameProject 落库）——
+  const confirmCardRename = async () => {
+    if (!cardRename) return
+    const name = String(cardRename.name || '').trim()
+    if (!name) {
+      setError('新项目名不能为空')
+      return
+    }
+    if (!storage || typeof storage.renameProject !== 'function') {
+      setError('当前桥未提供 api.storage.renameProject')
+      return
+    }
+    setError('')
+    try {
+      await storage.renameProject(cardRename.id, name)
+      setNotice('已重命名：' + name)
+      setCardRename(null)
+      setCardMenu(null)
+      // 改的是当前打开的项目：同步页头重命名输入框与本地详情，避免旧名残留
+      if (cardRename.id === currentId) {
+        setRenameName(name)
+        setProject((prev) => (prev && prev.id === cardRename.id ? { ...prev, name } : prev))
+      }
+      await refresh()
+    } catch (err) {
+      setError('重命名失败：' + errText(err))
+    }
+  }
+
+  /** 卡片右键菜单条目：重命名 → 行内表单；删除 → 复用 pendingDelete 两段式（卡片按钮变「确认删除」）。 */
+  const cardMenuItems = (projectId) => {
+    const hit = (Array.isArray(projects) ? projects : []).find((p) => p && p.id === projectId)
+    return [
+      {
+        label: '重命名',
+        onClick: () => {
+          setCardMenu(null)
+          setCardRename({ id: projectId, name: (hit && hit.name) || '' })
+        },
+      },
+      { divider: true },
+      {
+        label: '删除',
+        danger: true,
+        onClick: () => {
+          setCardMenu(null)
+          deleteProject(projectId) // 首次只标记待确认（行内提示），再点卡片上的「确认删除」执行
+        },
+      },
+    ]
   }
 
   const recent = recentEndpoints(project)
@@ -478,11 +534,38 @@ export function OverviewPage(props) {
         {/* 项目列表：Apifox 项目卡片网格 */}
         <div className="pp-overview-grid">
           {cards.map((p) => (
-            <div key={p.id} className="pp-card pp-card-hover" data-active={currentId === p.id ? 'true' : 'false'}>
+            <div
+              key={p.id}
+              className="pp-card pp-card-hover"
+              data-active={currentId === p.id ? 'true' : 'false'}
+              onContextMenu={(e) => {
+                e.preventDefault()
+                setCardRename(null)
+                setCardMenu({ id: p.id, x: e.clientX, y: e.clientY })
+              }}
+            >
               <div className="pp-card-title pp-ellipsis">{p.name}</div>
               <div className="pp-meta">
                 {p.endpointCount === undefined ? '接口数未知' : p.endpointCount + ' 个接口'} · 更新于 {fmtTime(p.updatedAt)}
               </div>
+              {cardRename && cardRename.id === p.id ? (
+                <div className="pp-toolbar-inline" data-card-rename="true" style={{ marginTop: 'var(--sp-2)' }}>
+                  <input
+                    className="pp-input pp-input-sm"
+                    style={{ flex: 1, minWidth: 0 }}
+                    placeholder="新名称"
+                    value={cardRename.name}
+                    onChange={(e) => setCardRename((prev) => ({ ...prev, name: e.target.value }))}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') confirmCardRename()
+                      else if (e.key === 'Escape') setCardRename(null)
+                    }}
+                    aria-label="新项目名"
+                  />
+                  <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={confirmCardRename}>确定</button>
+                  <button className="pp-btn pp-btn-sm" onClick={() => setCardRename(null)}>取消</button>
+                </div>
+              ) : null}
               <div className="pp-toolbar-inline" style={{ marginTop: 'var(--sp-3)' }}>
                 <button className="pp-btn" onClick={() => openProject(p.id)}>打开</button>
                 <button className="pp-btn pp-btn-danger" onClick={() => deleteProject(p.id)}>
@@ -497,7 +580,7 @@ export function OverviewPage(props) {
         <div className="pp-card" style={{ marginTop: 'var(--sp-5)' }}>
           <div className="pp-card-title">最近接口</div>
           <div className="pp-table-wrap">
-          <table className="pp-table">
+          <table className="pp-table pp-table-recent">
             <thead>
               <tr>
                 <th style={{ width: 'var(--col-md)' }}>方法</th>
@@ -508,15 +591,15 @@ export function OverviewPage(props) {
             </thead>
             <tbody>
               {recent.map((e) => (
-                <tr key={e.id} onClick={() => { window.location.hash = '#/doc/' + encodeURIComponent(e.id) }}>
+                <tr key={e.id} onClick={() => { window.location.hash = '#/doc/' + encodeURIComponent(e.id) }} data-clickable="true">
                   <td><span className="pp-method" data-method={e.method}>{e.method}</span></td>
                   <td>{e.name || '-'}</td>
-                  <td className="pp-table-mono pp-muted">{e.url || '-'}</td>
+                  <td className="pp-table-mono pp-muted pp-cell-clip" title={e.url || ''}>{e.url || '-'}</td>
                   <td className="pp-muted">{fmtTime(e.updatedAt)}</td>
                 </tr>
               ))}
               {recent.length === 0 ? (
-                <tr><td colSpan={4} className="pp-muted">{hasCurrent ? '当前项目暂无接口' : '尚未选择项目'}</td></tr>
+                <tr><td colSpan={4} className="pp-muted pp-table-empty">{hasCurrent ? '当前项目暂无接口' : '尚未选择项目'}</td></tr>
               ) : null}
             </tbody>
           </table>
@@ -534,6 +617,14 @@ export function OverviewPage(props) {
           </div>
         </div>
       </div>
+      {cardMenu ? (
+        <ContextMenu
+          x={cardMenu.x}
+          y={cardMenu.y}
+          items={cardMenuItems(cardMenu.id)}
+          onClose={() => setCardMenu(null)}
+        />
+      ) : null}
     </div>
   )
 }

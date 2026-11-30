@@ -11,6 +11,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
+import { JsonEditor } from './components/JsonEditor.jsx'
 
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['schema', SchemaPage]) // 注册表就绪前入队
 
@@ -175,6 +176,9 @@ export function SchemaPage(props) {
           setProjects(list)
           setProjectId(list[0].id)
           await loadProject(list[0].id)
+          // 顶栏「新建」菜单落地（master 侧增量）：#/schema?new=1 打开一张空白模型表单
+          const query = route.query && typeof route.query === 'string' ? route.query : ''
+          if (query.includes('new=1')) blank()
           return
         }
         setIsMock(false)
@@ -332,6 +336,15 @@ export function SchemaPage(props) {
                 aria-label="搜索模型"
                 onChange={(e) => setSchemaFilter(e.target.value)} />
               <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={blank}>+ 新建模型</button>
+              <button className="pp-btn pp-btn-sm pp-btn-ghost" disabled={!currentId}
+                title={currentId ? '以当前模型为底稿新建' : '先选中一个模型'}
+                onClick={() => {
+                  const src = schemas.find((s) => s.id === currentId)
+                  setName(((src && src.name) || '模型') + ' 副本')
+                  setText(toText(src && src.jsonSchema))
+                  setCheckResult(null)
+                  setNotice('已复制为未保存副本：编辑名称后点「保存」')
+                }}>复制</button>
             </div>
             <div className="pp-tree">
               {grouped.map(([label, list]) => (
@@ -398,8 +411,9 @@ export function SchemaPage(props) {
             </div>
 
             {mode === 'source' ? (
-              <textarea className="pp-json-editor" rows={14} value={text}
-                onChange={(e) => { setText(e.target.value); setCheckResult(null) }} />
+              // JsonEditor 与调试页同组件：自带格式化/压缩工具条与行内报错（master 侧组件升级）
+              <JsonEditor value={text} rows={14} placeholder='{ "type": "object" }'
+                onChange={(v) => { setText(v); setCheckResult(null) }} />
             ) : (
               <div className="pp-table-wrap">
                 <table className="pp-table pp-table-wide">

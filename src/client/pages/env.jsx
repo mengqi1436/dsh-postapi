@@ -134,15 +134,24 @@ export function EnvPage(props) {
     setGlobals(normalizeVars(MOCK_PROJECT.globals.variables))
   }
 
-  const loadProject = async (id) => {
-    if (!storage || typeof storage.getProject !== 'function') { applyMock(); return }
+  const loadProject = async (id, keepId) => {
+    if (!storage || typeof storage.getProject !== 'function') {
+      setIsMock(true)
+      setProject(MOCK_PROJECT)
+      setDraft(MOCK_PROJECT.environments[0])
+      setGlobals(normalizeVars(MOCK_PROJECT.globals.variables))
+      return
+    }
     if (!id) { setProject(null); setDraft(null); setGlobals([]); return }
     try {
       const loaded = await storage.getProject(id)
       if (!loaded) { setProject(null); setDraft(null); setGlobals([]); return }
       setProject(loaded)
       const envs = Array.isArray(loaded.environments) ? loaded.environments : []
-      setDraft(envs.length > 0 ? { ...envs[0], variables: normalizeVars(envs[0].variables) } : blankEnv())
+      // keepId：保存后重载时保住当前编辑的环境（不重置回第一个）
+      const prevId = keepId !== undefined ? keepId : (draft && draft.id)
+      const matched = envs.find((e) => e.id === prevId) || (envs.length > 0 ? envs[0] : blankEnv())
+      setDraft({ ...matched, variables: normalizeVars(matched && matched.variables) })
       setGlobals(normalizeVars(loaded.globals && loaded.globals.variables))
       setIsMock(false)
     } catch (err) {
@@ -222,7 +231,8 @@ export function EnvPage(props) {
       const payload = { ...draft, variables: normalizeVars(draft.variables) }
       const saved = await storage.saveEnvironment(projectId, payload)
       setNotice('已保存环境：' + ((saved && saved.name) || payload.name))
-      await loadProject(projectId)
+      // 保住当前编辑环境：保存后不跳回第一个
+      await loadProject(projectId, payload.id)
     } catch (err) {
       setError('保存环境失败：' + errText(err))
     }
@@ -327,6 +337,11 @@ export function EnvPage(props) {
               <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={() => pickEnv(blankEnv())}>
                 + 新建
               </button>
+              {/* 复制当前环境为新草稿（同构多环境只改 baseUrl 时免手抄变量表） */}
+              <button className="pp-btn pp-btn-sm pp-btn-ghost pp-btn-accent" title="以当前环境为底稿新建"
+                onClick={() => pickEnv({ ...draft, id: '', name: (draft.name || '环境') + ' 副本', isDefault: false })}>
+                复制
+              </button>
             </div>
             <div className="pp-tree">
               {envSummary(envs).filter((e) => !envFilter.trim() || e.name.includes(envFilter.trim())).map((e) => (
@@ -338,7 +353,7 @@ export function EnvPage(props) {
               ))}
             </div>
             {envs.length === 0 ? (
-              <EmptyState text="暂无环境" hint="点上方「+ 新建环境」创建第一个环境" />
+              <EmptyState text="暂无环境" hint="点上方「+ 新建」建草稿，填名称与前置 URL 后点「保存环境」" />
             ) : null}
           </div>
         </nav>
@@ -406,8 +421,11 @@ export function EnvPage(props) {
                 <div className="pp-toolbar-inline" style={{ marginTop: 'var(--sp-3)' }}>
                   <button className="pp-btn pp-btn-sm" onClick={addVar}>+ 变量</button>
                   <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={saveEnv}>保存环境</button>
+                  {/* 未落盘的空白草稿没有 id：删除入口置灰防误触空 id 请求 */}
                   <button className="pp-btn pp-btn-sm pp-btn-danger" style={{ marginLeft: 'auto' }}
-                    onClick={() => removeEnv(draft && draft.id)}>
+                    disabled={!draft || !draft.id}
+                    title={(!draft || !draft.id) ? '该环境尚未保存，无需删除' : (pendingDelete && draft && pendingDelete === draft.id ? '再次点击确认删除该环境' : '')}
+                    onClick={() => { if (draft && draft.id) removeEnv(draft.id) }}>
                     {pendingDelete && draft && pendingDelete === draft.id ? '确认删除环境' : '删除环境'}
                   </button>
                 </div>

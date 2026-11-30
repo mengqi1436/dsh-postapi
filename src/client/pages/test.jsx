@@ -81,17 +81,19 @@ export function normalizeExtractors(list) {
     .map((x) => ({ name: String(x.name || ''), path: String(x.path || '') }))
 }
 
-/** 从项目对象取用例/场景：顶层优先，回落 settings 子键（落盘通道）。 */
+/** 从项目对象取用例/场景：settings 子键（落盘通道）优先，回落顶层兼容位。
+ *  顶层 testCases/testScenarios 是 v2 骨架兼容位，空项目时恒为 []——放前面会把
+ *  settings 里已保存的用例遮蔽成「暂无用例」（逐页 E2E 实测）。 */
 export function casesOf(project) {
   const p = project && typeof project === 'object' ? project : {}
   const settings = p.settings && typeof p.settings === 'object' ? p.settings : {}
-  const src = Array.isArray(p.testCases) ? p.testCases : (Array.isArray(settings.testCases) ? settings.testCases : [])
+  const src = Array.isArray(settings.testCases) ? settings.testCases : (Array.isArray(p.testCases) ? p.testCases : [])
   return src.filter((c) => c && typeof c === 'object')
 }
 export function scenariosOf(project) {
   const p = project && typeof project === 'object' ? project : {}
   const settings = p.settings && typeof p.settings === 'object' ? p.settings : {}
-  const src = Array.isArray(p.testScenarios) ? p.testScenarios : (Array.isArray(settings.testScenarios) ? settings.testScenarios : [])
+  const src = Array.isArray(settings.testScenarios) ? settings.testScenarios : (Array.isArray(p.testScenarios) ? p.testScenarios : [])
   return src.filter((s) => s && typeof s === 'object')
 }
 
@@ -159,6 +161,10 @@ export function TestPage(props) {
           setProjects(list)
           setProjectId(list[0].id)
           await loadProject(list[0].id)
+          // 顶栏「新建」菜单落地（master 侧）：#/test?new=case / new=scenario 同样建一个空用例/空场景
+          const query = props && props.route && typeof props.route.query === 'string' ? props.route.query : ''
+          if (query.includes('new=case')) addCase()
+          if (query.includes('new=scenario')) { setTab('scenarios'); addScenario() }
           return
         }
         setIsMock(false)
@@ -212,6 +218,32 @@ export function TestPage(props) {
     setTab('cases')
     setResult(null)
     setNotice('已新建用例（点「保存用例与场景」落盘）')
+  }
+
+  // 新建用例/场景：只改页面内 state，与既有编辑一样靠页头「保存用例与场景」落盘
+  const addCase = () => {
+    const c = {
+      id: 'tc_' + Date.now().toString(36),
+      name: '新用例',
+      endpointId: (endpoints[0] && endpoints[0].id) || '',
+      assertions: [],
+      extractors: [],
+    }
+    setCases(cases.concat([c]))
+    setActiveCaseId(c.id)
+    setResult(null)
+    setNotice('已新建用例（未保存）：点页头「保存用例与场景」落盘')
+  }
+  const addScenario = () => {
+    const s = {
+      id: 'ts_' + Date.now().toString(36),
+      name: '新场景',
+      steps: [],
+    }
+    setScenarios(scenarios.concat([s]))
+    setActiveScenarioId(s.id)
+    setResult(null)
+    setNotice('已新建场景（未保存）：点页头「保存用例与场景」落盘')
   }
 
   const patchScenario = (patch) => {
@@ -342,10 +374,10 @@ export function TestPage(props) {
             {result.rows.map((r, i) => (
               <div key={i} className="pp-result-row">
                 <span className="pp-ellipsis">{r.name || r.id || '-'}</span>
-                <span className={r.passed ? 'pp-pill pp-pill-ok' : 'pp-pill pp-pill-bad'} style={{ marginLeft: 'auto' }}>
+                <span className="pp-meta pp-ellipsis">{r.error || '-'}</span>
+                <span className={r.passed ? 'pp-pill pp-pill-ok' : 'pp-pill pp-pill-bad'}>
                   {r.passed ? '通过' : '失败'}
                 </span>
-                <span className="pp-meta pp-ellipsis">{r.error || '-'}</span>
               </div>
             ))}
             {result.rows.length === 0 ? <div className="pp-result-row pp-meta">无断言结果</div> : null}
@@ -573,10 +605,12 @@ export function TestPage(props) {
                                 <option value="">（未绑定）</option>
                                 {endpoints.map((ep) => <option key={ep.id} value={ep.id}>{ep.method} {ep.url}</option>)}
                               </select>
-                              {/* 绑定接口的方法徽标：Apifox 场景步骤行左侧同位置显示方法 */}
-                              <span className="pp-method" data-method={(endpoints.find((ep) => ep.id === s.endpointId) || {}).method || 'GET'}>
-                                {(endpoints.find((ep) => ep.id === s.endpointId) || {}).method || 'GET'}
-                              </span>
+                              {/* 绑定接口的方法徽标（master 侧条件渲染）：Apifox 场景步骤行同位置 */}
+                              {s.endpointId ? (
+                                <span className="pp-method" data-method={(endpoints.find((ep) => ep.id === s.endpointId) || {}).method || 'GET'}>
+                                  {(endpoints.find((ep) => ep.id === s.endpointId) || {}).method || 'GET'}
+                                </span>
+                              ) : null}
                             </td>
                             <td>
                               <button className="pp-btn pp-btn-sm" onClick={() => moveStep(i, -1)} title="上移">↑</button>{' '}

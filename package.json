@@ -1,6 +1,6 @@
 {
   "name": "dsh-postapi",
-  "version": "0.0.1",
+  "version": "0.2.1",
   "private": false,
   "type": "module",
   "description": "DSH plugin: Apifox-style API workspace (docs, debug, mock, schema, env, history, tests, import/export, flow, search) inside the official right sidebar",
@@ -33,6 +33,9 @@
     "test": "node tests/run.js",
     "smoke": "node scripts/smoke-host.mjs",
     "verify": "node build.mjs && node tests/run.js && node scripts/smoke-host.mjs",
+    "retest": "node scripts/parity-retest.mjs",
+    "stress": "node scripts/stress-test.mjs",
+    "mutation": "node scripts/mutation-test.mjs",
     "prepack": "node build.mjs",
     "prepublishOnly": "node build.mjs && node tests/run.js"
   },
@@ -71,5 +74,14 @@
         "@deepseek-ai/dsh-client-ui-sidebar-right"
       ]
     }
+  },
+  "dependencies": {
+    "gaussdb-node": "^0.2.2",
+    "mongodb": "^7.9.1",
+    "mssql": "^12.8.1",
+    "mysql2": "^3.24.6",
+    "oracledb": "^26.0.0",
+    "pg": "^8.23.1",
+    "redis": "^6.4.0"
   }
 }

@@ -17,6 +17,23 @@ async function withTempStorage(fn) {
 
 export const tests = [
   {
+    name: 'storage: appendHistory 的 historyLimit 改动即时生效（热路径 limit 缓存失效）',
+    fn: () => withTempStorage(async (storage) => {
+      const p = await storage.createProject('历史限流')
+      // 先追加 3 条：默认上限 200，此时 limit 缓存已建立
+      for (let i = 0; i < 3; i += 1) await storage.appendHistory(p.id, { method: 'GET', url: 'https://x.test#' + i, status: 200 })
+      assert.equal((await storage.getHistory(p.id)).entries.length, 3)
+      // 改小上限后必须立即生效（缓存要在 saveProjectSettings 时失效）
+      await storage.saveProjectSettings(p.id, { historyLimit: 5 })
+      for (let i = 3; i < 10; i += 1) await storage.appendHistory(p.id, { method: 'GET', url: 'https://x.test#' + i, status: 200 })
+      const h = await storage.getHistory(p.id)
+      assert.equal(h.entries.length, 5, '上限改为 5 后应只保留最新 5 条')
+      assert.ok(h.entries[4].url.endsWith('#9'), '应保留最新一条')
+      // 不存在的项目追加历史：明确报错（与原 loadProjectForWrite 行为一致）
+      await assert.rejects(() => storage.appendHistory('proj_none', {}), /project not found/)
+    }),
+  },
+  {
     name: 'storage: 项目建列删 + rename 同步 index + .trash 备份',
     fn: () => withTempStorage(async (storage, base) => {
       const created = await storage.createProject('演示项目')
@@ -305,5 +322,33 @@ export const tests = [
         await fs.rm(base, { recursive: true, force: true })
       }
     },
+  },
+  {
+    name: 'storage: 空串 id 的新实体自动补 id（调试页保存形态）',
+    fn: () => withTempStorage(async (storage, base) => {
+      const p = await storage.createProject('空 id 项目')
+      // 调试页 emptyDraft 的 id 是 ''（不是 null/undefined），必须按新建处理而不是 upsert 到 id:''
+      const ep = await storage.saveEndpoint(p.id, { id: '', name: 'echo 调试接口', method: 'GET', url: '/echo' })
+      assert.match(ep.id, /^ep_[0-9a-z]+$/)
+      const folder = await storage.saveFolder(p.id, { id: '', name: '目录' })
+      assert.match(folder.id, /^fld_[0-9a-z]+$/)
+      const schema = await storage.saveSchema(p.id, { id: '', name: 'Order', jsonSchema: { type: 'object' } })
+      assert.match(schema.id, /^sch_[0-9a-z]+$/)
+      const env = await storage.saveEnvironment(p.id, { id: '', name: '测试环境' })
+      assert.match(env.id, /^env_[0-9a-z]+$/)
+      const resp = await storage.saveResponse(p.id, ep.id, { id: '', name: '成功', code: 200 })
+      assert.match(resp.id, /^res_[0-9a-z]+$/)
+      // 空串 id 不落盘为 ''；带真实 id 的保存仍走覆盖路径
+      const project = await storage.getProject(p.id)
+      assert.ok(project.endpoints.every((e) => e.id !== ''))
+      const updated = await storage.saveEndpoint(p.id, { id: ep.id, name: '改名后' })
+      assert.equal(updated.id, ep.id)
+      const after = await storage.getProject(p.id)
+      assert.equal(after.endpoints.find((e) => e.id === ep.id).name, '改名后')
+      assert.equal(after.endpoints.length, 1)
+      // 历史条目空 id 同样补齐
+      const his = await storage.appendHistory(p.id, { id: '', method: 'GET', url: '/echo', status: 200 })
+      assert.match(his.id, /^his_[0-9a-z]+$/)
+    }),
   },
 ]

@@ -87,10 +87,11 @@ export function MockPage({ route, api }) {
   useEffect(() => applyTheme(rootRef.current), [])
   const apiRef = resolveApi() || api
 
+  // master 初值（0.2.1 已发布行为）：初始即示例项目，api 缺失时首屏有数据
+  const [project, setProject] = useState(MOCK_PROJECT)
   const [projects, setProjects] = useState([])
   const [projectId, setProjectId] = useState('')
-  const [project, setProject] = useState(null)
-  const [isMock, setIsMock] = useState(false)
+  const [isMock, setIsMock] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [currentId, setCurrentId] = useState('')
@@ -107,6 +108,8 @@ export function MockPage({ route, api }) {
   const [treeQuery, setTreeQuery] = useState('')
 
   // 项目列表默认空（与总览页一致）；Mock 服务状态单独拉一次。
+  // master 侧的 loadProject / useMemo port / endpoints+current 声明由下方 openProject、
+  // useState port（可编辑）与 useMemo endpoints/current（含 endpoints[0] 兜底）承载。
   useEffect(() => {
     const storage = apiRef && apiRef.storage
     const mockApi = apiRef && apiRef.mock
@@ -124,8 +127,15 @@ export function MockPage({ route, api }) {
       Promise.resolve()
         .then(() => storage.listProjects())
         .then((list) => {
-          if (cancelled) return
-          setProjects(Array.isArray(list) ? list : [])
+          // master：自动加载第一个项目（setProjectId + getProject → setProject）
+          if (!cancelled && Array.isArray(list)) setProjects(list)
+          const first = Array.isArray(list) && list.length ? list[0] : null
+          if (!cancelled && first) setProjectId(first.id)
+          return first ? storage.getProject(first.id) : null
+        })
+        .then((data) => {
+          if (cancelled || !data) return
+          setProject(data)
           setIsMock(false)
         })
         .catch((err) => {
@@ -161,7 +171,7 @@ export function MockPage({ route, api }) {
     ))
     return { ...project, endpoints: keep }
   }, [project, endpoints, treeQuery])
-  const current = useMemo(() => endpoints.find((e) => e && e.id === currentId) || null, [endpoints, currentId])
+  const current = useMemo(() => endpoints.find((e) => e && e.id === currentId) || endpoints[0] || null, [endpoints, currentId]) // master 兜底：未选中时回落第一个接口
   const urls = useMemo(
     () => hitUrls(project && project.id, current, service.port || Number(port) || 4010),
     [project, current, service.port, port],
@@ -364,6 +374,7 @@ export function MockPage({ route, api }) {
             : '数据来源：api.storage（listProjects / getProject / saveEndpoint）+ api.mock（start / stop / status）'}
         </p>
         {error ? <p className="pp-error-text">{error}</p> : null}
+          {/* master 页头项目切换 select 由左栏 PageSidebar 内 select（openProject）承载；页头只留服务状态与启停 */}
         {notice ? <p className="pp-note">{notice}</p> : null}
 
         {/* 右列内容：Mock 服务卡 + 接口规则卡。左接口树已在 .pp-split 第一列 */}
@@ -390,7 +401,21 @@ export function MockPage({ route, api }) {
               {urls.length === 0 ? (
                 <p className="pp-meta">选择项目与接口后显示命中地址</p>
               ) : (
-                urls.map((u) => <pre key={u} className="pp-pre" style={{ marginBottom: 'var(--sp-1)' }}>{u}</pre>)
+                urls.map((u) => (
+                  <div key={u} className="pp-toolbar-inline" style={{ marginBottom: 'var(--sp-1)' }}>
+                    <pre className="pp-pre" style={{ margin: 0, flex: 1, minWidth: 0 }}>{u}</pre>
+                    {/* master 功能：命中地址一键复制 */}
+                    <button className="pp-btn pp-btn-sm pp-btn-ghost" title="复制命中地址"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(u)
+                          setNotice('已复制命中地址')
+                        } catch (err) {
+                          setError('复制失败：' + (err && err.message ? err.message : String(err)))
+                        }
+                      }}>复制</button>
+                  </div>
+                ))
               )}
               <p className="pp-meta" style={{ marginTop: 'var(--sp-2)' }}>
                 规则优先级：字段规则 → 默认响应（isDefault）→ 200 {'{}'}

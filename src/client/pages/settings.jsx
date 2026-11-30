@@ -67,6 +67,10 @@ export function SettingsPage(props) {
   const [theme, setTheme] = useState(readTheme)
   const [locale, setLocale] = useState(readLocale)
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
+  // 脏标记：与最近一次落盘/载入的规整结果比对，只有真的改过才允许保存
+  const [savedSnapshot, setSavedSnapshot] = useState(() => JSON.stringify(normalizeSettings(DEFAULT_SETTINGS)))
+  const settingsKey = JSON.stringify(normalizeSettings(settings))
+  const dirty = settingsKey !== savedSnapshot
   const [isMock, setIsMock] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -76,6 +80,25 @@ export function SettingsPage(props) {
 
   useEffect(() => {
     applyTheme(rootRef.current)
+  }, [])
+
+  // storeRoot 经 /health 异步回填（installApi 拉取），挂载后短轮询等它到位；
+  // 4s 内没等到就保持本地草稿/默认值，不再无限轮询。
+  useEffect(() => {
+    if (api && typeof api.storeRoot === 'string' && api.storeRoot.trim()) return undefined
+    if (typeof setInterval !== 'function') return undefined // 渲染冒烟 stub 无定时器：跳过轮询（功能路径不受影响）
+    let tries = 0
+    const id = setInterval(() => {
+      tries += 1
+      const value = api && api.storeRoot
+      if (typeof value === 'string' && value.trim()) {
+        setStoreRoot(value)
+        clearInterval(id)
+        return
+      }
+      if (tries > 20) clearInterval(id)
+    }, 200)
+    return () => clearInterval(id)
   }, [])
 
   useEffect(() => {
@@ -89,7 +112,11 @@ export function SettingsPage(props) {
           setIsMock(false)
           if (typeof storage.getProject === 'function') {
             const loaded = await storage.getProject(list[0].id)
-            if (loaded && loaded.settings) setSettings(normalizeSettings(loaded.settings))
+            if (loaded && loaded.settings) {
+              const payload = normalizeSettings(loaded.settings)
+              setSettings(payload)
+              setSavedSnapshot(JSON.stringify(payload))
+            }
           }
         } else {
           setIsMock(false)
@@ -103,17 +130,17 @@ export function SettingsPage(props) {
 
   const patch = (p) => { setSettings({ ...settings, ...p }); setNotice('') }
 
-  // 主题/语言即时生效并写本地草稿（theme.js 既有机制）
+  // 主题/语言即时生效并写本地草稿（theme.js 既有机制）；提示显示用户所选 label
   const applyThemeChoice = (value) => {
     setTheme(value)
     saveTheme(value)
     if (rootRef.current) rootRef.current.setAttribute('data-theme', value)
-    setNotice('主题已切换：' + value)
+    setNotice('主题已切换：' + (value === 'dark' ? '深色' : '浅色'))
   }
   const applyLocaleChoice = (value) => {
     setLocale(value)
     saveLocale(value)
-    setNotice('语言已切换：' + value)
+    setNotice('语言已切换：' + (value === 'zh-CN' ? '简体中文' : 'English'))
   }
 
   const persist = async () => {
@@ -127,6 +154,7 @@ export function SettingsPage(props) {
       const payload = normalizeSettings(settings)
       await storage.saveProjectSettings(projectId, payload)
       setSettings(payload)
+      setSavedSnapshot(JSON.stringify(payload))
       setNotice('已保存项目设置')
     } catch (err) {
       setError('保存设置失败：' + errText(err))
@@ -191,7 +219,8 @@ export function SettingsPage(props) {
             <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
           </select>
-          <button className="pp-btn pp-btn-primary" onClick={persist}>保存项目设置</button>
+          {dirty ? <span className="pp-pill pp-pill-warn">未保存</span> : null}
+          <button className="pp-btn pp-btn-primary" onClick={persist} disabled={!dirty}>保存项目设置</button>
         </div>
       </div>
       <div className="pp-overview-content">
@@ -207,7 +236,7 @@ export function SettingsPage(props) {
         {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
         {notice ? <div className="pp-note pp-note-ok">{notice}</div> : null}
 
-        {/* 右列内容：分组表单（左面板已在 .pp-split 第一列） */}
+        {/* 右列内容：分组表单（左面板已在 .pp-split 第一列）；数字项失焦按 normalizeSettings 规整（对齐 master 防脏值） */}
         <div>
             {group === 'all' || group === 'basic' ? (
               <div className="pp-settings-group">
@@ -240,7 +269,8 @@ export function SettingsPage(props) {
                 <p className="pp-settings-group-desc">发送请求时的超时、代理与历史保留条数</p>
                 <div className="pp-form-row">
                   <label className="pp-form-label">超时 (ms)</label>
-                  <input className="pp-input pp-input-mono" value={settings.requestTimeoutMs}
+                  <input className="pp-input pp-input-mono" inputMode="numeric" value={settings.requestTimeoutMs}
+                    onBlur={() => patch(normalizeSettings(settings))}
                     onChange={(e) => patch({ requestTimeoutMs: e.target.value })} />
                 </div>
                 <div className="pp-form-row">
@@ -250,7 +280,8 @@ export function SettingsPage(props) {
                 </div>
                 <div className="pp-form-row">
                   <label className="pp-form-label">历史条数</label>
-                  <input className="pp-input pp-input-mono" value={settings.historyLimit}
+                  <input className="pp-input pp-input-mono" inputMode="numeric" value={settings.historyLimit}
+                    onBlur={() => patch(normalizeSettings(settings))}
                     onChange={(e) => patch({ historyLimit: e.target.value })} />
                 </div>
               </div>
@@ -262,7 +293,8 @@ export function SettingsPage(props) {
                 <p className="pp-settings-group-desc">本地 Mock 服务监听端口（1~65535），保存后下次启动生效</p>
                 <div className="pp-form-row">
                   <label className="pp-form-label">Mock 端口</label>
-                  <input className="pp-input pp-input-mono" value={settings.mockPort}
+                  <input className="pp-input pp-input-mono" inputMode="numeric" value={settings.mockPort}
+                    onBlur={() => patch(normalizeSettings(settings))}
                     onChange={(e) => patch({ mockPort: e.target.value })} />
                 </div>
                 <div className="pp-form-row">
@@ -301,6 +333,7 @@ export function SettingsPage(props) {
             ) : null}
         </div>
       </div>
+
         </div>
       </div>
     </div>

@@ -171,9 +171,21 @@ export function SearchPage(props) {
     }
   }
 
-  const jump = (hash) => {
-    window.location.hash = hash
-  }
+  // 顶栏搜索（回车 → #/search?q=…）落地后自动执行查询：进来就是结果，不再多点一次「搜索」。
+  // 同一 query 只自动跑一次（state 承载去重标记，跨渲染稳定）；顶栏换词时同步输入框并重查。
+  const [autoQuery, setAutoQuery] = useState('')
+  useEffect(() => {
+    const q = readQueryKeyword(route.query)
+    if (!hasKeyword(q)) return
+    setKeyword(q)
+    if (!storage || typeof storage.search !== 'function') return
+    // 等真实项目列表就位再自动查：挂载瞬间 projectId 还是 mock 占位
+    // proj_demo01，直接查会在桥上炸 500 且结果必然为空。
+    if (isMock) return
+    if (autoQuery === route.query) return
+    setAutoQuery(route.query)
+    runSearch()
+  }, [route.query, projectId, storage, autoQuery, isMock])
 
   // 范围过滤后的分组：左面板复选框勾掉的组不计入结果（组内计数仍显示原始命中数）
   const scoped = GROUPS.filter((g) => scopes[g.key] !== false)
@@ -266,6 +278,7 @@ export function SearchPage(props) {
             {visibleGroups.map((g) => (
               <section key={g.key} className="pp-search-group">
                 <button className="pp-search-group-head" data-collapsed={collapsed[g.key] ? 'true' : 'false'}
+                  aria-expanded={collapsed[g.key] ? 'false' : 'true'}
                   onClick={() => setCollapsed({ ...collapsed, [g.key]: !collapsed[g.key] })}>
                   <span className="pp-search-caret">{collapsed[g.key] ? '▸' : '▾'}</span>
                   <span className="pp-tree-group">{g.label}</span>
@@ -276,8 +289,8 @@ export function SearchPage(props) {
                 {collapsed[g.key] ? null : (
                   <div className="pp-list pp-search-list">
                     {groups[g.key].map((item) => (
-                      <div key={g.key + '-' + item.id} className="pp-list-row pp-search-row"
-                        onClick={() => jump(g.target(item.id))}>
+                      <a key={g.key + '-' + item.id} className="pp-list-row pp-search-row"
+                        href={g.target(item.id)}>
                         {item.method
                           ? <span className="pp-method" data-method={item.method}>{item.method}</span>
                           : <span className="pp-search-dot" />}
@@ -285,7 +298,7 @@ export function SearchPage(props) {
                         <span className="pp-meta pp-ellipsis pp-search-sub">
                           {item.url || item.description || ''}
                         </span>
-                      </div>
+                      </a>
                     ))}
                   </div>
                 )}

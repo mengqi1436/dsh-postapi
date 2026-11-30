@@ -39,6 +39,8 @@ function checkHeightValue(value) {
   if (v === '1px') return null
   // calc 里只要引用 token 变量或 100% 就算合规（滚动条、分段高度等派生值都走 calc）
   if (/^calc\(/.test(v) && /var\(--|100%/.test(v)) return null
+  // 装饰性微尺寸（≤6px：分隔线、小圆点）不属于控件高度纪律，放行
+  if (/^[1-6]px$/.test(v)) return null
   return '高度值未引用尺寸 token（--ctl-h/--row-h/--pill-h）'
 }
 

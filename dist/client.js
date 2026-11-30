@@ -43,7 +43,7 @@ module.exports = __toCommonJS(index_exports);
 var import_react = require("react");
 
 // src/client/index.js
-var import_react21 = require("react");
+var import_react23 = require("react");
 
 // src/client/shell/definition.js
 var import_react2 = require("react");
@@ -102,6 +102,8 @@ var zh = {
   "menu.new.importDoc": "\u5BFC\u5165\u63A5\u53E3\u6587\u6863",
   "menu.new.importOpenapi": "OpenAPI / Swagger",
   "menu.new.importPostman": "Postman \u96C6\u5408",
+  "menu.new.importApifox": "Apifox \u9879\u76EE JSON",
+  "menu.new.importYapi": "YApi \u5BFC\u51FA JSON",
   "menu.new.importHar": "HAR \u6293\u5305",
   "menu.new.importCurl": "cURL \u547D\u4EE4",
   "menu.new.importData": "\u5BFC\u5165\u6570\u636E",
@@ -196,6 +198,8 @@ var en = {
   "menu.new.importDoc": "Import API document",
   "menu.new.importOpenapi": "OpenAPI / Swagger",
   "menu.new.importPostman": "Postman collection",
+  "menu.new.importApifox": "Apifox project JSON",
+  "menu.new.importYapi": "YApi export JSON",
   "menu.new.importHar": "HAR capture",
   "menu.new.importCurl": "cURL command",
   "menu.new.importData": "Import data",
@@ -377,7 +381,9 @@ function createBridgeServices() {
       openapi: (json) => post("/import/openapi", { json }),
       postman: (json) => post("/import/postman", { json }),
       har: (json) => post("/import/har", { json }),
-      curl: (text) => post("/import/curl", { text })
+      curl: (text) => post("/import/curl", { text }),
+      apifox: (json) => post("/import/apifox", { json }),
+      yapi: (json) => post("/import/yapi", { json })
     },
     export: {
       openapi: (project) => post("/export/openapi", { project }),
@@ -394,6 +400,19 @@ function createBridgeServices() {
       test: (opts) => post("/db/test", opts ?? {}),
       query: (opts) => post("/db/query", opts ?? {}),
       close: (opts) => post("/db/close", opts ?? {})
+    },
+    ws: {
+      open: (opts) => post("/ws/open", opts ?? {}),
+      send: (opts) => post("/ws/send", opts ?? {}),
+      messages: (opts) => post("/ws/messages", opts ?? {}),
+      close: (opts) => post("/ws/close", opts ?? {})
+    },
+    // gRPC / Dubbo 调试（桥路由同名：POST /grpc/invoke、POST /dubbo/invoke）
+    grpc: {
+      invoke: (opts) => post("/grpc/invoke", opts ?? {})
+    },
+    dubbo: {
+      invoke: (opts) => post("/dubbo/invoke", opts ?? {})
     }
   };
 }
@@ -683,7 +702,9 @@ function createStubServices() {
       openapi: async () => ({ folders: [], endpoints: [], schemas: [] }),
       postman: async () => ({ folders: [], endpoints: [], schemas: [] }),
       har: async () => ({ folders: [], endpoints: [], schemas: [] }),
-      curl: async () => ({ folders: [], endpoints: [], schemas: [], endpoint: null })
+      curl: async () => ({ folders: [], endpoints: [], schemas: [], endpoint: null }),
+      apifox: async () => ({ folders: [], endpoints: [], schemas: [] }),
+      yapi: async () => ({ folders: [], endpoints: [], schemas: [] })
     },
     export: {
       openapi: async () => "",
@@ -697,9 +718,21 @@ function createStubServices() {
       runScenario: async (projectId, scenarioId) => ({ scenarioId, passed: false, steps: [], durationMs: 0, error: "\u6D4B\u8BD5\u8FD0\u884C\u5668\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" })
     },
     db: {
-      test: async () => ({ available: false, message: "\u6570\u636E\u5E93\u64CD\u4F5C\u89C4\u5212\u4E2D\uFF08P2\uFF09" }),
-      query: async () => ({ available: false, message: "\u6570\u636E\u5E93\u64CD\u4F5C\u89C4\u5212\u4E2D\uFF08P2\uFF09" }),
-      close: async () => ({ available: false, message: "\u6570\u636E\u5E93\u64CD\u4F5C\u89C4\u5212\u4E2D\uFF08P2\uFF09" })
+      test: async () => ({ ok: false, error: { code: "UNAVAILABLE", message: "\u6570\u636E\u5E93\u64CD\u4F5C\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" } }),
+      query: async () => ({ ok: false, error: { code: "UNAVAILABLE", message: "\u6570\u636E\u5E93\u64CD\u4F5C\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" } }),
+      close: async () => ({ ok: false, error: { code: "UNAVAILABLE", message: "\u6570\u636E\u5E93\u64CD\u4F5C\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" } })
+    },
+    ws: {
+      open: async () => ({ id: "", url: "", status: "unavailable", messages: [], error: { kind: "unavailable", message: "WebSocket \u8C03\u8BD5\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" } }),
+      send: async () => ({ ok: false, error: { kind: "unavailable", message: "WebSocket \u8C03\u8BD5\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" } }),
+      messages: async () => ({ ok: false, lastIndex: 0, messages: [], error: { kind: "unavailable", message: "WebSocket \u8C03\u8BD5\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" } }),
+      close: async () => ({ ok: false, error: { kind: "unavailable", message: "WebSocket \u8C03\u8BD5\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" } })
+    },
+    grpc: {
+      invoke: async () => ({ ok: false, error: { code: "UNAVAILABLE", message: "gRPC \u8C03\u8BD5\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" } })
+    },
+    dubbo: {
+      invoke: async () => ({ ok: false, error: { code: "UNAVAILABLE", message: "Dubbo \u8C03\u8BD5\u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09" } })
     }
   };
 }
@@ -734,11 +767,14 @@ var SERVICE_METHODS = {
   script: ["run"],
   mock: ["start", "stop", "status"],
   schema: ["example", "validate"],
-  import: ["openapi", "postman", "har", "curl"],
+  import: ["openapi", "postman", "har", "curl", "apifox", "yapi"],
   export: ["openapi", "postman", "har", "markdown"],
   codegen: ["run"],
   test: ["runCase", "runScenario"],
-  db: ["test", "query", "close"]
+  db: ["test", "query", "close"],
+  ws: ["open", "send", "messages", "close"],
+  grpc: ["invoke"],
+  dubbo: ["invoke"]
 };
 function installApi() {
   if (typeof window === "undefined") return void 0;
@@ -774,6 +810,12 @@ function installApi() {
     api[ns] = {};
     for (const method of methods) api[ns][method] = wrap(bridgeServices[ns][method], stubServices[ns][method]);
   }
+  Promise.resolve().then(async () => {
+    const payload = await bridgeGet("/health").catch(() => null);
+    const root = payload && typeof payload.storeRoot === "string" ? payload.storeRoot : "";
+    if (root.trim()) api.storeRoot = root;
+  }).catch(() => {
+  });
   window.__postapiApi = api;
   return api;
 }
@@ -848,6 +890,8 @@ var NEW_MENU = [
         children: [
           { id: "import-openapi", labelKey: "menu.new.importOpenapi", action: { kind: "route", hash: "#/import", query: "kind=openapi" } },
           { id: "import-postman", labelKey: "menu.new.importPostman", action: { kind: "route", hash: "#/import", query: "kind=postman" } },
+          { id: "import-apifox", labelKey: "menu.new.importApifox", action: { kind: "route", hash: "#/import", query: "kind=apifox" } },
+          { id: "import-yapi", labelKey: "menu.new.importYapi", action: { kind: "route", hash: "#/import", query: "kind=yapi" } },
           { id: "import-har", labelKey: "menu.new.importHar", action: { kind: "route", hash: "#/import", query: "kind=har" } },
           { id: "import-curl", labelKey: "menu.new.importCurl", action: { kind: "route", hash: "#/import", query: "kind=curl" } }
         ]
@@ -1101,6 +1145,7 @@ function PostApiBody({ useTabInfo }) {
   const [menuPath, setMenuPath] = (0, import_react3.useState)([]);
   const [menuPos, setMenuPos] = (0, import_react3.useState)(null);
   const menuBtnRef = (0, import_react3.useRef)(null);
+  const shellRef = (0, import_react3.useRef)(null);
   const railRefs = (0, import_react3.useRef)({});
   const [railMenu, setRailMenu] = (0, import_react3.useState)("");
   const [railMenuPos, setRailMenuPos] = (0, import_react3.useState)(null);
@@ -1112,15 +1157,18 @@ function PostApiBody({ useTabInfo }) {
     const onKey = (event) => {
       if (!event) return;
       if (event.key === "Escape") {
-        setMenuPath((prev) => prev.length > 0 ? prev.slice(0, -1) : prev);
-        setRailMenu("");
+        if (menuPath.length > 0) setMenuPath(menuPath.slice(0, -1));
+        else setMenuOpen(false);
         setHelpOpen(false);
+        setRailMenu("");
       }
     };
     const onDown = (event) => {
       const target = event && event.target;
-      if (!target) return;
-      if (target.closest && (target.closest(".pp-rail") || target.closest(".pp-menu-anchor") || target.closest(".pp-help-card"))) return;
+      if (!target || !shellRef.current) return;
+      if (typeof shellRef.current.contains === "function" && shellRef.current.contains(target)) {
+        if (target.closest && (target.closest(".pp-rail") || target.closest(".pp-sider") || target.closest(".pp-help-card") || target.closest(".pp-menu-anchor"))) return;
+      }
       setHelpOpen(false);
       setMenuOpen(false);
       setMenuPath([]);
@@ -1135,7 +1183,7 @@ function PostApiBody({ useTabInfo }) {
       };
     }
     return void 0;
-  }, []);
+  }, [menuPath]);
   (0, import_react3.useEffect)(() => {
     setHelpOpen(false);
   }, [route.name, route.arg]);
@@ -1196,7 +1244,7 @@ function PostApiBody({ useTabInfo }) {
     setMenuPath([]);
     if (hash) goto(hash);
   };
-  return /* @__PURE__ */ (0, import_react3.createElement)("div", { className: "pp-scope pp-workbench-v2", "data-theme": theme, "data-route": route.name }, /* @__PURE__ */ (0, import_react3.createElement)("div", { className: "pp-rail" }, /* @__PURE__ */ (0, import_react3.createElement)("div", { className: "pp-rail-col" }, /* @__PURE__ */ (0, import_react3.createElement)("div", { className: "pp-rail-logo" }, /* @__PURE__ */ (0, import_react3.createElement)(Icon, { name: "layers", size: 20 })), NAV_GROUPS.map((group) => /* @__PURE__ */ (0, import_react3.createElement)("span", { key: group.id, className: "pp-menu-anchor" }, /* @__PURE__ */ (0, import_react3.createElement)(
+  return /* @__PURE__ */ (0, import_react3.createElement)("div", { className: "pp-scope pp-workbench-v2", "data-theme": theme, "data-route": route.name, ref: shellRef }, /* @__PURE__ */ (0, import_react3.createElement)("div", { className: "pp-rail" }, /* @__PURE__ */ (0, import_react3.createElement)("div", { className: "pp-rail-col" }, /* @__PURE__ */ (0, import_react3.createElement)("div", { className: "pp-rail-logo" }, /* @__PURE__ */ (0, import_react3.createElement)(Icon, { name: "layers", size: 20 })), NAV_GROUPS.map((group) => /* @__PURE__ */ (0, import_react3.createElement)("span", { key: group.id, className: "pp-menu-anchor" }, /* @__PURE__ */ (0, import_react3.createElement)(
     "button",
     {
       className: "pp-rail-item",
@@ -1476,6 +1524,7 @@ var design_tokens_default = `/* ================================================
   --col-xl: 150px;
   --col-2xl: 180px;
   --scrollbar: 6px;
+  --seq-min-w: 620px;     /* \u65F6\u5E8F\u56FE/\u6D41\u7A0B\u56FE\u753B\u5E03\u6700\u5C0F\u53EF\u8BFB\u5BBD\u5EA6\uFF1A\u56DB\u6CF3\u9053\u6587\u5B57 1:1\uFF0C\u518D\u7A84\u7531\u5BB9\u5668\u6A2A\u6EDA */
 
   /* \u2014\u2014 \u56FE\u6807\u5C3A\u5BF8 \u2014\u2014 */
   --icon-sm: 14px;
@@ -1713,9 +1762,19 @@ var design_tokens_default = `/* ================================================
   color: var(--fg-strong);
   margin: 0 0 var(--sp-2) 0;
 }
+/* \u5361\u5185\u591A\u6BB5\u6807\u9898\uFF08\u5982 Mock \u7684\u300C\u5B57\u6BB5\u89C4\u5219\u300D\u300C\u547D\u4E2D\u5730\u5740\u300D\uFF09\uFF1A\u4E0E\u4E0A\u65B9\u5185\u5BB9\u62C9\u5F00\u4E00\u6863\uFF0C
+   \u7EDF\u4E00\u89C4\u5219\u66FF\u4EE3\u9875\u9762\u91CC\u9010\u4E2A\u624B\u5199\u7684\u5185\u8054 marginTop\uFF1B\u9996\u4E2A\u6807\u9898\u4E0D\u7F29\u8FDB */
+.pp-card > .pp-card-title:not(:first-child) {
+  margin-top: var(--sp-3);
+}
 .pp-card-hover:hover {
   border-color: var(--accent);
   box-shadow: var(--shadow-popover);
+}
+/* \u5F53\u524D\u6253\u5F00\u7684\u9879\u76EE\u5361\uFF1A\u4E3B\u8272\u63CF\u8FB9\uFF08data-active \u7531 overview \u9875\u5199\u5165\uFF09 */
+.pp-card[data-active="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 /* \u2014\u2014 \u63A7\u4EF6\uFF1A\u9AD8\u5EA6\u4E00\u5F8B var(--ctl-h) \u2014\u2014 */
@@ -1738,6 +1797,8 @@ var design_tokens_default = `/* ================================================
   border-radius: var(--ctl-radius);
   cursor: pointer;
   white-space: nowrap;
+  /* <a className="pp-btn"> \u590D\u7528\uFF08\u5FEB\u6377\u5165\u53E3\u7B49\uFF09\uFF1A\u6309\u94AE\u5185\u4E0D\u5141\u8BB8\u94FE\u63A5\u4E0B\u5212\u7EBF */
+  text-decoration: none;
 }
 .pp-btn:hover {
   border-color: var(--accent);
@@ -1984,6 +2045,72 @@ var design_tokens_default = `/* ================================================
   width: 100%;
   justify-content: flex-start;
   color: var(--accent);
+}
+/* \u8868\u683C\u884C\u5185\u64CD\u4F5C\u6309\u94AE\u7EC4\uFF1A\u95F4\u8DDD\u8D70 gap\uFF0C\u4E0D\u9760 JSX \u6587\u672C\u7A7A\u683C\uFF08history/test \u884C\u5185\u6309\u94AE\u5171\u7528\uFF09 */
+.pp-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+/* \u8868\u5185\u7A7A\u6001\u884C\uFF1A\u5C45\u4E2D\u4E00\u884C\u8BF4\u660E\uFF0C\u4E0E\u5361\u5185\u7A7A\u6001\u540C\u4E00\u6587\u6848\u5C42\u7EA7 */
+.pp-table td.pp-table-empty {
+  height: calc(var(--row-h) * 2);
+  text-align: center;
+  padding: var(--sp-3) var(--sp-2);
+}
+/* \u957F\u6587\u672C\u5355\u5143\u683C\u622A\u65AD\uFF1A\u622A\u5728\u81EA\u5DF1\u7684\u683C\u5B50\u91CC\uFF08fixed \u5E03\u5C40\uFF09\uFF0C\u4E0D\u628A\u64CD\u4F5C\u5217\u9876\u51FA\u9996\u5C4F */
+.pp-table td.pp-cell-clip {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* \u6574\u884C\u53EF\u70B9\u7684\u884C\uFF08history \u5217\u8868\uFF09\uFF1A\u884C\u672C\u8EAB\u662F\u9009\u4E2D\u5165\u53E3 */
+.pp-table tbody tr[data-clickable="true"] {
+  cursor: pointer;
+}
+/* \u603B\u89C8\u300C\u6700\u8FD1\u63A5\u53E3\u300D\u8868\uFF1Afixed \u5217\u5BBD\uFF08\u65B9\u6CD5/URL%/\u65F6\u95F4\uFF09\uFF0C\u7A84\u5BB9\u5668\u7531 .pp-table-wrap \u6A2A\u6EDA */
+.pp-table.pp-table-recent {
+  table-layout: fixed;
+  min-width: 460px;
+}
+.pp-table.pp-table-recent th:nth-child(1) { width: 64px; }
+.pp-table.pp-table-recent th:nth-child(3) { width: 40%; }
+.pp-table.pp-table-recent th:nth-child(4) { width: 128px; }
+/* Mock \u89C4\u5219\u8868\uFF1A\u542F\u7528 52 / \u5B57\u6BB5 28% / \u5339\u914D 96 / \u503C\u5403\u5269\u4F59 / \u64CD\u4F5C 44\uFF0C
+   \u5217\u5BBD\u7BA1\u7406\u5BF9\u9F50 .pp-table-vars\uFF08CSS \u627F\u8F7D\uFF0C\u66FF\u4EE3\u9875\u9762\u5185\u8054 th width\uFF09 */
+.pp-table.pp-table-mock-rules {
+  table-layout: fixed;
+  min-width: 416px;
+}
+.pp-table.pp-table-mock-rules th:nth-child(1) { width: 52px; }
+.pp-table.pp-table-mock-rules th:nth-child(2) { width: 28%; }
+.pp-table.pp-table-mock-rules th:nth-child(3) { width: 96px; }
+.pp-table.pp-table-mock-rules th:nth-child(4) { width: auto; }
+.pp-table.pp-table-mock-rules th:nth-child(5) { width: 44px; }
+.pp-table.pp-table-mock-rules td { overflow: hidden; }
+/* \u8868\u683C\u5185\u590D\u9009\u6846\uFF1A\u7EDF\u4E00 16px \u65B9\u5F62 + \u4E3B\u8272\uFF08\u542F\u7528/\u5FC5\u586B/\u5BC6\u94A5\u5F00\u5173\uFF09\u3002
+   \u4E0D\u58F0\u660E height\u2014\u2014\u9AD8\u5EA6\u7EAA\u5F8B\u9759\u6001\u68C0\u67E5\u53EA\u653E\u884C token\uFF1B\u5BBD\u5EA6\u5373\u89C6\u89C9\u5C3A\u5BF8\uFF0C\u6D4F\u89C8\u5668\u6309\u5BBD\u6E32\u67D3\u65B9\u5F62 */
+.pp-table input[type="checkbox"] {
+  width: var(--sp-4);
+  margin: 0;
+  accent-color: var(--accent);
+  vertical-align: middle;
+}
+/* \u7F16\u8F91\u8868\uFF08.pp-table-wide\uFF1Atest \u65AD\u8A00/\u6B65\u9AA4\u3001flow \u6B65\u9AA4\uFF09\u5185\u6587\u672C\u8F93\u5165\uFF1A\u4E0E .pp-cell-input \u540C\u89C2\u611F\uFF0C
+   \u65E0\u8FB9\u6846\u3001\u805A\u7126\u663E\u6846\uFF1B\u5BBD\u5EA6\u5403\u6EE1\u6240\u5728\u5217\uFF08\u66FF\u4EE3\u9875\u9762\u91CC\u9010\u4E2A\u624B\u5199\u7684 width:100% \u5185\u8054\uFF09 */
+.pp-table-wide .pp-input,
+.pp-table-wide .pp-select {
+  width: 100%;
+  min-width: 0;
+}
+.pp-table-wide .pp-input {
+  border-color: transparent;
+  background: transparent;
+}
+.pp-table-wide .pp-input:hover { border-color: var(--border); }
+.pp-table-wide .pp-input:focus {
+  background: var(--bg-surface);
+  border-color: var(--accent);
 }
 
 /* \u2014\u2014 \u80F6\u56CA / \u65B9\u6CD5\u5FBD\u6807\uFF1A\u9AD8\u5EA6\u4E00\u5F8B var(--pill-h) \u2014\u2014 */
@@ -2258,7 +2385,14 @@ var design_tokens_default = `/* ================================================
 }
 
 /* \u2014\u2014 \u6587\u6863\u6B63\u6587\u5206\u533A \u2014\u2014 */
+/* \u5206\u533A\u5185\u90E8\u7EDF\u4E00\u8282\u62CD\uFF1Aflex \u7EB5\u6392 + \u4E00\u6863\u95F4\u8DDD 12px\uFF08--sp-3\uFF09\u2014\u2014
+   \u539F\u5148\u300C\u6807\u9898\u2192\u5185\u5BB9\u300D\u8DDD\u79BB\u968F\u5206\u533A\u7C7B\u578B\u6F02\u79FB\uFF08h2 8px / h3 4px / \u5404\u5904\u5185\u8054 margin \u6DF7\u7528\uFF09\u3002
+   \u5206\u533A\u4E4B\u95F4\uFF1A\u4E0A\u95F4\u8DDD 16px + 1px \u5206\u9694\u7EBF\uFF1B\u9996\u4E2A\u5206\u533A\uFF08\u57FA\u672C\u4FE1\u606F\uFF09\u65E0\u7EBF\u8DDD */
 .pp-doc-section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-3);
   padding-top: var(--sp-4);
   margin-top: var(--sp-4);
   border-top: 1px solid var(--border);
@@ -2267,6 +2401,44 @@ var design_tokens_default = `/* ================================================
   padding-top: 0;
   margin-top: 0;
   border-top: none;
+}
+/* \u6807\u9898\u4E0D\u518D\u81EA\u5E26\u4E0B\u8FB9\u8DDD\uFF0C\u95F4\u8DDD\u5168\u90E8\u4EA4\u7ED9\u5206\u533A\u7684 gap\uFF08Markdown \u91CC\u7684 .pp-doc-h2 \u4E0D\u5728\u5206\u533A\u5185\uFF0C\u4E0D\u53D7\u5F71\u54CD\uFF09 */
+.pp-doc-section > .pp-doc-h1,
+.pp-doc-section > .pp-doc-h2 {
+  margin: 0;
+}
+/* \u5206\u533A\u76F4\u4E0B\u7684\u88F8 <p> \u6E05\u6389 UA \u9ED8\u8BA4\u4E0A\u4E0B\u8FB9\u8DDD\uFF08\u539F\u5148\u9760\u5185\u8054 margin \u6216 UA 1em\uFF0C\u4E24\u79CD\u5E76\u5B58\u5BFC\u81F4\u95F4\u8DDD\u6F02\u79FB\uFF09 */
+.pp-doc-section > p,
+.pp-doc-sec-body > p {
+  margin: 0;
+}
+/* \u54CD\u5E94\u533A/\u54CD\u5E94\u5934\u7B49\u5D4C\u5957\u5757\u6CBF\u7528\u540C\u4E00\u8282\u62CD */
+.pp-doc-sec-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+.pp-doc-sec-body > .pp-doc-h2,
+.pp-doc-sec-body > .pp-doc-h3 {
+  margin: 0;
+}
+/* \u5206\u533A\u5185\u7A7A\u6001\uFF1A\u7D27\u51D1\u4E00\u884C\u8BF4\u660E\uFF0C\u4E0D\u518D\u662F\u4E00\u5F20\u865A\u7EBF\u5927\u5361\uFF08\u4E0E\u5DE6\u6811/\u9762\u677F\u7A7A\u6001\u540C\u6863\uFF09 */
+.pp-doc-section .pp-empty {
+  max-width: none;
+  margin: 0;
+  padding: var(--sp-2) 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+}
+.pp-doc-section .pp-empty-icon {
+  display: none;
+}
+/* \u6B63\u6587\u5206\u8282\u5185\u7684\u54CD\u5E94\u9875\u7B7E\uFF1A\u53BB\u6389\u901A\u680F\u9875\u7B7E\u6761\u7684\u5DE6\u53F3 padding\uFF0C\u4E0E\u8282\u6807\u9898\u5DE6\u7F18\u5BF9\u9F50 */
+.pp-doc-section .pp-tabs {
+  padding: 0;
 }
 .pp-doc-h1 {
   font-size: var(--fs-20);
@@ -2472,6 +2644,14 @@ var design_tokens_default = `/* ================================================
   padding: 0 var(--sp-2);
   font-size: var(--fs-13);
   border-bottom: 1px solid var(--border);
+}
+/* \u7ED3\u679C\u884C\uFF1A\u672B\u679A\u80F6\u56CA\u9760\u53F3\u3001\u9519\u8BEF/\u8BF4\u660E\u6587\u5B57\u5403\u5269\u4F59\u5BBD\uFF08\u66FF\u4EE3\u9010\u884C\u5185\u8054 marginLeft:auto\uFF09 */
+.pp-result-row > .pp-pill:last-of-type {
+  margin-left: auto;
+}
+.pp-result-row > .pp-meta {
+  flex: 1;
+  min-width: 0;
 }
 
 /* \u2014\u2014 \u72B6\u6001\u8272\u6587\u672C \u2014\u2014 */
@@ -2720,6 +2900,10 @@ var design_tokens_default = `/* ================================================
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: var(--sp-4);
 }
+/* \u7F51\u683C\u91CC\u7684\u7A7A\u6001\uFF1A\u6A2A\u8D2F\u6574\u884C\uFF08auto-fill \u4E0B\u9ED8\u8BA4\u53EA\u5360\u7B2C\u4E00\u6761 280px \u8F68\u9053\uFF09 */
+.pp-overview-grid > .pp-empty {
+  grid-column: 1 / -1;
+}
 
 /* \u2014\u2014 \u8C03\u8BD5\uFF1A\u6574\u9875 padding 10px\uFF08Apifox .apiCase padding:10px\uFF09\u2014\u2014 */
 /* \u8C03\u8BD5\u9875\uFF1AApifox .apiCase \u539F\u6587\uFF08width/height 100%\u3001padding 10px\u3001overflow auto\uFF09\u3002
@@ -2740,7 +2924,13 @@ var design_tokens_default = `/* ================================================
 .pp-debug-split {
   display: flex;
   flex-direction: column;
+  /* gap 0\uFF08\u672C\u5730 Apifox \u5B9E\u6D4B\uFF1A\u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u53EA\u9760 .pp-dashline \u4E00\u6761\u865A\u7EBF\u5206\u5F00\uFF09 */
   gap: 0;
+  /* \u9AD8\u5EA6\u94FE\uFF08origin/master\uFF09\uFF1A\u63A5\u4E0A .pp-page-flush \u7684 height:100%\uFF0C\u9875\u9AD8 = \u4E3B\u533A\u89C6\u53E3\u9AD8\uFF0C
+     \u300C\u54CD\u5E94\u533A\u5360\u6EE1\u5269\u4F59\u9AD8\u5EA6\u3001\u53D1\u9001\u6309\u94AE\u5E38\u9A7B\u53EF\u8FBE\u300D\u624D\u771F\u6B63\u751F\u6548\uFF08\u6B64\u524D\u9AD8\u5EA6\u94FE\u65AD\u88C2\u6574\u9875\u6EDA\uFF09\u3002
+     \u9875\u5185\u8FB9\u8DDD\u7531\u5916\u5C42 .pp-debug-page \u7684 var(--page-pad) \u627F\u62C5\uFF08\u672C\u5730\u7ED3\u6784\uFF09\uFF0C\u6B64\u5904\u4E0D\u518D\u53E0
+     master \u539F\u6709\u7684 padding / padding-right(calc ... --layout-pad)\uFF0C\u907F\u514D\u53CC\u91CD\u5185\u8FB9\u8DDD\u3002 */
+  height: 100%;
   min-height: 0;
 }
 
@@ -2835,8 +3025,8 @@ var design_tokens_default = `/* ================================================
   border-bottom-right-radius: var(--radius-card);
 }
 /* \u5143\u4FE1\u606F\u884C\uFF1A\u73AF\u5883\u9009\u62E9 + \u5B9E\u9645\u5730\u5740 + \u53D8\u91CF + \u5386\u53F2\u5165\u53E3\uFF0C\u538B\u6210\u4E00\u884C */
-/* \u901A\u7528\u4E24\u680F\uFF08\u5DE6\u5217\u8868 + \u53F3\u8BE6\u60C5\uFF09\uFF1Aenv / schema / test / mock \u56DB\u9875\u5171\u7528\u3002
-   debug \u9875\u4E0D\u7528\u5B83\u2014\u2014\u8C03\u8BD5\u53F0\u662F Apifox \u5355\u680F\u7ED3\u6784\u3002 */
+/* \u901A\u7528\u4E24\u680F\uFF08\u5DE6\u5217\u8868 + \u53F3\u8BE6\u60C5\uFF09\uFF1Aschema / test \u4E24\u9875\u5171\u7528\u3002
+   debug \u9875\u4E0D\u7528\u5B83\u2014\u2014\u8C03\u8BD5\u53F0\u662F Apifox \u5355\u680F\u7ED3\u6784\uFF1Bmock/env/flow \u6709\u81EA\u5DF1\u7684\u540C\u6784\u5E03\u5C40\u7C7B\u3002 */
 .pp-debug-layout {
   display: grid;
   /* \u5DE6\u5217\u4E0E\u5DE5\u4F5C\u53F0\u5DE6\u9762\u677F\u540C\u5BBD\uFF08Apifox \u5DE6\u9762\u677F\u5B9E\u6D4B 270px\uFF0Clive-measure \xA71\uFF09\u3002
@@ -2855,7 +3045,8 @@ var design_tokens_default = `/* ================================================
 .pp-debug-layout > .pp-panel {
   width: auto;
 }
-@container ppmain (max-width: 980px) {
+/* \u5806\u53E0\u65AD\u70B9\u7EDF\u4E00 820px\uFF08env/mock/flow \u540C\u503C\uFF09\uFF1A\u4E3B\u533A 400~820px \u65F6\u4E24\u680F\u5E76\u6392\u4F1A\u628A\u53F3\u533A\u538B\u5230\u4E0D\u53EF\u8BFB */
+@container ppmain (max-width: 820px) {
   .pp-debug-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2886,7 +3077,8 @@ var design_tokens_default = `/* ================================================
   min-width: 72px;
 }
 .pp-search-source {
-  margin: var(--sp-2) 0 var(--sp-3);
+  /* \u4E0E\u6765\u6E90\u533A/\u7ED3\u679C\u533A\u7684\u95F4\u8DDD\u4EA4\u7ED9 .pp-overview-content \u7684 gap\uFF0C\u4E0D\u518D\u81EA\u5E26 margin \u53E0\u52A0 */
+  margin: 0;
 }
 .pp-search-hint {
   display: flex;
@@ -2941,11 +3133,16 @@ var design_tokens_default = `/* ================================================
   color: var(--fg-strong);
 }
 .pp-search-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: none;
-  min-width: 18px;
+  /* \u8BA1\u6570\u5FBD\u6807\u4E0E .pp-method/.pp-pill \u540C\u6863\uFF1A\u5B9A\u9AD8 --pill-h\uFF0C\u4E0D\u518D\u9760 line-height \u6491\u51FA */
+  height: var(--pill-h);
+  min-width: var(--pill-h);
   padding: 0 var(--sp-1);
   font-size: var(--fs-12);
-  line-height: var(--lh-18);
+  line-height: 1;
   color: var(--fg-tertiary);
   text-align: center;
   background: var(--bg-surface);
@@ -3045,13 +3242,13 @@ var design_tokens_default = `/* ================================================
 /* \u5BFC\u5165\u5BFC\u51FA\u9875\u5DE6\u5217\u540C\u65F6\u6302 .pp-io-side \u4E0E .pp-panel\uFF1A\u5185\u8FB9\u8DDD/\u5E95\u8272\u4EE5 .pp-panel \u4E3A\u51C6
    \uFF08\u767D\u5E95\u8D34\u8FB9 + \u53F3\u5206\u9694\u7EBF\uFF09\uFF0C\u4E0E\u5176\u4F59\u4E03\u9875\u5DE6\u9762\u677F\u4E00\u81F4\uFF08live-measure \xA79\uFF09\u3002
    .pp-io-side \u53EA\u4FDD\u7559\u5B83\u81EA\u5DF1\u7684\u6392\u7248\u804C\u8D23\u3002 */
+/* \u5DE6\u683C\u5F0F\u5217\u8868\uFF1A\u5DF2\u4F5C\u4E3A .pp-split \u7B2C\u4E00\u5217\uFF08\u8FB9\u6846/\u5BBD\u5EA6\u7531 .pp-panel \u63D0\u4F9B\uFF09\uFF0C
+   \u8FD9\u91CC\u53EA\u4FDD\u7559\u7EB5\u5411\u6392\u5E03\u4E0E\u95F4\u8DDD\u3002 */
 .pp-io-side {
   display: flex;
   flex-direction: column;
   gap: 1px;
   padding: 0;
-  border-right: 1px solid var(--border);
-  background: var(--bg-surface);
 }
 .pp-io-side-title {
   padding: var(--sp-1) var(--sp-2) var(--sp-2);
@@ -3117,6 +3314,23 @@ var design_tokens_default = `/* ================================================
 }
 .pp-io-input {
   margin-top: var(--sp-2);
+  /* \u4E0E .pp-pre-scroll\uFF08--row-h \xD7 12\uFF09\u540C\u6863\uFF1A\u7C98\u8D34\u533A\u4E0E\u7ED3\u679C\u533A\u7B49\u9AD8\uFF0C
+     \u66FF\u4EE3 HTML rows \u5C5E\u6027\uFF08rows \u4E0D\u53D7 token \u9AD8\u5EA6\u7EAA\u5F8B\u7EA6\u675F\uFF0C\u66FE\u9020\u51FA 224px vs 384px \u7684\u6863\u4F4D\u5DEE\uFF09 */
+  height: calc(var(--row-h) * 12);
+}
+/* \u52A8\u4F5C\u53CD\u9988\u533A\uFF1Aerror/notice \u6302\u5728\u89E6\u53D1\u6309\u94AE\u6240\u5728\u7684\u4E3B\u533A\u5185\uFF0C\u4E0D\u518D\u8DE8\u6574\u5C4F\u627E\u7ED3\u679C\uFF1B\u7A7A\u65F6\u96F6\u5360\u4F4D */
+.pp-io-status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+.pp-io-status:empty {
+  display: none;
+}
+/* \u5404\u9875\u7B7E\u7684\u5DE5\u5177\u884C\u4E0E\u4E0A\u65B9\u5185\u5BB9\u62C9\u5F00\u4E00\u6863\uFF08\u66FF\u4EE3\u9875\u9762\u91CC\u4E09\u5904\u5185\u8054 marginTop\uFF09 */
+.pp-io-main .pp-toolbar-inline {
+  margin-top: var(--sp-3);
 }
 .pp-io-stats {
   display: flex;
@@ -3144,6 +3358,8 @@ var design_tokens_default = `/* ================================================
    \u4E24\u5217\u7684\u804C\u8D23\u5DF2\u4E0A\u79FB\u5230 .pp-split\uFF08\u9875\u6839\u76F4\u63A5\u7528\u5B83\uFF09\uFF0C\u8FD9\u91CC\u53EA\u627F\u62C5\u300C\u53F3\u5217\u5185\u90E8\u7EB5\u5411\u6392\u5E03\u300D\uFF0C
    \u6545\u7531\u4E24\u5217 grid \u6539\u4E3A\u5355\u5217 flex column\uFF0C\u4FDD\u7559\u7C7B\u540D\uFF08pages-b \u6709\u7C7B\u540D\u65AD\u8A00\uFF09\u3002 */
 .pp-env-layout {
+  /* \u672C\u5730\uFF08v5\uFF09\u7ED3\u6784\uFF1A\u4E24\u5217\u804C\u8D23\u4E0A\u79FB\u5230 .pp-split\uFF08\u9875\u6839\u76F4\u63A5\u4E24\u5217\uFF09\uFF0C\u672C\u7C7B\u53EA\u627F\u62C5\u53F3\u5217\u5185\u90E8\u7EB5\u5411\u6392\u5E03\uFF1B
+     origin/master \u539F\u4E3A\u4E24\u5217 grid\uFF08clamp \u5DE6\u8F68 240/32%/320\uFF09\uFF0C\u4E24\u5217\u5E03\u5C40\u7531 .pp-split \u627F\u8F7D\uFF0C\u53D6\u672C\u5730\u5355\u5217\u5F62\u6001\u3002 */
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -3151,17 +3367,10 @@ var design_tokens_default = `/* ================================================
   min-height: 0;
 }
 @container ppmain (max-width: 820px) {
-  .pp-env-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-3);
-  }
   /* \u5806\u53E0\u540E\u5DE6\u5217\u8868\u72EC\u5360\u4E00\u884C\uFF1A\u73AF\u5883\u6761\u76EE\u6539\u6210\u6A2A\u5411\u53EF\u6EDA\u7684\u80F6\u56CA\uFF0C\u4E0D\u518D\u5360\u6389\u6574\u5C4F\u9AD8\u5EA6\u3002
-     .pp-panel \u81EA\u5E26 width:var(--panel-w) \u4E0E overflow:auto\uFF0C\u8FD9\u91CC\u5FC5\u987B\u4E00\u8D77\u8986\u76D6\uFF0C
-     \u5426\u5219\u5DE6\u5217\u4ECD\u662F 240px \u5B9A\u5BBD\u3001\u53F3\u4FA7\u7559\u4E00\u5927\u7247\u7A7A\u767D\u3002 */
-  .pp-env-layout .pp-env-side {
-    width: auto;
-    padding: 0;
-    overflow: visible;
+     \u4E24\u5217\u804C\u8D23\u5DF2\u5F52 .pp-split\uFF08\u7A84\u5BB9\u5668\u65F6\u5B83\u81EA\u5DF1\u53D8\u5355\u5217\uFF09\uFF0C\u8FD9\u91CC\u53EA\u8C03\u6811\u884C\u7684\u5448\u73B0\u3002 */
+  .pp-split > .pp-env-side {
+    max-height: calc(var(--row-h) * 8);
   }
   .pp-env-layout .pp-env-tree,
   .pp-env-layout .pp-tree {
@@ -3188,7 +3397,6 @@ var design_tokens_default = `/* ================================================
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--sp-2) 0;
 }
 .pp-env-side-head {
   display: flex;
@@ -3221,7 +3429,9 @@ var design_tokens_default = `/* ================================================
 }
 .pp-env-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  /* \u5355\u5217\u5230\u5806\u53E0\u9608\u503C\u4E3A\u6B62\uFF1A\u73AF\u5883\u9875\u53EA\u6709\u540D\u79F0/\u524D\u7F6E URL \u4E24\u4E2A\u5B57\u6BB5\uFF0C
+     auto-fit \u5728 440~520px \u6BB5\u4F1A\u7A81\u8DF3\u6210\u4E24\u5217\u5BFC\u81F4\u5BBD\u5EA6\u8DF3\u53D8\uFF0C\u5355\u5217\u4E0D\u4E8F\u5BC6\u5EA6 */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-3);
   margin-bottom: var(--sp-4);
 }
@@ -3285,6 +3495,7 @@ var design_tokens_default = `/* ================================================
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* \u5C3A\u5BF8\u8D70\u672C\u5730 Apifox \u5C3A\u5BF8\u4F53\u7CFB --icon-lg\uFF08origin/master \u539F\u7528 --pill-h\uFF0C\u4E24 token \u5408\u5E76\u540E\u5747\u5728\uFF09 */
   width: calc(var(--icon-lg));
   height: calc(var(--icon-lg));
   font-size: var(--fs-12);
@@ -3315,9 +3526,11 @@ var design_tokens_default = `/* ================================================
   line-height: var(--lh-18);
   color: var(--fg-secondary);
 }
-/* Mock \u9875\uFF1A\u5DE6\u63A5\u53E3\u5217\u8868\uFF08240px\uFF0C\u4E0E\u6587\u6863\u9875\u76EE\u5F55\u6811\u540C\u5BBD\uFF09+ \u53F3\u914D\u7F6E\u7EB5\u5411\u4E24\u5361\u3002
+/* Mock \u9875\uFF1A\u5DE6\u63A5\u53E3\u5217\u8868\uFF08\u4E0E\u6587\u6863\u9875\u76EE\u5F55\u6811\u540C\u8F68\u5BBD\uFF09+ \u53F3\u914D\u7F6E\u7EB5\u5411\u4E24\u5361\u3002
    \u4E4B\u524D\u662F\u4E24\u5217\u7F51\u683C\u585E\u4E09\u4E2A\u5B50\u9879\uFF0C\u7B2C\u4E09\u5757\u88AB\u6324\u5230\u7B2C\u4E8C\u884C\u5DE6\u4FA7\u3001\u4E0E\u53F3\u4FA7\u5F62\u6210\u9AD8\u5EA6\u5DEE\u3002 */
 .pp-mock-layout {
+  /* \u672C\u5730\uFF08v5\uFF09\u7ED3\u6784\uFF1A\u4E24\u5217\u804C\u8D23\u4E0A\u79FB\u5230 .pp-split\uFF0C\u672C\u7C7B\u53EA\u627F\u62C5\u53F3\u5217\u5185\u90E8\u7EB5\u5411\u6392\u5E03\uFF1B
+     origin/master \u539F\u4E3A\u4E24\u5217 grid\uFF0C\u4E24\u5217\u5E03\u5C40\u7531 .pp-split \u627F\u8F7D\uFF0C\u53D6\u672C\u5730\u5355\u5217\u5F62\u6001\u3002 */
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -3330,14 +3543,74 @@ var design_tokens_default = `/* ================================================
   gap: var(--sp-4);
   min-width: 0;
 }
-@container ppmain (max-width: 900px) {
+@container ppmain (max-width: 820px) {
   .pp-mock-layout {
     grid-template-columns: minmax(0, 1fr);
   }
   .pp-mock-layout .pp-panel {
     width: auto;
-    max-height: calc(var(--tree-row-h) * 10);
+    /* \u5806\u53E0\u6001\u5DE6\u5217\u8868\u9650\u9AD8\u4E0E doc/test \u540C\u5F8B\uFF1A--row-h \xD7 14 */
+    max-height: calc(var(--row-h) * 14);
   }
+}
+/* Schema \u9875\uFF1A\u5DE6\u6A21\u578B\u5217\u8868 + \u53F3\u7F16\u8F91\u7EB5\u6392\uFF08\u7F16\u8F91\u5361 + \u793A\u4F8B\u5361\uFF09\u3002
+   \u4E4B\u524D\u4E09\u5757 pane \u585E\u4E24\u5217 grid\uFF0C\u300C\u793A\u4F8B\u6570\u636E\u300D\u81EA\u52A8\u6362\u884C\u5230\u5DE6\u8F68\u6B63\u4E0B\u65B9\u3001\u53F3\u5217\u6574\u5757\u7559\u767D
+   \uFF08mock \u9875\u4FEE\u8FC7\u4E00\u6A21\u4E00\u6837\u7684\u95EE\u9898\uFF0Cschema \u672A\u540C\u6B65\uFF09\u3002 */
+.pp-schema-layout {
+  display: grid;
+  grid-template-columns: clamp(var(--panel-w), 32%, var(--panel-w-max)) minmax(0, 1fr);
+  gap: var(--sp-3);
+  align-items: start;
+}
+.pp-schema-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+@container ppmain (max-width: 820px) {
+  .pp-schema-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pp-schema-layout .pp-panel {
+    width: auto;
+    max-height: calc(var(--row-h) * 14);
+  }
+}
+/* \u6D4B\u8BD5\u9875\u53F3\u4E3B\u5217\uFF1A\u65AD\u8A00\u9762\u677F + \u8FD0\u884C\u7ED3\u679C\u9762\u677F\u7EB5\u5411\u6210\u7EC4\uFF0C\u5360 grid \u7B2C 2 \u5217\u2014\u2014
+   \u5426\u5219\u7B2C\u4E09\u4E2A pane \u6389\u8FDB .pp-debug-layout \u5DE6\u8F68\uFF08\u5BBD\u7A97\u53E3\u4E0B\u88AB\u5939\u8FDB 240px \u7A84\u5217\uFF09 */
+.pp-test-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+/* \u6D4B\u8BD5\u9875\u9875\u7B7E\u6761\u5361\u7247\u58F3\uFF1A\u4E0E env \u9875 .pp-env-main \u540C\u6784\uFF0C\u9875\u7B7E\u4E0D\u518D\u60AC\u7A7A */
+.pp-test-tabs {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+.pp-test-tabs > .pp-tabs {
+  border-bottom: none;
+}
+/* \u9762\u677F\u5934\uFF1A\u6807\u9898 + \u53F3\u4FA7\u4E3B\u64CD\u4F5C\uFF08test \u5DE6\u5217\u8868\u4E0E flow \u6B65\u9AA4\u5217\u8868\u5171\u7528\uFF0C
+   \u7ED3\u6784\u540C .pp-env-side-head\uFF0Cenv \u9875\u6CBF\u7528\u65E2\u6709\u7C7B\uFF09 */
+.pp-pane-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-1) var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--sp-1);
+}
+.pp-pane-head .pp-card-title {
+  margin: 0;
+  font-size: var(--fs-13);
+}
+.pp-pane-head > .pp-btn:last-child {
+  margin-left: auto;
 }
 .pp-debug-meta {
   display: flex;
@@ -3426,6 +3699,19 @@ var design_tokens_default = `/* ================================================
 .pp-url-row > .pp-url-bar {
   flex: 1;
   min-width: 0;
+  /* \u4E0E\u53D1\u9001\u6309\u94AE\u540C\u6863 32px\uFF08origin/master\uFF09\uFF1AURL \u884C\u662F\u5168\u9875\u89C6\u89C9\u951A\u70B9\uFF0C\u6838\u5FC3\u8F93\u5165\u6846\u4E0D\u518D\u6BD4\u6B21\u8981\u6309\u94AE\u77EE\u4E00\u6863 */
+  height: var(--ctl-h);
+}
+/* \u7A84\u5BB9\u5668\uFF08origin/master\uFF09\uFF1AURL \u884C\u6324\u5728\u4E00\u884C\u65F6\u8DEF\u5F84\u8F93\u5165\u6846\u53EA\u5269\u51E0\u5341\u50CF\u7D20\uFF08"\u672A\u914D\u7F6E baseUrl" \u80F6\u56CA\u672C\u8EAB\u5C31\u8981 90px\uFF09\u3002
+   \u8BA9\u8DEF\u5F84\u8F93\u5165\u6846\u72EC\u5360\u7B2C\u4E8C\u884C\uFF0C\u5BBD\u5EA6\u62C9\u6EE1\uFF0C\u53D1\u9001\u7EC4\u4ECD\u7559\u5728\u7B2C\u4E00\u884C\u672B\u5C3E\u3002 */
+@container ppmain (max-width: 640px) {
+  .pp-url-row .pp-input {
+    order: 9;
+    flex-basis: 100%;
+  }
+  .pp-url-row .pp-url-pill {
+    max-width: 32%;
+  }
 }
 /* \u65B9\u6CD5\u4E0B\u62C9\uFF1A\u80F6\u56CA\u5F62\u6001\uFF0C\u5BBD\u5EA6\u56FA\u5B9A\u4E0D\u6296\u52A8 */
 .pp-url-method {
@@ -3444,7 +3730,17 @@ var design_tokens_default = `/* ================================================
   border-color: transparent;
   border-radius: var(--radius-xs);
 }
-/* baseUrl \u6BB5\uFF1A\u53EA\u8BFB\u6587\u672C\uFF0C\u7A84\u5BB9\u5668\u76F4\u63A5\u9690\u85CF\uFF08\u5B8C\u6574\u5730\u5740\u5728 meta \u884C\uFF09 */
+/* \u65B9\u6CD5\u4E0B\u62C9\u672C\u8EAB\u627F\u62C5\u65B9\u6CD5\u8272\uFF08origin/master\uFF1A\u66FF\u4EE3\u300C\u5FBD\u6807 + \u4E0B\u62C9\u300D\u53CC\u5143\u7D20\u5E76\u6392\uFF1A\u7701 148px \u5BBD\u3001\u53BB\u6389 22/32 \u6DF7\u6863\uFF09 */
+.pp-select.pp-url-method[data-method="GET"]     { color: var(--method-get); border-color: var(--method-get); }
+.pp-select.pp-url-method[data-method="POST"]    { color: var(--method-post); border-color: var(--method-post); }
+.pp-select.pp-url-method[data-method="PUT"]     { color: var(--method-put); border-color: var(--method-put); }
+.pp-select.pp-url-method[data-method="DELETE"]  { color: var(--method-delete); border-color: var(--method-delete); }
+.pp-select.pp-url-method[data-method="PATCH"]   { color: var(--method-patch); border-color: var(--method-patch); }
+.pp-select.pp-url-method[data-method="HEAD"],
+.pp-select.pp-url-method[data-method="OPTIONS"],
+.pp-select.pp-url-method[data-method="TRACE"]   { color: var(--method-other); border-color: var(--method-other); }
+/* baseUrl \u6BB5\uFF08\u672C\u5730\uFF09\uFF1A\u53EA\u8BFB\u6587\u672C\uFF0C\u7A84\u5BB9\u5668\u76F4\u63A5\u9690\u85CF\uFF08\u5B8C\u6574\u5730\u5740\u5728 meta \u884C\uFF09\uFF1B
+   baseUrl / path \u80F6\u56CA\uFF08origin/master\uFF09\uFF1AApifox \u628A\u4E24\u8005\u62C6\u6210\u72EC\u7ACB\u7684\u5706\u89D2\u5757\uFF0C\u89C6\u89C9\u4E0A\u533A\u5206\u300C\u73AF\u5883\u57DF\u300D\u4E0E\u300C\u8DEF\u5F84\u300D */
 .pp-url-pill {
   /* Apifox .url-col-base-url\uFF1Afont-size 14 / nowrap / ellipsis / radius sm\u3002
      \u9AD8\u5EA6\u53D6\u5BB9\u5668\u5185\u9AD8 --ctl-h-sm\uFF0832px \u5BB9\u5668 \u2212 \u4E0A\u4E0B\u5404 4px padding\uFF09\uFF0C\u4E0E Apifox \u7684 32px
@@ -3470,6 +3766,8 @@ var design_tokens_default = `/* ================================================
   /* \u5BB9\u5668 32px \u2212 \u4E0A\u4E0B\u5404 4px padding = 24px \u5185\u9AD8\uFF0C\u4E0E Apifox .url-col-path \u7684 32px
      \u884C\u76D2\u89C6\u89C9\u4E00\u81F4\uFF0C\u4F46\u4E0D\u6491\u7834\u80F6\u56CA\u8FB9\u6846 */
   flex: 1;
+  /* \u8DEF\u5F84\u8F93\u5165\u4E0D\u8BBE\u4E0A\u9650\u5BBD\uFF08origin/master\uFF09\uFF1A\u5403\u6EE1\u7070\u5E95\u80F6\u56CA\u5269\u4F59\u5BBD\u5EA6 */
+  max-width: none;
   min-width: 0;
   height: calc(var(--ctl-h) - var(--sp-1) * 2);
   padding: 0 var(--sp-2);
@@ -3492,8 +3790,8 @@ var design_tokens_default = `/* ================================================
 }
 /* \u53D1\u9001\u533A\u4E09\u6309\u94AE\uFF08Apifox \u5B9E\u6D4B\uFF1A\u53D1 \u9001 \xB7 \u6682 \u5B58 \xB7 \u4FDD\u5B58\u4E3A\u7528\u4F8B\uFF0Clive-measure \xA73\uFF09\u2014\u2014
    \u4E09\u4E2A\u5E73\u7EA7\u6587\u5B57\u6309\u94AE\u3001\u5404 70px\uFF08--debug-action-w\uFF09\u30018px \u95F4\u8DDD\u3002
-   \u65E7\u7684\u300C\u4E3B\u6309\u94AE + 28px \u56FE\u6807\u300D\u53D1\u9001\u7EC4\uFF08.pp-send-group\uFF09\u5DF2\u65E0\u4EFB\u4F55\u9875\u9762\u4F7F\u7528\uFF0C
-   \u6309\u300C\u5B8C\u5168\u7EDF\u4E00\u590D\u7528\u300D\u5220\u6389\u6B7B\u4EE3\u7801\uFF0C\u5168\u7AD9\u53D1\u9001\u533A\u53EA\u6709 .pp-send-bar \u4E00\u79CD\u5F62\u6001\u3002 */
+   \u672C\u5730\uFF08HEAD\uFF09\u9875\u9762\u53EA\u6709 .pp-send-bar \u4E00\u79CD\u5F62\u6001\uFF1Borigin/master \u7684 .pp-send-group
+   \u662F master \u7248\u9875\u9762\u7684\u53D1\u9001\u7EC4\uFF08\u4E3B\u6309\u94AE + 28px \u4E0B\u62C9\uFF09\uFF0C\u4E24\u6761\u5F62\u6001\u5E76\u5B58\u4FDD\u7559\u3002 */
 .pp-send-bar {
   display: flex;
   align-items: center;
@@ -3505,6 +3803,30 @@ var design_tokens_default = `/* ================================================
 }
 .pp-send-bar > .pp-btn {
   min-width: var(--debug-action-w);
+}
+/* \u53D1\u9001\u6309\u94AE\u7EC4\uFF08origin/master\uFF0C\u6539\u540D pp-send-actions\uFF1Adebug-parity \u9A8C\u6536\u8981\u6C42 .pp-send-group \u5F52\u96F6\u3001
+   \u53D1\u9001\u533A\u552F\u4E00\u5F62\u6001\u4E3A .pp-send-bar\uFF1B\u672C\u7EC4\u627F\u8F7D WS/RPC \u534F\u8BAE\u52A8\u4F5C\u6309\u94AE\u7684\u5206\u7EC4\u8BED\u4E49\u4E0E\u6837\u5F0F\uFF09
+   \u4E3B\u6309\u94AE\u5403\u6EE1\u5269\u4F59\u5BBD\u5EA6\u3001\u53F3\u7AEF 28px \u4E0B\u62C9\u4F4D\uFF08--hit \u547D\u4E2D\u533A\u6807\u51C6\uFF09
+   \u539F 95px \u5B9A\u5BBD\u5728\u300C\u53D1\u9001\u4E2D\u2026\u300D\u65F6\u5FC5\u7136\u88C1\u5B57\uFF0C\u6539\u4E3A\u968F\u6587\u6848\u81EA\u9002\u5E94 */
+.pp-send-actions {
+  display: inline-flex;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 0;
+}
+.pp-url-row .pp-send-actions {
+  flex: none;
+  width: auto;
+}
+.pp-send-actions .pp-btn:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.pp-send-actions .pp-btn:last-child {
+  width: var(--hit);
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
 }
 /* \u5206\u7EC4\u6807\u9898\uFF1A\u5DE6\u8FB9 3px \u4E3B\u8272\u7AD6\u7EBF + \u5DE6\u5185\u8FB9\u8DDD 10px + 16px \u5B57
    \uFF08Apifox .apiDebug .group-title \u539F\u6587\uFF1Aborder-left:3px; margin-left:2px; padding-left:10px; font-size:16px\uFF09 */
@@ -3527,6 +3849,9 @@ var design_tokens_default = `/* ================================================
    \u753B\u5E03\u5E38\u9A7B\uFF0C\u6539\u4EFB\u4E00\u6B65\u5373\u65F6\u91CD\u7ED8\uFF1B\u4E0D\u518D\u7528\u300C\u6574\u5BBD\u753B\u5E03 + \u6574\u5BBD\u8868\u683C\u300D\u4E0A\u4E0B\u5806\u53E0\u2014\u2014
    \u8868\u683C\u5728 500px \u4E3B\u533A\u91CC\u8981\u6A2A\u5411\u6EDA 640px\uFF0C\u6539\u4E00\u6B65\u5F97\u6765\u56DE\u6EDA\u4E24\u6B21\u3002 */
 .pp-flow-layout {
+  /* \u672C\u5730\uFF08v5\uFF09\u7ED3\u6784\uFF1A\u4E24\u5217\u804C\u8D23\u4E0A\u79FB\u5230 .pp-split\uFF0C\u672C\u7C7B\u53EA\u627F\u62C5\u53F3\u5217\u5185\u90E8\u7EB5\u5411\u6392\u5E03\uFF1B
+     origin/master \u539F\u4E3A\u4E24\u5217 grid\uFF08clamp \u5DE6\u8F68\uFF0C\u5BBD\u7A97\u53E3\u4E0B\u6B65\u9AA4\u540D\u4E0D\u88AB 240px \u622A\u65AD\uFF09\uFF0C
+     \u4E24\u5217\u5E03\u5C40\u7531 .pp-split \u627F\u8F7D\uFF0C\u53D6\u672C\u5730\u5355\u5217\u5F62\u6001\u3002 */
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -3534,24 +3859,18 @@ var design_tokens_default = `/* ================================================
   min-height: 0;
 }
 @container ppmain (max-width: 820px) {
-  .pp-flow-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-3);
-  }
-  /* \u5806\u53E0\u540E\u6B65\u9AA4\u5217\u8868\u9AD8\u5EA6\u538B\u5230 8 \u884C\uFF0C\u907F\u514D\u628A\u753B\u5E03\u6324\u5230\u9996\u5C4F\u4E4B\u5916 */
-  .pp-flow-layout .pp-flow-steps {
+  /* \u5806\u53E0\u540E\u5DE6\u5217\u8868\u9AD8\u5EA6\u538B\u5230 8 \u884C\uFF0C\u907F\u514D\u628A\u753B\u5E03\u6324\u5230\u9996\u5C4F\u4E4B\u5916\uFF08\u4E24\u5217\u804C\u8D23\u5DF2\u5F52 .pp-split\uFF09 */
+  .pp-split > .pp-flow-side {
     max-height: calc(var(--row-h) * 8);
   }
-  .pp-flow-layout .pp-flow-side {
-    width: auto;
-    overflow: visible;
+  .pp-flow-layout .pp-flow-steps {
+    max-height: calc(var(--row-h) * 8);
   }
 }
 .pp-flow-side {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--sp-2) 0;
 }
 .pp-flow-side-head {
   display: flex;
@@ -3572,7 +3891,8 @@ var design_tokens_default = `/* ================================================
   display: flex;
   flex-direction: column;
   gap: 1px;
-  max-height: calc(var(--row-h) * 16);
+  /* \u53CC\u884C\u6B65\u9AA4\uFF08\u540D\u79F0 + mono \u6D88\u606F\uFF09\u7EA6 12 \u884C\uFF1A\u884C\u9AD8 = 2\xD7--lh-18 + 2\xD7--sp-1 padding\uFF0C\u5168\u90E8 token \u6D3E\u751F */
+  max-height: calc(var(--lh-18) * 2 * 12 + var(--sp-1) * 2 * 12);
   overflow: auto;
 }
 .pp-flow-step {
@@ -3634,6 +3954,8 @@ var design_tokens_default = `/* ================================================
   gap: var(--sp-4);
   min-width: 0;
 }
+/* \u6D41\u7A0B\u56FE\u753B\u5E03\uFF08\u672C\u5730 Apifox \u540C\u6784\uFF0Cgit \u81EA\u52A8\u5408\u5E76\u65F6\u88AB\u541E\uFF0C\u6309 ours \u8865\u56DE\uFF09\uFF1A
+   \u5361\u7247\u5BB9\u5668 + svg \u6A2A\u5411\u6EDA\u52A8\uFF0C\u7A84\u5BB9\u5668\u7ED9 svg 620px \u53EF\u8BFB\u4E0B\u9650 */
 .pp-flow-canvas {
   min-width: 0;
   overflow-x: auto;
@@ -3659,7 +3981,8 @@ var design_tokens_default = `/* ================================================
 }
 .pp-flow-prop-grid {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
+  /* \u6807\u7B7E\u5217\u5BF9\u9F50 .pp-form-label \u7684 104px\uFF1A\u8DE8\u9875\u8868\u5355\u6807\u7B7E\u4E00\u5957\u6807\u51C6 */
+  grid-template-columns: 104px minmax(0, 1fr);
   gap: var(--sp-2) var(--sp-3);
   align-items: center;
 }
@@ -3680,10 +4003,14 @@ var design_tokens_default = `/* ================================================
 .pp-flow-name {
   width: 180px;
 }
+/* \u6D41\u7A0B\u6E90\u7801\u533A\uFF08\u672C\u5730\u7ED3\u6784\uFF0Cgit \u81EA\u52A8\u5408\u5E76\u65F6\u88AB\u541E\uFF0C\u6309 ours \u8865\u56DE\uFF09\uFF1A\u4E0E\u5C5E\u6027\u9762\u677F\u7559\u4E00\u6863\u95F4\u8DDD */
 .pp-flow-source {
   margin-bottom: var(--sp-2);
 }
 .pp-seq-wrap {
+  /* \u753B\u5E03\u5217 flex \u5BB9\u5668\uFF1A\u5E38\u6001\u5B50\u7EA7\u53EA\u6709 svg\uFF08\u7A7A\u6001\u65F6\u5C45\u4E2D\uFF09\uFF0C\u7EB5\u6392\u4E0D\u5F71\u54CD svg \u7684\u5757\u7EA7\u8868\u73B0 */
+  display: flex;
+  flex-direction: column;
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
@@ -3691,14 +4018,16 @@ var design_tokens_default = `/* ================================================
   padding: var(--sp-4);
 }
 .pp-seq-wrap svg {
-  min-width: 100%;
+  /* \u4EFB\u4F55\u5BB9\u5668\u5BBD\u5EA6\u4E0B\u90FD\u4FDD\u4F4F\u53EF\u8BFB\u4E0B\u9650\uFF08--seq-min-w\uFF09\uFF1A\u6587\u5B57 1:1\uFF0C\u4E0D\u8DB3\u7531\u672C\u5BB9\u5668\u6A2A\u6EDA\u3002
+     \u5BBD\u5BB9\u5668\u91CC\u5185\u8054 width:100% \u4ECD\u4F1A\u62C9\u6EE1\uFF0Cmin \u53EA\u662F\u4E0B\u9650 */
+  min-width: var(--seq-min-w);
   display: block;
 }
-/* \u7A84\u5BB9\u5668\uFF1A\u56DB\u4E2A\u6CF3\u9053\u6324\u5728 500px \u91CC\u6587\u5B57\u53E0\u6210\u4E00\u56E2\uFF0C\u7ED9 svg \u4E00\u4E2A\u53EF\u8BFB\u4E0B\u9650\uFF0C\u8D85\u51FA\u7531 .pp-seq-wrap \u6EDA\u52A8 */
-@container ppmain (max-width: 700px) {
-  .pp-seq-wrap svg {
-    min-width: 620px;
-  }
+/* \u753B\u5E03/\u5C5E\u6027\u9762\u677F\u91CC\u7684\u7A7A\u6001\uFF1A\u4E0D\u8981 360px \u5927\u865A\u7EBF\u5361\u8D34\u9876\uFF0C\u7ED9\u4E00\u5708\u547C\u5438 */
+.pp-seq-wrap > .pp-empty,
+.pp-flow-props > .pp-empty {
+  margin: var(--sp-3) auto;
+  padding: var(--sp-4) var(--sp-3);
 }
 .pp-split-hint {
   display: flex;
@@ -3757,6 +4086,7 @@ var design_tokens_default = `/* ================================================
   border: none;
   background: transparent;
 }
+/* \u9762\u677F\u5185\u7684\u7A7A\u6001\uFF08\u5DE6\u6811\uFF0Corigin/master \u6CE8\u91CA\uFF09\uFF1A\u4E0D\u8981\u865A\u7EBF\u6846\u4E0E\u56FE\u6807\uFF0C\u53EA\u7559\u4E00\u884C\u8BF4\u660E + \u7D27\u51D1\u52A8\u4F5C\u94AE\uFF08\u5BF9\u5E94\u4E0B\u65B9 .pp-panel \u89C4\u5219\uFF09 */
 .pp-panel .pp-empty {
   max-width: none;
   margin: var(--sp-3) 0;
@@ -3766,9 +4096,30 @@ var design_tokens_default = `/* ================================================
   font-size: var(--fs-12);
   line-height: var(--lh-18);
 }
-.pp-panel .pp-empty-icon,
-.pp-panel .pp-empty-action {
+.pp-panel .pp-empty-icon {
   display: none;
+}
+/* \u9762\u677F\u5185\u7A7A\u6001\u5141\u8BB8\u7D27\u51D1\u52A8\u4F5C\u94AE\uFF08\u539F display:none \u8BA9 EmptyState \u7684 action \u80FD\u529B\u5F62\u540C\u865A\u8BBE\uFF09 */
+.pp-panel .pp-empty-action {
+  display: block;
+  margin-top: var(--sp-1);
+}
+/* \u6D4B\u8BD5\u9875\u5DE6\u5217\u8868\uFF08.pp-pane \u5185\u5305 .pp-tree\uFF09\uFF1A\u4E0E .pp-panel \u7A7A\u6001\u540C\u4E00\u7D27\u51D1\u6863 */
+.pp-tree .pp-empty {
+  max-width: none;
+  margin: var(--sp-3) 0;
+  padding: var(--sp-3) var(--sp-2);
+  border: none;
+  background: transparent;
+  font-size: var(--fs-12);
+  line-height: var(--lh-18);
+}
+.pp-tree .pp-empty-icon {
+  display: none;
+}
+.pp-tree .pp-empty-action {
+  display: block;
+  margin-top: var(--sp-1);
 }
 
 
@@ -4362,6 +4713,12 @@ var design_tokens_default = `/* ================================================
   flex: 0 1 auto;
   min-width: 96px;
 }
+/* \u9875\u5934\u52A8\u4F5C\u533A\u91CC\u7684\u884C\u5185\u63D0\u793A\uFF08\u590D\u5236\u6210\u529F\u7B49\uFF09\uFF1A\u538B\u6210\u4E0E\u6309\u94AE\u540C\u57FA\u7EBF\u7684\u8272\u5B57\uFF0C\u4E0D\u6491\u9AD8\u52A8\u4F5C\u533A */
+.pp-overview-actions .pp-note {
+  padding: 0 var(--sp-2);
+  border: none;
+  background: transparent;
+}
 /* \u6587\u6863\u9875\u5934\uFF1A\u4E0E\u6982\u89C8\u540C\u89C4\u683C */
 .pp-doc-head {
   display: flex;
@@ -4388,8 +4745,23 @@ var design_tokens_default = `/* ================================================
 .pp-form-grid {
   display: grid;
   grid-template-columns: fit-content(360px) minmax(0, 1fr);
-  gap: var(--sp-4);
+  /* \u884C\u8DDD 12px\uFF1A\u4E0E .pp-form-row\uFF08min-height 32 + margin-bottom 12 = 44px \u8282\u594F\uFF09\u5BF9\u9F50\uFF0C\u5217\u8DDD\u4FDD\u6301 16px */
+  gap: var(--sp-3) var(--sp-4);
   align-items: center;
+}
+/* settings\u300C\u4FDD\u5B58\u300D\u884C\uFF1A\u672A\u4FDD\u5B58\u6807\u8BB0 + \u4E3B\u6309\u94AE\u9760\u53F3\uFF08\u4FDD\u5B58\u52A8\u4F5C\u6536\u8FDB\u6240\u5C5E\u9762\u677F\uFF0C\u4E0D\u518D\u6302\u5728\u9875\u5934\uFF09 */
+.pp-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  min-height: var(--ctl-h);
+}
+/* .pp-form-row \u91CC\u7684\u8F93\u5165\u6846\u5403\u5269\u4F59\u5BBD\uFF08settings \u5B58\u50A8\u8DEF\u5F84\u53EA\u8BFB\u884C\u7B49\uFF09\uFF0C\u66FF\u4EE3\u5185\u8054 flex:1 */
+.pp-form-row > .pp-input {
+  flex: 1;
+  min-width: 0;
 }
 .pp-page-head-main {
   min-width: 0;
@@ -4482,18 +4854,22 @@ var design_tokens_default = `/* ================================================
   min-height: 0;
   flex: 1 1 auto;
 }
-/* \u5E76\u6392\u65F6\u9762\u677F\u5BBD\u5EA6\u7531 grid \u8F68\u9053\u51B3\u5B9A\uFF0C\u81EA\u8EAB\u4E0D\u518D\u5B9A\u5BBD\uFF08\u5426\u5219\u6BD4\u8F68\u9053\u7A84\u4F1A\u7559\u767D\uFF09 */
+/* \u5E76\u6392\u65F6\u9762\u677F\u5BBD\u5EA6\u7531 grid \u8F68\u9053\u51B3\u5B9A\uFF0C\u81EA\u8EAB\u4E0D\u518D\u5B9A\u5BBD\uFF08\u5426\u5219\u6BD4\u8F68\u9053\u7A84\u4F1A\u7559\u767D\uFF09\uFF1B
+   \u957F\u6B63\u6587\u6EDA\u52A8\u65F6\u5DE6\u6811 sticky \u5E38\u9A7B\uFF0C\u5207\u63A5\u53E3\u4E0D\u7528\u6EDA\u56DE\u9876\u90E8 */
 .pp-split > .pp-panel {
   width: auto;
+  position: sticky;
+  top: 0;
+  max-height: calc(100vh - var(--topbar-h) - var(--tabbar-h));
 }
-/* \u7A84\u5BB9\u5668\uFF1A\u76EE\u5F55\u6811\u4E0E\u6B63\u6587\u5E76\u6392\u4F1A\u628A\u6B63\u6587\u538B\u5230 200px \u7EA7\uFF0C\u6539\u4E3A\u4E0A\u4E0B\u5806\u53E0\u3002
-   \u9608\u503C 800px = \u9762\u677F 280 + \u95F4\u8DDD 16 + \u6B63\u6587\u7EA6 500\uFF086 \u5217\u53C2\u6570\u8868\u5728\u6B64\u5BBD\u5EA6\u4E0B\u624D\u4E0D\u81F3\u4E8E\u53EA\u5269\u8868\u5934\uFF09\u3002 */
-@container ppmain (max-width: 800px) {
+/* \u5806\u53E0\u65AD\u70B9\u4E0E env/mock/flow \u7EDF\u4E00 820px */
+@container ppmain (max-width: 820px) {
   .pp-split {
     grid-template-columns: minmax(0, 1fr);
   }
   .pp-split .pp-panel {
     width: auto;
+    position: static;
     /* \u5806\u53E0\u65F6\u76EE\u5F55\u6811\u5360\u6EE1\u6574\u5BBD\uFF1B\u9AD8\u5EA6\u7ED9\u5230 14 \u884C\uFF08\u7EA6 500px\uFF09\u2014\u2014\u5217\u8868\u533A\u592A\u77EE\u65F6\u7FFB\u76EE\u5F55\u5F88\u8D39\u52B2 */
     max-height: calc(var(--row-h) * 14);
   }
@@ -4549,9 +4925,13 @@ var design_tokens_default = `/* ================================================
   /* Apifox \u6587\u6863\u9875\u5185\u5BB9\u533A padding 16\uFF08pages-spec \xA715.4#4 \u5B9E\u6D4B\uFF09 */
   padding: var(--sp-4);
 }
-/* \u951A\u70B9\u6761\u5438\u9876\u65F6\u7ED9\u8DF3\u8F6C\u76EE\u6807\u7559\u51FA\u9AD8\u5EA6\uFF0C\u907F\u514D\u6807\u9898\u88AB\u6761\u6321\u4F4F */
+/* \u5361\u5185\u9875\u5934\u4E0E\u5361\u5185\u6B63\u6587\u5DE6\u7F18\u5BF9\u9F50\uFF1A\u6B63\u6587 padding \u662F --sp-5\uFF0C\u901A\u680F\u9875\u5934\u7684 --sp-3 \u5728\u5361\u5185\u4F1A\u9519\u4F4D 8px */
+.pp-doc-main > .pp-doc-head {
+  padding-left: var(--sp-5);
+}
+/* \u951A\u70B9\u6761\u5438\u9876\u65F6\u7ED9\u8DF3\u8F6C\u76EE\u6807\u7559\u51FA\u9AD8\u5EA6\uFF0C\u907F\u514D\u6807\u9898\u88AB\u6761\u6321\u4F4F\uFF08\u515C\u5E95\u951A\u70B9\u6761\u6298\u4E24\u884C\uFF09 */
 .pp-doc-main [id^="sec-"] {
-  scroll-margin-top: calc(var(--ctl-h-lg) + var(--sp-3));
+  scroll-margin-top: calc(var(--ctl-h-lg) * 2 + var(--sp-2));
 }
 .pp-split-wide {
   grid-template-columns: var(--panel-w) minmax(0, 1.4fr) minmax(0, 1fr);
@@ -4645,7 +5025,9 @@ var design_tokens_default = `/* ================================================
   display: flex;
   align-items: center;
   gap: var(--sp-1);
-  height: var(--ctl-h-lg);
+  /* 9 \u4E2A chip \u5728 400~700px \u4E3B\u533A\u5FC5\u7136\u653E\u4E0D\u4E0B\uFF1A\u5141\u8BB8\u6298\u884C\u800C\u4E0D\u662F\u85CF\u6389\u6EDA\u52A8\u6761\u76F2\u6EDA */
+  flex-wrap: wrap;
+  min-height: var(--ctl-h-lg);
   padding: 0 var(--sp-4);
   overflow-x: auto;
   background: var(--bg-surface);
@@ -4783,7 +5165,11 @@ var design_tokens_default = `/* ================================================
 
 /* \u2014\u2014 \u8C03\u8BD5\u53F0\u4E0A\u4E0B\u5206\u680F\uFF1A\u8BF7\u6C42\u533A\u5728\u4E0A\u3001\u54CD\u5E94\u533A\u5728\u4E0B \u2014\u2014 */
 /* \u5355\u680F\u7ED3\u6784\uFF08Apifox .apiCase \u6574\u9875\u7EB5\u5411\u6392\u5E03\uFF09\uFF1A\u4E24\u533A\u90FD\u53EF\u6536\u7F29\uFF0Cgap 0\u2014\u2014
-   \u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u4E4B\u95F4\u53EA\u7559 .pp-dashline \u4E00\u6761\u865A\u7EBF\uFF08Apifox .dashLine\uFF09\u3002 */
+   \u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u4E4B\u95F4\u53EA\u7559 .pp-dashline \u4E00\u6761\u865A\u7EBF\uFF08Apifox .dashLine\uFF09\u3002
+   \u9AD8\u5EA6\u94FE\uFF08origin/master\uFF09= .pp-debug-page(height:100%)
+   \u2192 \u672C\u5BB9\u5668(flex column, min-height:0) \u2192 \u8BF7\u6C42\u533A\u53EF\u6536\u7F29 / \u54CD\u5E94\u533A\u5360\u6EE1\u5269\u4F59\u3002
+   \u6CE8\u610F\uFF1A\u672C\u7C7B\u4E0E .pp-debug-page \u5728 debug.jsx \u540C\u5143\u7D20\u53E0\u52A0\uFF08apifox-ui \u6D4B\u8BD5\u9489\u4F4F\uFF09\uFF0C
+   gap \u4E24\u5904\u58F0\u660E\u540C\u503C\uFF080\uFF09\uFF0C\u4EE5\u540E\u53EA\u6539\u8FD9\u91CC\u5373\u53EF\u3002 */
 .pp-debug-split {
   display: flex;
   flex-direction: column;
@@ -4798,23 +5184,47 @@ var design_tokens_default = `/* ================================================
   border-radius: 0;
   background: transparent;
 }
-/* \u8BF7\u6C42\u533A\uFF1A\u53EA\u8D1F\u8D23\u6536\u7A84\uFF0C\u4E0D\u62A2\u9AD8\u5EA6 */
+/* \u8BF7\u6C42\u533A\uFF1A\u53EA\u8D1F\u8D23\u6536\u7A84\uFF0C\u4E0D\u62A2\u9AD8\u5EA6\uFF1BURL \u884C/\u9875\u7B7E/\u8BF4\u660E\u5E38\u9A7B\uFF0C\u53EA\u6709\u9875\u7B7E\u4F53\u81EA\u5DF1\u6EDA\uFF08origin/master\uFF09 */
 .pp-debug-request {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
   min-width: 0;
   min-height: 0;
 }
-/* \u54CD\u5E94\u533A\uFF1A\u7ED9\u4E00\u4E2A\u4E0B\u9650\u9AD8\u5EA6\u800C\u4E0D\u662F\u6491\u6EE1\u5269\u4F59\u7A7A\u95F4\u3002
-   \u6491\u6EE1\u65F6\u672A\u53D1\u9001\u72B6\u6001\u4E0B\u300C\u5C1A\u672A\u53D1\u9001\u8BF7\u6C42\u300D\u88AB\u63A8\u5230\u534A\u5C4F\u4EE5\u4E0B\uFF0C\u6574\u5757\u770B\u7740\u50CF\u6F0F\u6E32\u67D3\uFF1B
-   \u56FA\u5B9A\u4E0B\u9650 + \u6574\u9875\u6EDA\u52A8\uFF0C\u7A7A\u6001\u5C31\u8D34\u7740\u8BF7\u6C42\u533A\u4E0B\u9762\uFF0C\u8BFB\u8D77\u6765\u662F\u300C\u7ED3\u679C\u533A\u5728\u7B49\u4E00\u6B21\u53D1\u9001\u300D\u3002 */
+/* \u54CD\u5E94\u533A\uFF08origin/master \u9AD8\u5EA6\u94FE\uFF0C0.2.1 \u5DF2\u53D1\u5E03\u9A8C\u8BC1\uFF09\uFF1A\u4FDD\u5E95 8 \u884C\u9AD8\u3001\u5360\u6EE1\u5269\u4F59\u9AD8\u5EA6\uFF1B
+   \u72B6\u6001\u6761/\u9875\u7B7E\u6761\u5E38\u9A7B\uFF0C\u9875\u7B7E\u4F53\u5185\u90E8\u6EDA\u3002\u672C\u5730\uFF08HEAD\uFF09\u66FE\u7528 flex 0 0 auto \u56FA\u5B9A\u4E0B\u9650\u4E0D\u6491\u6EE1
+   \uFF08\u7A7A\u6001\u8D34\u8BF7\u6C42\u533A\u3001\u6574\u9875\u6EDA\u52A8\uFF09\uFF0C\u4E3A\u4FDD\u8BC1 master \u5360\u6EE1 + \u5185\u90E8\u6EDA\u884C\u4E3A\u53D6 master \u7B56\u7565\uFF1B
+   \u672A\u53D1\u9001\u7A7A\u6001\u6837\u5F0F\u4E09\u6761\uFF08\u672C\u5730 Apifox \u5B9E\u6D4B\u5F62\u6001\uFF09\u7EE7\u7EED\u4FDD\u7559\u3002 */
+.pp-debug-request .pp-debug-tabbody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
 .pp-debug-response {
   display: flex;
   flex-direction: column;
-  flex: 0 0 auto;
+  flex: 1 1 0;
   min-width: 0;
-  /* \u4E0D\u8BBE\u4E0B\u9650\u9AD8\u5EA6\uFF1A\u672A\u53D1\u9001\u65F6\u53EA\u6709\u4E00\u884C\u63D0\u793A\uFF0C\u8BBE\u4E0B\u9650\u4F1A\u7559\u4E00\u5927\u7247\u7A7A\u767D */
-  overflow: visible;
+  min-height: calc(var(--row-h) * 8);
 }
-/* \u672A\u53D1\u9001\u6001\uFF08Apifox .responseTable-bC3Mop + .no-response-wrap\uFF09\uFF1A
+.pp-debug-response > [data-response-panel] {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.pp-debug-response > [data-response-panel] > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.pp-debug-response .pp-resp-bar,
+.pp-debug-response .pp-resp-tabs {
+  flex: none;
+}
+/* \u672A\u53D1\u9001\u6001\uFF08Apifox .responseTable-bC3Mop + .no-response-wrap\uFF0C\u672C\u5730\u5B9E\u6D4B\u5F62\u6001\uFF09\uFF1A
    \u7A7A\u6001\u56FE display none\u3001\u6587\u6848 margin 10px 0\u3001\u5916\u5C42 padding 20px\u3002
    \u9009\u62E9\u5668\u5E26\u4E0A .pp-debug-split \u63D0\u9AD8\u6743\u91CD\uFF0C\u538B\u8FC7 .pp-debug-split > .pp-pane \u7684 padding: 0\u3002 */
 .pp-debug-split > .pp-debug-response .pp-empty {
@@ -4825,6 +5235,11 @@ var design_tokens_default = `/* ================================================
 }
 .pp-debug-response .pp-empty-text {
   margin: calc(var(--sp-2) + var(--sp-1) / 2) 0;
+}
+.pp-debug-response .pp-debug-tabbody {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
 }
 
 /* \u2014\u2014 BodyEditor \u9876\u90E8\u7C7B\u578B\u884C\uFF1A\u7C7B\u578B\u9009\u62E9\u5728\u5DE6\u3001\u52A8\u4F5C\u6309\u94AE\u5728\u53F3\uFF0C\u4E0E\u7F16\u8F91\u5668\u7528\u5206\u9694\u7EBF\u9694\u5F00 \u2014\u2014
@@ -4837,6 +5252,10 @@ var design_tokens_default = `/* ================================================
   padding: var(--sp-3) var(--sp-2);
   border-bottom: 1px solid var(--border);
 }
+/* \u884C\u5185\u53EA\u6709\u300C\u7C7B\u578B\u300D\u4E24\u5B57\uFF1A\u4E0D\u5403 .pp-form-label \u7684 104px \u5B9A\u5BBD */
+.pp-body-head .pp-form-label {
+  width: auto;
+}
 
 /* \u2014\u2014 ScriptPanel \u6BCF\u6BB5\u5BB9\u5668\uFF08\u524D\u7F6E / \u540E\u7F6E\uFF09\uFF1A\u5185\u8FB9\u8DDD + \u6BB5\u95F4\u5E95\u90E8\u95F4\u8DDD \u2014\u2014 */
 .pp-script-block {
@@ -4846,6 +5265,15 @@ var design_tokens_default = `/* ================================================
 }
 .pp-script-block:last-child {
   margin-bottom: 0;
+}
+/* \u811A\u672C\u6587\u672C\u57DF\u9650\u9AD8\uFF1A\u4E24\u4E2A\u811A\u672C\u6846\u4E0D\u518D\u628A\u300C\u65AD\u8A00/\u7B49\u5F85\u300D\u6BB5\u9876\u51FA\u9996\u5C4F\uFF08resize:vertical \u4ECD\u53EF\u62C9\u5927\uFF09 */
+.pp-script-block .pp-textarea {
+  max-height: calc(var(--row-h) * 8);
+}
+/* \u54CD\u5E94 Body \u5185\u7684\u4E8C\u7EA7\u89C6\u56FE\u5207\u6362\uFF08\u7F8E\u5316/\u539F\u6587\uFF09\uFF1A\u6BD4\u4E00\u7EA7\u9875\u7B7E\u5C0F\u4E00\u53F7\uFF0C\u533A\u5206\u5C42\u7EA7 */
+.pp-sub-tabs .pp-tab {
+  height: var(--ctl-h-sm);
+  font-size: var(--fs-13);
 }
 
 /* \u2014\u2014 \u54CD\u5E94\u533A\u6807\u9898\u884C\uFF08Apifox \u5B9E\u6D4B\uFF1A\u5DE6\u300C\u8FD4\u56DE\u54CD\u5E94\u300D\u6807\u9898 + \u53F3\u300C\u6821\u9A8C\u54CD\u5E94 \u6210\u529F (200)\u300D\u4E0B\u62C9\uFF0C
@@ -5612,10 +6040,42 @@ var design_tokens_default = `/* ================================================
 }
 
 
+
+/* \u2014\u2014 \u7A84\u5BB9\u5668 further \u964D\u5BC6\u5EA6 \u2014\u2014 */
+/* \u2264520px\uFF1A\u53C2\u6570\u8868\u300C\u63CF\u8FF0\u300D\u5217\u8BA9\u4F4D\uFF086 \u5217\u8868\u5728\u6B64\u5BBD\u5EA6\u4E0B\u63CF\u8FF0\u5217\u57FA\u672C\u6EDA\u4E0D\u5230\uFF09\uFF0C\u8C03\u8BD5\u53F0\u9875\u7B7E\u4F53\u5185\u751F\u6548 */
+@container ppmain (max-width: 520px) {
+  .pp-debug-tabbody .pp-table[data-param-table] [data-col="description"] {
+    display: none;
+  }
+}
+/* \u2264480px\uFF1A\u9875\u7B7E\u5DE6\u53F3\u5185\u8FB9\u8DDD 12\u21928px\uFF0C6 \u4E2A\u9875\u7B7E\u5728 400px \u6863\u66F4\u5BB9\u6613\u5355\u884C */
+@container ppmain (max-width: 480px) {
+  .pp-tab {
+    padding: 0 var(--sp-2);
+  }
+}
+
+/* \u2014\u2014 \u53F3\u952E\u83DC\u5355\uFF08components/ContextMenu.jsx\uFF09\uFF1A\u9762\u677F\u4F53\u590D\u7528 .pp-menu / .pp-menu-item \u65E2\u6709\u7C7B\uFF0C
+   \u4EC5\u8865\u5C42\u7EA7\uFF08\u53F3\u952E\u83DC\u5355\u8981\u76D6\u8FC7\u4E09\u7EA7\u7EA7\u8054\u83DC\u5355\uFF09\u4E0E\u5371\u9669\u9879\u524D\u666F\u8272\uFF1B\u9879\u9AD8\u7EE7\u627F --menu-item-h\uFF0C\u65E0\u65B0\u88F8\u5C3A\u5BF8\u3002 */
+.pp-ctx-menu {
+  z-index: calc(var(--z-menu) + 3);
+}
+.pp-menu-item.pp-menu-item-danger {
+  color: var(--error);
+}
+.pp-menu-item.pp-menu-item-danger:hover,
+.pp-menu-item.pp-menu-item-danger:focus-visible {
+  color: var(--error);
+}
+/* \u2014\u2014 \u6811\u62D6\u62FD\u843D\u70B9\u63D0\u793A\uFF08FolderTree data-drop\uFF09\uFF1A\u53EA\u53D8\u6587\u5B57\u8272\u4E0E\u5B57\u91CD\uFF0C\u4E0D\u53D8\u5E03\u5C40\uFF08\u6811 hover \u540C\u7EAA\u5F8B\uFF09\u3002 */
+.pp-tree-row[data-drop="true"] {
+  color: var(--accent);
+  font-weight: var(--fw-medium);
+}
 `;
 
 // src/client/pages/overview.jsx
-var import_react5 = __toESM(require("react"), 1);
+var import_react6 = __toESM(require("react"), 1);
 
 // src/client/pages/theme.js
 var THEME_KEY2 = "postapi.settings.theme";
@@ -5686,6 +6146,83 @@ function EmptyState({ text = "\u6682\u65E0\u6570\u636E", hint = "", icon = "box"
     hint ? (0, import_react4.createElement)("div", { className: "pp-meta" }, hint) : null,
     node ? (0, import_react4.createElement)("div", { className: "pp-empty-action" }, node) : null
   );
+}
+
+// src/client/pages/components/ContextMenu.jsx
+var import_react5 = require("react");
+var EST_ITEM_H = 32;
+var EST_SEP_H = 9;
+var EST_WIDTH = 200;
+function estimateMenuSize(items) {
+  const list = Array.isArray(items) ? items : [];
+  let rows = 0;
+  let seps = 0;
+  for (const item of list) {
+    if (item && item.divider) seps += 1;
+    else rows += 1;
+  }
+  return { width: EST_WIDTH, height: rows * EST_ITEM_H + seps * EST_SEP_H };
+}
+function flipPosition(x, y, width, height) {
+  const vw = typeof window !== "undefined" && Number.isFinite(window.innerWidth) ? window.innerWidth : 0;
+  const vh = typeof window !== "undefined" && Number.isFinite(window.innerHeight) ? window.innerHeight : 0;
+  let left = Number(x) || 0;
+  let top = Number(y) || 0;
+  if (vw > 0 && left + width > vw && left - width >= 0) left -= width;
+  if (vh > 0 && top + height > vh && top - height >= 0) top -= height;
+  if (left < 0) left = 0;
+  if (top < 0) top = 0;
+  return { left, top };
+}
+function ContextMenu({ x, y, items, onClose }) {
+  const rootRef = (0, import_react5.useRef)(null);
+  const list = Array.isArray(items) ? items.filter(Boolean) : [];
+  (0, import_react5.useEffect)(() => {
+    if (typeof document === "undefined") return void 0;
+    const close = () => {
+      if (typeof onClose === "function") onClose();
+    };
+    const onDocClick = (e) => {
+      const el = rootRef.current;
+      if (el && e && typeof el.contains === "function" && el.contains(e.target)) return;
+      close();
+    };
+    const onKey = (e) => {
+      if (e && e.key === "Escape") close();
+    };
+    const onReflow = () => close();
+    document.addEventListener("click", onDocClick);
+    document.addEventListener("keydown", onKey);
+    if (typeof window !== "undefined") {
+      window.addEventListener("resize", onReflow);
+      window.addEventListener("scroll", onReflow, true);
+    }
+    return () => {
+      document.removeEventListener("click", onDocClick);
+      document.removeEventListener("keydown", onKey);
+      if (typeof window !== "undefined") {
+        window.removeEventListener("resize", onReflow);
+        window.removeEventListener("scroll", onReflow, true);
+      }
+    };
+  }, [onClose]);
+  const size = estimateMenuSize(list);
+  const pos = flipPosition(x, y, size.width, size.height);
+  return /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-menu pp-ctx-menu", role: "menu", "data-ctx-menu": "true", ref: rootRef, style: { left: pos.left, top: pos.top } }, list.map((item, i) => item && item.divider ? /* @__PURE__ */ (0, import_react.createElement)("div", { key: i, className: "pp-menu-sep", role: "separator" }) : /* @__PURE__ */ (0, import_react.createElement)(
+    "button",
+    {
+      key: i,
+      type: "button",
+      role: "menuitem",
+      className: "pp-menu-item" + (item && item.danger ? " pp-menu-item-danger" : ""),
+      disabled: item && item.disabled ? true : void 0,
+      onClick: () => {
+        if (item && typeof item.onClick === "function") item.onClick();
+        if (typeof onClose === "function") onClose();
+      }
+    },
+    /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-menu-label" }, item && item.label != null ? item.label : "")
+  )));
 }
 
 // src/client/pages/overview.jsx
@@ -5781,21 +6318,23 @@ var FEATURE_CARDS = [
   { key: "codegen", title: "\u4EE3\u7801\u751F\u6210", info: "\u6839\u636E\u63A5\u53E3 / \u6A21\u578B\u5B9A\u4E49\uFF0C\u81EA\u52A8\u751F\u6210\u5404\u8BED\u8A00\u4E0E\u6846\u67B6\u7684\u4E1A\u52A1\u4EE3\u7801", action: "\u7ACB\u5373\u751F\u6210", hash: "#/import" }
 ];
 function OverviewPage(props) {
-  const rootRef = (0, import_react5.useRef)(null);
+  const rootRef = (0, import_react6.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react5.useState)([]);
-  const [project, setProject] = (0, import_react5.useState)(null);
-  const [currentId, setCurrentId] = (0, import_react5.useState)("");
-  const [isMock, setIsMock] = (0, import_react5.useState)(true);
-  const [error, setError] = (0, import_react5.useState)("");
-  const [notice, setNotice] = (0, import_react5.useState)("");
-  const [newName, setNewName] = (0, import_react5.useState)("");
-  const [renameName, setRenameName] = (0, import_react5.useState)("");
-  const [pendingDelete, setPendingDelete] = (0, import_react5.useState)("");
-  const [formOpen, setFormOpen] = (0, import_react5.useState)(false);
-  const [projectFilter, setProjectFilter] = (0, import_react5.useState)("");
-  (0, import_react5.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react6.useState)([]);
+  const [project, setProject] = (0, import_react6.useState)(null);
+  const [currentId, setCurrentId] = (0, import_react6.useState)("");
+  const [isMock, setIsMock] = (0, import_react6.useState)(true);
+  const [error, setError] = (0, import_react6.useState)("");
+  const [notice, setNotice] = (0, import_react6.useState)("");
+  const [newName, setNewName] = (0, import_react6.useState)("");
+  const [renameName, setRenameName] = (0, import_react6.useState)("");
+  const [pendingDelete, setPendingDelete] = (0, import_react6.useState)("");
+  const [formOpen, setFormOpen] = (0, import_react6.useState)(false);
+  const [projectFilter, setProjectFilter] = (0, import_react6.useState)("");
+  const [cardMenu, setCardMenu] = (0, import_react6.useState)(null);
+  const [cardRename, setCardRename] = (0, import_react6.useState)(null);
+  (0, import_react6.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const refresh = async () => {
@@ -5820,7 +6359,7 @@ function OverviewPage(props) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5217\u8868\u5931\u8D25\uFF1A" + errText(err));
     }
   };
-  (0, import_react5.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     refresh();
   }, []);
   const openProject = async (projectId) => {
@@ -5916,6 +6455,53 @@ function OverviewPage(props) {
       setError("\u5220\u9664\u9879\u76EE\u5931\u8D25\uFF1A" + errText(err));
     }
   };
+  const confirmCardRename = async () => {
+    if (!cardRename) return;
+    const name = String(cardRename.name || "").trim();
+    if (!name) {
+      setError("\u65B0\u9879\u76EE\u540D\u4E0D\u80FD\u4E3A\u7A7A");
+      return;
+    }
+    if (!storage || typeof storage.renameProject !== "function") {
+      setError("\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.storage.renameProject");
+      return;
+    }
+    setError("");
+    try {
+      await storage.renameProject(cardRename.id, name);
+      setNotice("\u5DF2\u91CD\u547D\u540D\uFF1A" + name);
+      setCardRename(null);
+      setCardMenu(null);
+      if (cardRename.id === currentId) {
+        setRenameName(name);
+        setProject((prev) => prev && prev.id === cardRename.id ? { ...prev, name } : prev);
+      }
+      await refresh();
+    } catch (err) {
+      setError("\u91CD\u547D\u540D\u5931\u8D25\uFF1A" + errText(err));
+    }
+  };
+  const cardMenuItems = (projectId) => {
+    const hit = (Array.isArray(projects) ? projects : []).find((p) => p && p.id === projectId);
+    return [
+      {
+        label: "\u91CD\u547D\u540D",
+        onClick: () => {
+          setCardMenu(null);
+          setCardRename({ id: projectId, name: hit && hit.name || "" });
+        }
+      },
+      { divider: true },
+      {
+        label: "\u5220\u9664",
+        danger: true,
+        onClick: () => {
+          setCardMenu(null);
+          deleteProject(projectId);
+        }
+      }
+    ];
+  };
   const recent = recentEndpoints(project);
   const cards = projectCards(projects);
   const stats = overviewStats(projects, project);
@@ -5988,16 +6574,54 @@ function OverviewPage(props) {
         setNotice("");
       }
     }
-  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", disabled: !hasCurrent, onClick: renameProject }, "\u91CD\u547D\u540D")))) : null), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-ov-right" }, ACTIONS.map((a) => /* @__PURE__ */ (0, import_react.createElement)("a", { key: a.key, className: "pp-ov-action", href: a.hash }, a.label))))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-ov-cards" }, FEATURE_CARDS.map((c) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: c.key, className: "pp-card pp-ov-card" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-ov-card-title" }, c.title), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-ov-card-info" }, c.info), /* @__PURE__ */ (0, import_react.createElement)("a", { className: "pp-btn pp-btn-sm", href: c.hash }, c.action)))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-grid" }, cards.map((p) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: p.id, className: "pp-card pp-card-hover", "data-active": currentId === p.id ? "true" : "false" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title pp-ellipsis" }, p.name), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta" }, p.endpointCount === void 0 ? "\u63A5\u53E3\u6570\u672A\u77E5" : p.endpointCount + " \u4E2A\u63A5\u53E3", " \xB7 \u66F4\u65B0\u4E8E ", fmtTime(p.updatedAt)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => openProject(p.id) }, "\u6253\u5F00"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-danger", onClick: () => deleteProject(p.id) }, pendingDelete === p.id ? "\u786E\u8BA4\u5220\u9664" : "\u5220\u9664")))), cards.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u9879\u76EE", hint: "\u5148\u5728\u4E0A\u65B9\u65B0\u5EFA\u4E00\u4E2A\u9879\u76EE" }) : null), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u6700\u8FD1\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-md)" } }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "\u540D\u79F0"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "URL"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-xl)" } }, "\u66F4\u65B0\u65F6\u95F4"))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, recent.map((e) => /* @__PURE__ */ (0, import_react.createElement)("tr", { key: e.id, onClick: () => {
+  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", disabled: !hasCurrent, onClick: renameProject }, "\u91CD\u547D\u540D")))) : null), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-ov-right" }, ACTIONS.map((a) => /* @__PURE__ */ (0, import_react.createElement)("a", { key: a.key, className: "pp-ov-action", href: a.hash }, a.label))))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-ov-cards" }, FEATURE_CARDS.map((c) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: c.key, className: "pp-card pp-ov-card" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-ov-card-title" }, c.title), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-ov-card-info" }, c.info), /* @__PURE__ */ (0, import_react.createElement)("a", { className: "pp-btn pp-btn-sm", href: c.hash }, c.action)))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-grid" }, cards.map((p) => /* @__PURE__ */ (0, import_react.createElement)(
+    "div",
+    {
+      key: p.id,
+      className: "pp-card pp-card-hover",
+      "data-active": currentId === p.id ? "true" : "false",
+      onContextMenu: (e) => {
+        e.preventDefault();
+        setCardRename(null);
+        setCardMenu({ id: p.id, x: e.clientX, y: e.clientY });
+      }
+    },
+    /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title pp-ellipsis" }, p.name),
+    /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta" }, p.endpointCount === void 0 ? "\u63A5\u53E3\u6570\u672A\u77E5" : p.endpointCount + " \u4E2A\u63A5\u53E3", " \xB7 \u66F4\u65B0\u4E8E ", fmtTime(p.updatedAt)),
+    cardRename && cardRename.id === p.id ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", "data-card-rename": "true", style: { marginTop: "var(--sp-2)" } }, /* @__PURE__ */ (0, import_react.createElement)(
+      "input",
+      {
+        className: "pp-input pp-input-sm",
+        style: { flex: 1, minWidth: 0 },
+        placeholder: "\u65B0\u540D\u79F0",
+        value: cardRename.name,
+        onChange: (e) => setCardRename((prev) => ({ ...prev, name: e.target.value })),
+        onKeyDown: (e) => {
+          if (e.key === "Enter") confirmCardRename();
+          else if (e.key === "Escape") setCardRename(null);
+        },
+        "aria-label": "\u65B0\u9879\u76EE\u540D"
+      }
+    ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-primary", onClick: confirmCardRename }, "\u786E\u5B9A"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => setCardRename(null) }, "\u53D6\u6D88")) : null,
+    /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => openProject(p.id) }, "\u6253\u5F00"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-danger", onClick: () => deleteProject(p.id) }, pendingDelete === p.id ? "\u786E\u8BA4\u5220\u9664" : "\u5220\u9664"))
+  )), cards.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u9879\u76EE", hint: "\u5148\u5728\u4E0A\u65B9\u65B0\u5EFA\u4E00\u4E2A\u9879\u76EE" }) : null), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u6700\u8FD1\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table pp-table-recent" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-md)" } }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "\u540D\u79F0"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "URL"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-xl)" } }, "\u66F4\u65B0\u65F6\u95F4"))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, recent.map((e) => /* @__PURE__ */ (0, import_react.createElement)("tr", { key: e.id, onClick: () => {
     window.location.hash = "#/doc/" + encodeURIComponent(e.id);
-  } }, /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": e.method }, e.method)), /* @__PURE__ */ (0, import_react.createElement)("td", null, e.name || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono pp-muted" }, e.url || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-muted" }, fmtTime(e.updatedAt)))), recent.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 4, className: "pp-muted" }, hasCurrent ? "\u5F53\u524D\u9879\u76EE\u6682\u65E0\u63A5\u53E3" : "\u5C1A\u672A\u9009\u62E9\u9879\u76EE")) : null)))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-card-title", style: { margin: 0 } }, "\u5FEB\u6377\u5165\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), SHORTCUTS.map((s) => /* @__PURE__ */ (0, import_react.createElement)("a", { key: s.hash, className: "pp-btn", href: s.hash }, s.label)))))));
+  }, "data-clickable": "true" }, /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": e.method }, e.method)), /* @__PURE__ */ (0, import_react.createElement)("td", null, e.name || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono pp-muted pp-cell-clip", title: e.url || "" }, e.url || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-muted" }, fmtTime(e.updatedAt)))), recent.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 4, className: "pp-muted pp-table-empty" }, hasCurrent ? "\u5F53\u524D\u9879\u76EE\u6682\u65E0\u63A5\u53E3" : "\u5C1A\u672A\u9009\u62E9\u9879\u76EE")) : null)))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-card-title", style: { margin: 0 } }, "\u5FEB\u6377\u5165\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), SHORTCUTS.map((s) => /* @__PURE__ */ (0, import_react.createElement)("a", { key: s.hash, className: "pp-btn", href: s.hash }, s.label)))))), cardMenu ? /* @__PURE__ */ (0, import_react.createElement)(
+    ContextMenu,
+    {
+      x: cardMenu.x,
+      y: cardMenu.y,
+      items: cardMenuItems(cardMenu.id),
+      onClose: () => setCardMenu(null)
+    }
+  ) : null);
 }
 
 // src/client/pages/doc.jsx
-var import_react8 = require("react");
+var import_react10 = require("react");
 
 // src/client/pages/components/ParamTable.jsx
-var import_react6 = require("react");
+var import_react7 = require("react");
 var COLUMN_META = {
   enabled: { title: "", width: "40px", minWidth: 40 },
   key: { title: "\u53C2\u6570\u540D", width: "20%", minWidth: 140, mono: true },
@@ -6112,7 +6736,7 @@ function ParamTable({
   const list = Array.isArray(rows) ? rows : [];
   const editable = !readOnly && typeof onChange === "function";
   const hasSuggest = editable && typeof suggest === "function";
-  const [suggestId] = (0, import_react6.useState)(nextSuggestId);
+  const [suggestId] = (0, import_react7.useState)(nextSuggestId);
   const patch = (index, field, value) => {
     const next = list.slice();
     const fields = field && typeof field === "object" ? field : { [field]: value };
@@ -6153,6 +6777,7 @@ function ParamTable({
 }
 
 // src/client/pages/components/FolderTree.jsx
+var import_react8 = require("react");
 var INDENT_STEP = "var(--sp-4)";
 function indentStyle(depth) {
   const step = Math.max(0, (Number(depth) || 1) - 1);
@@ -6162,11 +6787,111 @@ function indentStyle(depth) {
 function byOrder(a, b) {
   return (Number(a && a.order) || 0) - (Number(b && b.order) || 0);
 }
-function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, readOnly = false }) {
+function orderOf(item) {
+  return Number(item && item.order) || 0;
+}
+function isBlankParent(v) {
+  return v == null || v === "";
+}
+function isDescendantFolder(targetId, rootId, folders) {
+  let cur = folders.find((f) => f.id === targetId);
+  const guard = /* @__PURE__ */ new Set();
+  while (cur) {
+    if (guard.has(cur.id)) return false;
+    guard.add(cur.id);
+    if (cur.parentId === rootId) return true;
+    cur = cur.parentId == null ? null : folders.find((f) => f.id === cur.parentId);
+  }
+  return false;
+}
+function layerSiblings(kind, parentId, folders, endpoints, folderIds) {
+  if (kind === "folder") {
+    return folders.filter((f) => parentId == null ? isBlankParent(f.parentId) : f.parentId === parentId);
+  }
+  return endpoints.filter((e) => {
+    if (parentId == null) return isBlankParent(e.folderId) || !folderIds.has(e.folderId);
+    return e.folderId === parentId;
+  });
+}
+function computeTreeMove(project, move) {
+  const m = move && typeof move === "object" ? move : {};
+  const folders = (Array.isArray(project && project.folders) ? project.folders : []).filter(Boolean);
+  const endpoints = (Array.isArray(project && project.endpoints) ? project.endpoints : []).filter(Boolean);
+  const folderIds = new Set(folders.map((f) => f.id));
+  const kind = m.kind === "folder" || m.kind === "endpoint" ? m.kind : "";
+  const id = m.id == null ? "" : String(m.id);
+  const position = m.position === "before" ? "before" : "into";
+  const targetId = m.targetId == null ? "" : String(m.targetId);
+  if (!kind || id === "") return [];
+  const node = kind === "folder" ? folders.find((f) => f.id === id) : endpoints.find((e) => e.id === id);
+  if (!node) return [];
+  let parentId = null;
+  let siblings = [];
+  if (m.targetKind === "root") {
+    if (position === "before") return [];
+    parentId = null;
+    siblings = layerSiblings(kind, null, folders, endpoints, folderIds);
+  } else if (m.targetKind === "folder") {
+    const target = folders.find((f) => f.id === targetId);
+    if (!target) return [];
+    if (kind === "folder") {
+      if (target.id === node.id) return [];
+      if (isDescendantFolder(target.id, node.id, folders)) return [];
+      parentId = position === "before" ? isBlankParent(target.parentId) ? null : target.parentId : target.id;
+    } else {
+      parentId = target.id;
+    }
+    siblings = layerSiblings(kind, parentId, folders, endpoints, folderIds);
+  } else if (m.targetKind === "endpoint") {
+    const target = endpoints.find((e) => e.id === targetId);
+    if (!target) return [];
+    if (position !== "before") return [];
+    if (kind !== "endpoint") return [];
+    if (target.id === node.id) return [];
+    parentId = isBlankParent(target.folderId) || !folderIds.has(target.folderId) ? null : target.folderId;
+    siblings = layerSiblings("endpoint", parentId, folders, endpoints, folderIds);
+  } else {
+    return [];
+  }
+  const rest = siblings.slice().sort(byOrder).filter((x) => x.id !== node.id);
+  let insertIndex = rest.length;
+  if (position === "before") {
+    const ti = rest.findIndex((x) => x.id === targetId);
+    insertIndex = ti < 0 ? rest.length : ti;
+  }
+  const arrangement = rest.slice();
+  arrangement.splice(insertIndex, 0, node);
+  const oldParentId = kind === "folder" ? isBlankParent(node.parentId) ? null : node.parentId : isBlankParent(node.folderId) || !folderIds.has(node.folderId) ? null : node.folderId;
+  const sameLayer = oldParentId === parentId;
+  const opOf = (item, index, moved) => {
+    const itemParentId = kind === "folder" ? isBlankParent(item.parentId) ? null : item.parentId : isBlankParent(item.folderId) || !folderIds.has(item.folderId) ? null : item.folderId;
+    return {
+      kind,
+      id: item.id,
+      parentId: moved ? parentId : itemParentId,
+      order: index
+    };
+  };
+  const ops = [];
+  arrangement.forEach((item, index) => {
+    const moved = item.id === node.id;
+    if (moved || orderOf(item) !== index) ops.push(opOf(item, index, moved));
+  });
+  if (!sameLayer) {
+    const sourceRest = layerSiblings(kind, oldParentId, folders, endpoints, folderIds).slice().sort(byOrder).filter((x) => x.id !== node.id);
+    sourceRest.forEach((item, index) => {
+      if (orderOf(item) !== index) ops.push(opOf(item, index, false));
+    });
+  }
+  return ops;
+}
+function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, readOnly = false, onMove, onContextMenu }) {
   const folders = (Array.isArray(project && project.folders) ? project.folders : []).filter(Boolean);
   const endpoints = (Array.isArray(project && project.endpoints) ? project.endpoints : []).filter(Boolean);
   const collapsedMap = collapsed && typeof collapsed === "object" ? collapsed : {};
   const folderIds = new Set(folders.map((f) => f.id));
+  const dragRef = (0, import_react8.useRef)(null);
+  const [dropHint, setDropHint] = (0, import_react8.useState)(null);
   const pick = (endpointId) => {
     if (readOnly || typeof onPick !== "function") return;
     onPick(endpointId);
@@ -6174,6 +6899,73 @@ function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, re
   const toggle = (folderId) => {
     if (typeof onToggle !== "function") return;
     onToggle(folderId);
+  };
+  const contextMenuAt = (kind, id) => (e) => {
+    if (typeof onContextMenu !== "function" || !e) return;
+    e.preventDefault();
+    onContextMenu(kind, id, e.clientX, e.clientY);
+  };
+  const dragStart = (kind, id) => (e) => {
+    dragRef.current = { kind, id };
+    const dt = e && e.dataTransfer;
+    if (dt && typeof dt.setData === "function") {
+      try {
+        dt.setData("application/x-postapi-node", JSON.stringify({ kind, id }));
+      } catch {
+      }
+      if (typeof dt.setDragImage !== "function") {
+      }
+    }
+  };
+  const dragEnd = () => {
+    dragRef.current = null;
+    setDropHint(null);
+  };
+  const dragOver = (kind, id) => (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    const dt = e && e.dataTransfer;
+    if (dt) dt.dropEffect = "move";
+    setDropHint((prev) => prev && prev.kind === kind && prev.id === id ? prev : { kind, id });
+  };
+  const dragLeave = (kind, id) => () => {
+    setDropHint((prev) => prev && prev.kind === kind && prev.id === id ? null : prev);
+  };
+  const drop = (targetKind, targetId) => (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    const from = dragRef.current || parseDragPayload(e);
+    dragRef.current = null;
+    setDropHint(null);
+    if (!from) return;
+    const position = targetKind === "endpoint" ? "before" : "into";
+    let mv = { kind: from.kind, id: from.id, targetKind, targetId, position };
+    if (from.kind === "folder" && targetKind === "endpoint") {
+      const ep = endpoints.find((x) => x.id === targetId);
+      if (!ep) return;
+      mv = isBlankParent(ep.folderId) || !folderIds.has(ep.folderId) ? { kind: from.kind, id: from.id, targetKind: "root", position: "into" } : { kind: from.kind, id: from.id, targetKind: "folder", targetId: ep.folderId, position: "into" };
+    }
+    const ops = computeTreeMove(project, mv);
+    if (typeof onMove !== "function") return;
+    for (const op of ops) onMove(op);
+  };
+  const parseDragPayload = (e) => {
+    const dt = e && e.dataTransfer;
+    if (!dt || typeof dt.getData !== "function") return null;
+    try {
+      const raw = dt.getData("application/x-postapi-node");
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && parsed.id ? parsed : null;
+    } catch {
+      return null;
+    }
+  };
+  const rowDropProps = (kind, id) => readOnly ? {} : {
+    draggable: true,
+    onDragStart: dragStart(kind, id),
+    onDragEnd: dragEnd,
+    onDragOver: dragOver(kind, id),
+    onDragLeave: dragLeave(kind, id),
+    onDrop: drop(kind, id),
+    "data-drop": dropHint && dropHint.kind === kind && dropHint.id === id ? "true" : void 0
   };
   const renderEndpoint = (ep, depth) => /* @__PURE__ */ (0, import_react.createElement)(
     "div",
@@ -6183,7 +6975,9 @@ function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, re
       "data-depth": depth,
       "data-active": Boolean(activeEndpointId) && ep.id === activeEndpointId,
       onClick: () => pick(ep.id),
-      style: indentStyle(depth)
+      style: indentStyle(depth),
+      onContextMenu: contextMenuAt("endpoint", ep.id),
+      ...rowDropProps("endpoint", ep.id)
     },
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": ep.method }, ep.method),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, ep.name || "\u672A\u547D\u540D\u63A5\u53E3")
@@ -6198,7 +6992,9 @@ function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, re
         className: "pp-tree-row pp-tree-node",
         "data-depth": depth,
         onClick: () => toggle(folder.id),
-        style: indentStyle(depth)
+        style: indentStyle(depth),
+        onContextMenu: contextMenuAt("folder", folder.id),
+        ...rowDropProps("folder", folder.id)
       },
       /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-tree-caret" }, isCollapsed ? "\u25B8" : "\u25BE"),
       /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, (folder.name || "\u672A\u547D\u540D\u76EE\u5F55") + "(" + own.length + ")")
@@ -6207,13 +7003,13 @@ function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, re
   const topFolders = folders.filter((f) => f.parentId == null || f.parentId === "").sort(byOrder);
   const loose = endpoints.filter((e) => e.folderId == null || e.folderId === "" || !folderIds.has(e.folderId)).sort(byOrder);
   const isEmpty = folders.length === 0 && endpoints.length === 0;
-  return /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree-group", "data-depth": "1" }, project && project.name || "\u9ED8\u8BA4\u6A21\u5757"), topFolders.map((folder) => renderFolder(folder, 2)), loose.length > 0 ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree-group", "data-depth": "2" }, "\u672A\u5F52\u7C7B"), loose.map((ep) => renderEndpoint(ep, 3))) : null, isEmpty ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { icon: null, text: "\u6682\u65E0\u76EE\u5F55\u4E0E\u63A5\u53E3" }) : null);
+  return /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree", onContextMenu: contextMenuAt("root", "") }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree-group", "data-depth": "1", onContextMenu: contextMenuAt("root", "") }, project && project.name || "\u9ED8\u8BA4\u6A21\u5757"), topFolders.map((folder) => renderFolder(folder, 2)), loose.length > 0 ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree-group", "data-depth": "2" }, "\u672A\u5F52\u7C7B"), loose.map((ep) => renderEndpoint(ep, 3))) : null, isEmpty ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { icon: null, text: "\u6682\u65E0\u76EE\u5F55\u4E0E\u63A5\u53E3" }) : null);
 }
 
 // src/client/pages/components/JsonEditor.jsx
-var import_react7 = require("react");
+var import_react9 = require("react");
 function JsonEditor({ value = "", onChange, readOnly = false, rows = 8, placeholder = "{}" }) {
-  const [error, setError] = (0, import_react7.useState)("");
+  const [error, setError] = (0, import_react9.useState)("");
   const text = value == null ? "" : String(value);
   const transform = (fn, label) => {
     try {
@@ -6400,6 +7196,7 @@ var VIEWS = [
 var METHODS = ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"];
 var BODY_TYPES = ["none", "json", "form", "urlencoded", "raw", "binary", "xml", "graphql"];
 var STATUS_OPTIONS = ["developing", "testing", "done", "deprecated"];
+var TREE_METHODS = ["GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"];
 var AUTH_LABEL = {
   none: "\u65E0\u8BA4\u8BC1",
   bearer: "Bearer Token\uFF08Authorization: Bearer <token>\uFF09",
@@ -6409,11 +7206,24 @@ var AUTH_LABEL = {
   digest: "Digest\uFF08\u89C4\u5212\u4E2D\uFF1A\u4EC5\u4FDD\u7559\u7C7B\u578B\u4F4D\uFF09"
 };
 var STATUS_LABEL = { developing: "\u5F00\u53D1\u4E2D", testing: "\u6D4B\u8BD5\u4E2D", done: "\u5DF2\u5B8C\u6210", deprecated: "\u5DF2\u5E9F\u5F03" };
+var STATUS_TONE = { developing: "pp-pill-accent", testing: "pp-pill-warn", done: "pp-pill-ok", deprecated: "pp-pill-bad" };
 function resolveApi() {
   return typeof window !== "undefined" ? window.__postapiApi : null;
 }
 function errText2(err) {
   return err && err.message ? err.message : String(err);
+}
+function applyMoveOp(prev, op) {
+  if (!op || !prev || typeof prev !== "object" || !op.id) return prev;
+  const parentId = op.parentId == null ? null : op.parentId;
+  const order = Number.isFinite(op.order) ? op.order : 0;
+  if (op.kind === "folder") {
+    return { ...prev, folders: (prev.folders || []).map((f) => f.id === op.id ? { ...f, parentId, order } : f) };
+  }
+  if (op.kind === "endpoint") {
+    return { ...prev, endpoints: (prev.endpoints || []).map((e) => e.id === op.id ? { ...e, folderId: parentId, order } : e) };
+  }
+  return prev;
 }
 function readEndpointIdFromHash() {
   if (typeof window === "undefined") return "";
@@ -6515,7 +7325,7 @@ function renderInline(text, keyPrefix) {
 }
 function Markdown({ text }) {
   const src = text == null ? "" : String(text);
-  if (src.trim() === "") return /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\uFF08\u65E0\u63CF\u8FF0\uFF09" });
+  if (src.trim() === "") return /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\uFF08\u65E0\u63CF\u8FF0\uFF09");
   const blocks = [];
   let buffer = [];
   let inFence = false;
@@ -6595,28 +7405,33 @@ function buildCurl(ep, baseUrl) {
   return lines.join(" \\\n");
 }
 function DocPage({ route, api }) {
-  const rootRef = (0, import_react8.useRef)(null);
-  (0, import_react8.useEffect)(() => applyTheme(rootRef.current), []);
+  const rootRef = (0, import_react10.useRef)(null);
+  (0, import_react10.useEffect)(() => applyTheme(rootRef.current), []);
   const apiRef = resolveApi() || api;
-  const [projects, setProjects] = (0, import_react8.useState)([]);
-  const [projectId, setProjectId] = (0, import_react8.useState)("");
-  const [project, setProject] = (0, import_react8.useState)(null);
-  const [isMock, setIsMock] = (0, import_react8.useState)(false);
-  const [error, setError] = (0, import_react8.useState)("");
-  const [notice, setNotice] = (0, import_react8.useState)("");
-  const [selectedId, setSelectedId] = (0, import_react8.useState)(() => route && route.arg || readEndpointIdFromHash());
-  const [collapsed, setCollapsed] = (0, import_react8.useState)({});
-  const [view, setView] = (0, import_react8.useState)("doc");
-  const [activeSec, setActiveSec] = (0, import_react8.useState)("sec-info");
-  const [responseId, setResponseId] = (0, import_react8.useState)("");
-  const [copied, setCopied] = (0, import_react8.useState)("");
-  const [formOpen, setFormOpen] = (0, import_react8.useState)(false);
-  const [treeQuery, setTreeQuery] = (0, import_react8.useState)("");
-  const [form, setForm] = (0, import_react8.useState)({ name: "", method: "GET", url: "", folderId: "" });
-  const [editDraft, setEditDraft] = (0, import_react8.useState)(null);
-  const [pendingDelete, setPendingDelete] = (0, import_react8.useState)("");
-  const [saving, setSaving] = (0, import_react8.useState)(false);
-  (0, import_react8.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react10.useState)([]);
+  const [projectId, setProjectId] = (0, import_react10.useState)("");
+  const [project, setProject] = (0, import_react10.useState)(null);
+  const [isMock, setIsMock] = (0, import_react10.useState)(false);
+  const [error, setError] = (0, import_react10.useState)("");
+  const [notice, setNotice] = (0, import_react10.useState)("");
+  const [selectedId, setSelectedId] = (0, import_react10.useState)(() => route && route.arg || readEndpointIdFromHash());
+  const [collapsed, setCollapsed] = (0, import_react10.useState)({});
+  const [view, setView] = (0, import_react10.useState)("doc");
+  const [activeSec, setActiveSec] = (0, import_react10.useState)("sec-info");
+  const [responseId, setResponseId] = (0, import_react10.useState)("");
+  const [copied, setCopied] = (0, import_react10.useState)("");
+  const [formOpen, setFormOpen] = (0, import_react10.useState)(false);
+  const [treeQuery, setTreeQuery] = (0, import_react10.useState)("");
+  const [form, setForm] = (0, import_react10.useState)({ name: "", method: "GET", url: "", folderId: "" });
+  const [editDraft, setEditDraft] = (0, import_react10.useState)(null);
+  const [pendingDelete, setPendingDelete] = (0, import_react10.useState)("");
+  const [saving, setSaving] = (0, import_react10.useState)(false);
+  const [ctxMenu, setCtxMenu] = (0, import_react10.useState)(null);
+  const [treeForm, setTreeForm] = (0, import_react10.useState)(null);
+  const [confirmDelete, setConfirmDelete] = (0, import_react10.useState)(null);
+  const [treeNotice, setTreeNotice] = (0, import_react10.useState)("");
+  const [treeBad, setTreeBad] = (0, import_react10.useState)(false);
+  (0, import_react10.useEffect)(() => {
     const storage = apiRef && apiRef.storage;
     if (!storage || typeof storage.listProjects !== "function") {
       setProject(MOCK_PROJECT2);
@@ -6638,15 +7453,39 @@ function DocPage({ route, api }) {
       cancelled = true;
     };
   }, [apiRef]);
-  (0, import_react8.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     if (typeof window === "undefined") return void 0;
     const onHash = () => setSelectedId(readEndpointIdFromHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  const endpoints = (0, import_react8.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
-  const folders = (0, import_react8.useMemo)(() => Array.isArray(project && project.folders) ? project.folders : [], [project]);
-  const filteredProject = (0, import_react8.useMemo)(() => {
+  const newQueryHandledRef = (0, import_react10.useRef)("");
+  (0, import_react10.useEffect)(() => {
+    const query = route && typeof route.query === "string" ? route.query : "";
+    const wants = query.includes("new=1") || query.includes("newFolder=1");
+    if (!wants || isMock || !project || !project.id) return;
+    if (newQueryHandledRef.current === query) return;
+    newQueryHandledRef.current = query;
+    const storage = apiRef && apiRef.storage;
+    if (!storage || typeof storage.saveEndpoint !== "function") return;
+    if (query.includes("newFolder=1")) {
+      if (typeof storage.saveFolder !== "function") return;
+      Promise.resolve().then(() => storage.saveFolder(project.id, { name: "\u65B0\u5EFA\u76EE\u5F55" })).then(() => {
+        setError("");
+      }).catch((err) => setError("\u65B0\u5EFA\u76EE\u5F55\u5931\u8D25\uFF1A" + (err && err.message ? err.message : String(err))));
+    } else {
+      Promise.resolve().then(() => storage.saveEndpoint(project.id, { name: "\u65B0\u5EFA\u63A5\u53E3", method: "GET", url: "" })).then((saved) => {
+        setError("");
+        if (saved && saved.id) pick(saved.id);
+      }).catch((err) => setError("\u65B0\u5EFA\u63A5\u53E3\u5931\u8D25\uFF1A" + (err && err.message ? err.message : String(err))));
+    }
+    if (typeof window !== "undefined" && /#\?|new=|newFolder=/.test(window.location.hash)) {
+      window.location.hash = "#/doc" + (selectedId ? "/" + encodeURIComponent(selectedId) : "");
+    }
+  }, [project && project.id, isMock, route && route.query]);
+  const endpoints = (0, import_react10.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
+  const folders = (0, import_react10.useMemo)(() => Array.isArray(project && project.folders) ? project.folders : [], [project]);
+  const filteredProject = (0, import_react10.useMemo)(() => {
     if (!project) return project;
     const kw = treeQuery.trim().toLowerCase();
     if (!kw) return project;
@@ -6655,7 +7494,7 @@ function DocPage({ route, api }) {
   }, [project, endpoints, treeQuery]);
   const ep = endpoints.find((e) => e.id === selectedId) || endpoints[0] || null;
   const epId = ep ? ep.id : "";
-  (0, import_react8.useEffect)(() => {
+  (0, import_react10.useEffect)(() => {
     setEditDraft(ep ? {
       name: ep.name || "",
       method: ep.method || "GET",
@@ -6666,21 +7505,21 @@ function DocPage({ route, api }) {
     } : null);
     setPendingDelete("");
   }, [epId]);
-  const responses = (0, import_react8.useMemo)(() => {
+  const responses = (0, import_react10.useMemo)(() => {
     const list = Array.isArray(ep && ep.responses) ? ep.responses.filter((r) => r && r.enabled !== false) : [];
     return list;
   }, [ep]);
-  const activeResponse = (0, import_react8.useMemo)(() => {
+  const activeResponse = (0, import_react10.useMemo)(() => {
     const found = responses.find((r) => r.id === responseId);
     if (found) return found;
     return responses.find((r) => r.isDefault) || responses[0] || null;
   }, [responses, responseId]);
-  const baseUrl = (0, import_react8.useMemo)(() => {
+  const baseUrl = (0, import_react10.useMemo)(() => {
     const envs = Array.isArray(project && project.environments) ? project.environments : [];
     const def = envs.find((e) => e.isDefault) || envs[0];
     return def && def.baseUrl ? def.baseUrl : "";
   }, [project]);
-  const caseRows = (0, import_react8.useMemo)(() => {
+  const caseRows = (0, import_react10.useMemo)(() => {
     const all = Array.isArray(project && project.testCases) ? project.testCases : [];
     return all.filter((c) => c && c.endpointId === epId);
   }, [project, epId]);
@@ -6843,6 +7682,217 @@ function DocPage({ route, api }) {
       setError("");
     }).catch((err) => setError("\u4FDD\u5B58\u54CD\u5E94\u5931\u8D25\uFF1A" + errText2(err)));
   };
+  const setTreeMsg = (text, bad = false) => {
+    setTreeNotice(text);
+    setTreeBad(Boolean(bad));
+  };
+  const handleMove = (op) => {
+    if (!op || !op.id) return;
+    setProject((prev) => applyMoveOp(prev, op));
+    const storage = apiRef && apiRef.storage;
+    if (!storage || typeof storage.moveNode !== "function" || !project || !project.id) {
+      setTreeMsg("\u6392\u5E8F\u4FDD\u5B58\u5931\u8D25\uFF1Astorage.moveNode \u4E0D\u53EF\u7528\uFF0C\u6392\u5E8F\u4EC5\u4FDD\u5B58\u5728\u9875\u9762\u5185", true);
+      return;
+    }
+    Promise.resolve().then(() => storage.moveNode(project.id, op)).then(() => setTreeMsg("")).catch((err) => {
+      setTreeMsg("\u6392\u5E8F\u4FDD\u5B58\u5931\u8D25\uFF1A" + errText2(err), true);
+      if (typeof storage.getProject === "function") {
+        Promise.resolve().then(() => storage.getProject(project.id)).then((data) => {
+          if (data) setProject(data);
+        }).catch(() => {
+        });
+      }
+    });
+  };
+  const openCtxMenu = (kind, id, x, y) => {
+    setConfirmDelete(null);
+    setTreeForm(null);
+    setCtxMenu({ kind, id, x, y });
+  };
+  const startTreeForm = (form2) => {
+    setCtxMenu(null);
+    setConfirmDelete(null);
+    setTreeForm(form2);
+  };
+  const confirmTreeForm = () => {
+    const storage = apiRef && apiRef.storage;
+    if (!treeForm) return;
+    const name = String(treeForm.name || "").trim();
+    if (!name) {
+      setTreeMsg("\u540D\u79F0\u4E0D\u80FD\u4E3A\u7A7A", true);
+      return;
+    }
+    const pid = project && project.id;
+    const need = (fn, label) => {
+      if (!storage || typeof storage[fn] !== "function" || !pid) {
+        setTreeMsg("\u4FDD\u5B58\u5931\u8D25\uFF1Astorage." + label + " \u4E0D\u53EF\u7528", true);
+        return true;
+      }
+      return false;
+    };
+    const folders2 = Array.isArray(project.folders) ? project.folders : [];
+    const endpoints2 = Array.isArray(project.endpoints) ? project.endpoints : [];
+    if (treeForm.mode === "newFolder") {
+      if (need("saveFolder", "saveFolder")) return;
+      const parentId = treeForm.parentId == null || treeForm.parentId === "" ? null : treeForm.parentId;
+      Promise.resolve().then(() => storage.saveFolder(pid, { name, parentId })).then((saved) => {
+        setProject((prev) => ({ ...prev, folders: [...prev.folders || [], saved] }));
+        setTreeForm(null);
+        setTreeMsg("\u5DF2\u65B0\u5EFA\u76EE\u5F55\uFF1A" + name);
+      }).catch((err) => setTreeMsg("\u65B0\u5EFA\u76EE\u5F55\u5931\u8D25\uFF1A" + errText2(err), true));
+      return;
+    }
+    if (treeForm.mode === "newEndpoint") {
+      if (need("saveEndpoint", "saveEndpoint")) return;
+      const folderId = treeForm.parentId == null || treeForm.parentId === "" ? null : treeForm.parentId;
+      Promise.resolve().then(() => storage.saveEndpoint(pid, { name, method: treeForm.method || "GET", folderId, url: "", protocol: "http" })).then((saved) => {
+        setProject((prev) => ({ ...prev, endpoints: [...prev.endpoints || [], saved] }));
+        setTreeForm(null);
+        setTreeMsg("\u5DF2\u65B0\u5EFA\u63A5\u53E3\uFF1A" + name);
+      }).catch((err) => setTreeMsg("\u65B0\u5EFA\u63A5\u53E3\u5931\u8D25\uFF1A" + errText2(err), true));
+      return;
+    }
+    if (treeForm.kind === "folder") {
+      const folder = folders2.find((f) => f.id === treeForm.id);
+      if (!folder) {
+        setTreeMsg("\u76EE\u5F55\u4E0D\u5B58\u5728\uFF1A" + treeForm.id, true);
+        return;
+      }
+      if (need("saveFolder", "saveFolder")) return;
+      Promise.resolve().then(() => storage.saveFolder(pid, { ...folder, name })).then((saved) => {
+        setProject((prev) => ({
+          ...prev,
+          folders: (prev.folders || []).map((f) => f.id === saved.id ? saved : f)
+        }));
+        setTreeForm(null);
+        setTreeMsg("\u5DF2\u91CD\u547D\u540D\u76EE\u5F55\uFF1A" + name);
+      }).catch((err) => setTreeMsg("\u91CD\u547D\u540D\u5931\u8D25\uFF1A" + errText2(err), true));
+      return;
+    }
+    const endpoint = endpoints2.find((e) => e.id === treeForm.id);
+    if (!endpoint) {
+      setTreeMsg("\u63A5\u53E3\u4E0D\u5B58\u5728\uFF1A" + treeForm.id, true);
+      return;
+    }
+    if (need("saveEndpoint", "saveEndpoint")) return;
+    Promise.resolve().then(() => storage.saveEndpoint(pid, { ...endpoint, name })).then((saved) => {
+      setProject((prev) => ({
+        ...prev,
+        endpoints: (prev.endpoints || []).map((e) => e.id === saved.id ? saved : e)
+      }));
+      setTreeForm(null);
+      setTreeMsg("\u5DF2\u91CD\u547D\u540D\u63A5\u53E3\uFF1A" + name);
+    }).catch((err) => setTreeMsg("\u91CD\u547D\u540D\u5931\u8D25\uFF1A" + errText2(err), true));
+  };
+  const requestTreeDelete = (kind, id, label) => {
+    setCtxMenu(null);
+    setTreeForm(null);
+    setConfirmDelete({ kind, id, label: label || id });
+  };
+  const doDelete = () => {
+    const storage = apiRef && apiRef.storage;
+    if (!confirmDelete) return;
+    const pid = project && project.id;
+    if (!storage || !pid) {
+      setTreeMsg("\u5220\u9664\u5931\u8D25\uFF1Astorage \u4E0D\u53EF\u7528", true);
+      return;
+    }
+    const isFolder = confirmDelete.kind === "folder";
+    const fn = isFolder ? "deleteFolder" : "deleteEndpoint";
+    if (typeof storage[fn] !== "function") {
+      setTreeMsg("\u5220\u9664\u5931\u8D25\uFF1Astorage." + fn + " \u4E0D\u53EF\u7528", true);
+      return;
+    }
+    const { kind, id, label } = confirmDelete;
+    setConfirmDelete(null);
+    Promise.resolve().then(() => storage[fn](pid, id)).then(() => {
+      setProject((prev) => isFolder ? { ...prev, folders: (prev.folders || []).filter((f) => f.id !== id) } : { ...prev, endpoints: (prev.endpoints || []).filter((e) => e.id !== id) });
+      if (!isFolder && ep && ep.id === id) setSelectedId("");
+      setTreeMsg("\u5DF2\u5220\u9664" + (kind === "folder" ? "\u76EE\u5F55" : "\u63A5\u53E3") + "\uFF1A" + label);
+    }).catch((err) => setTreeMsg("\u5220\u9664\u5931\u8D25\uFF1A" + errText2(err), true));
+  };
+  const copyEndpointUrl = (endpointId) => {
+    const endpoints2 = Array.isArray(project.endpoints) ? project.endpoints : [];
+    const target = endpoints2.find((e) => e.id === endpointId);
+    const url = target ? String(target.url || "") : "";
+    setCtxMenu(null);
+    if (typeof navigator === "undefined" || !navigator.clipboard || typeof navigator.clipboard.writeText !== "function") {
+      setTreeMsg("\u590D\u5236\u5931\u8D25\uFF1A\u526A\u8D34\u677F\u4E0D\u53EF\u7528", true);
+      return;
+    }
+    Promise.resolve(navigator.clipboard.writeText(url)).then(() => setTreeMsg("\u5DF2\u590D\u5236 URL")).catch((err) => setTreeMsg("\u590D\u5236\u5931\u8D25\uFF1A" + errText2(err), true));
+  };
+  const ctxItems = (0, import_react10.useMemo)(() => {
+    if (!ctxMenu) return [];
+    const folders2 = Array.isArray(project.folders) ? project.folders : [];
+    const endpoints2 = Array.isArray(project.endpoints) ? project.endpoints : [];
+    if (ctxMenu.kind === "folder") {
+      const folder = folders2.find((f) => f.id === ctxMenu.id);
+      if (!folder) return [];
+      return [
+        { label: "\u65B0\u5EFA\u5B50\u76EE\u5F55", onClick: () => startTreeForm({ mode: "newFolder", parentId: folder.id, name: "", kind: "", id: "", method: "GET" }) },
+        { label: "\u65B0\u5EFA\u63A5\u53E3", onClick: () => startTreeForm({ mode: "newEndpoint", parentId: folder.id, name: "", kind: "", id: "", method: "GET" }) },
+        { label: "\u91CD\u547D\u540D", onClick: () => startTreeForm({ mode: "rename", kind: "folder", id: folder.id, parentId: null, name: folder.name || "", method: "GET" }) },
+        { divider: true },
+        { label: "\u5220\u9664", danger: true, onClick: () => requestTreeDelete("folder", folder.id, folder.name || folder.id) }
+      ];
+    }
+    if (ctxMenu.kind === "endpoint") {
+      const target = endpoints2.find((e) => e.id === ctxMenu.id);
+      if (!target) return [];
+      return [
+        { label: "\u5728\u8C03\u8BD5\u9875\u6253\u5F00", onClick: () => {
+          setCtxMenu(null);
+          if (typeof window !== "undefined") window.location.hash = "#/debug";
+        } },
+        { label: "\u590D\u5236 URL", onClick: () => copyEndpointUrl(target.id) },
+        { label: "\u91CD\u547D\u540D", onClick: () => startTreeForm({ mode: "rename", kind: "endpoint", id: target.id, parentId: null, name: target.name || "", method: target.method || "GET" }) },
+        { divider: true },
+        { label: "\u5220\u9664", danger: true, onClick: () => requestTreeDelete("endpoint", target.id, target.name || target.id) }
+      ];
+    }
+    return [
+      { label: "\u65B0\u5EFA\u76EE\u5F55", onClick: () => startTreeForm({ mode: "newFolder", parentId: null, name: "", kind: "", id: "", method: "GET" }) },
+      { label: "\u65B0\u5EFA\u63A5\u53E3", onClick: () => startTreeForm({ mode: "newEndpoint", parentId: null, name: "", kind: "", id: "", method: "GET" }) }
+    ];
+  }, [ctxMenu, project, ep]);
+  const tree = /* @__PURE__ */ (0, import_react.createElement)(
+    FolderTree,
+    {
+      project: filteredProject,
+      activeEndpointId: epId,
+      collapsed,
+      onPick: pick,
+      onToggle: (folderId) => setCollapsed((prev) => ({ ...prev, [folderId]: !prev[folderId] })),
+      onMove: handleMove,
+      onContextMenu: openCtxMenu
+    }
+  );
+  const treeFormNode = treeForm ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", "data-tree-form": "true", style: { marginBottom: "var(--sp-2)" } }, treeForm.mode === "newEndpoint" ? /* @__PURE__ */ (0, import_react.createElement)(
+    "select",
+    {
+      className: "pp-select pp-input-sm",
+      value: treeForm.method || "GET",
+      onChange: (e) => setTreeForm((prev) => ({ ...prev, method: e.target.value })),
+      "aria-label": "\u8BF7\u6C42\u65B9\u6CD5"
+    },
+    TREE_METHODS.map((m) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: m, value: m }, m))
+  ) : null, /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-sm",
+      style: { flex: 1, minWidth: 0 },
+      placeholder: treeForm.mode === "newFolder" ? "\u76EE\u5F55\u540D\u79F0" : treeForm.mode === "newEndpoint" ? "\u63A5\u53E3\u540D\u79F0" : "\u65B0\u540D\u79F0",
+      value: treeForm.name || "",
+      onChange: (e) => setTreeForm((prev) => ({ ...prev, name: e.target.value })),
+      onKeyDown: (e) => {
+        if (e.key === "Enter") confirmTreeForm();
+        else if (e.key === "Escape") setTreeForm(null);
+      },
+      "aria-label": "\u540D\u79F0"
+    }
+  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-primary", onClick: confirmTreeForm }, "\u786E\u5B9A"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => setTreeForm(null) }, "\u53D6\u6D88")) : null;
+  const confirmDeleteNode = confirmDelete ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", "data-confirm-delete": "true", style: { marginBottom: "var(--sp-2)" } }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u786E\u8BA4\u5220\u9664\u300C", confirmDelete.label, "\u300D\uFF1F"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-danger", onClick: doDelete }, "\u5220\u9664"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => setConfirmDelete(null) }, "\u53D6\u6D88")) : null;
   const formBlock = /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card", style: { margin: "var(--sp-2)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u65B0\u5EFA\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-grid" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u540D\u79F0"), /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
@@ -6877,7 +7927,7 @@ function DocPage({ route, api }) {
     /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, "\uFF08\u4E0D\u5F52\u7C7B\uFF09"),
     folders.map((f) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: f.id, value: f.id }, f.name || f.id))
   )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-2)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary pp-btn-sm", onClick: createEndpoint, disabled: saving || !String(form.url || "").trim() }, "\u4FDD\u5B58\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u4FDD\u5B58\u540E\u51FA\u73B0\u5728\u5DE6\u4FA7\u76EE\u5F55\u6811")));
-  const sidePanel = /* @__PURE__ */ (0, import_react.createElement)("nav", { className: "pp-panel", "aria-label": "\u63A5\u53E3\u76EE\u5F55" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-sider-title" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-sider-title-name" }, project && project.name || "\u9ED8\u8BA4\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-sider-title-tag" }, endpoints.length + " \u4E2A\u63A5\u53E3")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-sider-tree" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-sider-head" }, /* @__PURE__ */ (0, import_react.createElement)(
+  const sidePanel = /* @__PURE__ */ (0, import_react.createElement)("nav", { className: "pp-panel", "aria-label": "\u63A5\u53E3\u76EE\u5F55" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-sider-title" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-sider-title-name" }, project && project.name || "\u9ED8\u8BA4\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-sider-title-tag" }, endpoints.length + " \u4E2A\u63A5\u53E3")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-sider-tree" }, treeFormNode, confirmDeleteNode, treeNotice ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note " + (treeBad ? "pp-note-bad" : "pp-note-ok"), "data-tree-notice": "true" }, treeNotice) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-sider-head" }, /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
       className: "pp-input pp-input-sm",
@@ -6909,17 +7959,8 @@ function DocPage({ route, api }) {
     },
     /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, projects.length ? "\u8BF7\u9009\u62E9\u9879\u76EE" : "\u6682\u65E0\u9879\u76EE"),
     projects.map((p) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: p.id, value: p.id }, p.name || p.id))
-  )), formOpen ? formBlock : null, project ? /* @__PURE__ */ (0, import_react.createElement)(
-    FolderTree,
-    {
-      project: filteredProject,
-      activeEndpointId: epId,
-      collapsed,
-      onPick: pick,
-      onToggle: (folderId) => setCollapsed((prev) => ({ ...prev, [folderId]: !prev[folderId] }))
-    }
-  ) : /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, isMock ? "\u793A\u4F8B\u6570\u636E\uFF1A\u672A\u6CE8\u5165 api\uFF0C\u4F7F\u7528\u6587\u4EF6\u5185\u9879\u76EE" : "\u9009\u62E9\u9879\u76EE\u540E\u663E\u793A\u63A5\u53E3\u76EE\u5F55")));
-  const docHead = /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-doc-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-doc-title" }, ep ? ep.name : "\u63A5\u53E3\u6587\u6863"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-actions" }, copied ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-note " + (copied === "\u5DF2\u590D\u5236" ? "pp-note-ok" : "pp-note-bad") }, copied) : null, statusLabel ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill pp-pill-accent" }, statusLabel) : null, ep ? /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: copyCurl }, "\u590D\u5236\u4E3A cURL") : null, ep ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-send-bar" }, /* @__PURE__ */ (0, import_react.createElement)(
+  )), formOpen ? formBlock : null, project ? tree : /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, isMock ? "\u793A\u4F8B\u6570\u636E\uFF1A\u672A\u6CE8\u5165 api\uFF0C\u4F7F\u7528\u6587\u4EF6\u5185\u9879\u76EE" : "\u9009\u62E9\u9879\u76EE\u540E\u663E\u793A\u63A5\u53E3\u76EE\u5F55")));
+  const docHead = /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-doc-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-doc-title" }, ep ? ep.name : "\u63A5\u53E3\u6587\u6863"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-actions" }, copied ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-note " + (copied === "\u5DF2\u590D\u5236" ? "pp-note-ok" : "pp-note-bad") }, copied) : null, statusLabel ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill " + (STATUS_TONE[ep.status] || "pp-pill-accent") }, statusLabel) : null, ep ? /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: copyCurl }, "\u590D\u5236\u4E3A cURL") : null, ep ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-send-bar" }, /* @__PURE__ */ (0, import_react.createElement)(
     "button",
     {
       className: "pp-btn pp-btn-sm pp-btn-primary",
@@ -6942,7 +7983,7 @@ function DocPage({ route, api }) {
     },
     t.label
   )));
-  const docView = !ep ? null : /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-page" }, /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-info" }, /* @__PURE__ */ (0, import_react.createElement)("h1", { className: "pp-doc-h1" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": ep.method }, ep.method), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, ep.name)), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-mono pp-muted", style: { margin: "0 0 var(--sp-2) 0" } }, ep.method, " ", ep.url), ep.protocol && ep.protocol !== "http" ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u534F\u8BAE ", ep.protocol, "\uFF1A\u89C4\u5212\u4E2D\uFF08\u4EC5\u4FDD\u7559\u7C7B\u578B\u4F4D\uFF0C\u53D1\u9001\u56DE\u843D HTTP\uFF09") : null, /* @__PURE__ */ (0, import_react.createElement)("div", { style: { marginTop: "var(--sp-2)" } }, /* @__PURE__ */ (0, import_react.createElement)(Markdown, { text: ep.description }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-path", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "Path \u53C2\u6570"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: ep.pathParams, readOnly: true, emptyText: "\u65E0 Path \u53C2\u6570", emptyHint: "\u8DEF\u5F84\u91CC\u6CA1\u6709 {var} \u5360\u4F4D\u7B26" }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-params", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "Query \u53C2\u6570"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: ep.params, readOnly: true, emptyText: "\u65E0 Query \u53C2\u6570" }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-headers", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "\u8BF7\u6C42\u5934"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: ep.headers, readOnly: true, emptyText: "\u65E0\u8BF7\u6C42\u5934" }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-cookies", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "Cookies"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: ep.cookies, readOnly: true, emptyText: "\u65E0 Cookies" }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-body", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "\u8BF7\u6C42\u4F53\uFF08", ep.body && ep.body.type ? ep.body.type : "none", "\uFF09"), ep.body && ep.body.content ? /* @__PURE__ */ (0, import_react.createElement)(JsonEditor, { value: ep.body.content, readOnly: true, rows: 8 }) : /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u65E0\u8BF7\u6C42\u4F53" }), ep.body && ep.body.type && BODY_TYPES.indexOf(ep.body.type) < 0 ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u672A\u77E5 body \u7C7B\u578B\uFF1A", ep.body.type) : null), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-auth", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "\u8BA4\u8BC1"), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-muted" }, AUTH_LABEL[ep.auth && ep.auth.type || "none"] || ep.auth && ep.auth.type), ep.auth && ep.auth.type === "apikey" ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-mono" }, (ep.auth.key || "key") + " \u2192 " + (ep.auth.addTo === "query" ? "query" : "header")) : null), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-response", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "\u54CD\u5E94\u5B9A\u4E49 / \u54CD\u5E94\u793A\u4F8B"), responses.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u5C1A\u672A\u5B9A\u4E49\u54CD\u5E94", hint: "\u5728\u8C03\u8BD5\u9875\u53D1\u9001\u540E\u4FDD\u5B58\u54CD\u5E94\u793A\u4F8B\uFF0C\u6216\u65B0\u589E\u54CD\u5E94" }) : /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tabs" }, responses.map((r) => /* @__PURE__ */ (0, import_react.createElement)(
+  const docView = !ep ? null : /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-page" }, /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-info" }, /* @__PURE__ */ (0, import_react.createElement)("h1", { className: "pp-doc-h1" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": ep.method }, ep.method), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, ep.name)), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-mono pp-muted", style: { margin: "0 0 var(--sp-2) 0" } }, ep.method, " ", ep.url), ep.protocol && ep.protocol === "websocket" ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u534F\u8BAE WebSocket\uFF1A\u8C03\u8BD5\u9875\u5DF2\u652F\u6301\u771F\u5B9E\u8FDE\u63A5\uFF08\u8FDE\u63A5 / \u53D1\u9001 / \u6D88\u606F\u65E5\u5FD7 / \u65AD\u8D70\uFF09\uFF0C\u6587\u6863\u4EC5\u5C55\u793A\u5B9A\u4E49\u3002") : null, ep.protocol && ep.protocol !== "http" && ep.protocol !== "websocket" && ep.protocol !== "graphql" ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u534F\u8BAE ", ep.protocol, "\uFF1A\u89C4\u5212\u4E2D\uFF08\u4EC5\u4FDD\u7559\u7C7B\u578B\u4F4D\uFF0C\u53D1\u9001\u56DE\u843D HTTP\uFF09") : null, /* @__PURE__ */ (0, import_react.createElement)("div", { style: { marginTop: "var(--sp-2)" } }, /* @__PURE__ */ (0, import_react.createElement)(Markdown, { text: ep.description }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-path", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "Path \u53C2\u6570"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: ep.pathParams, readOnly: true, emptyText: "\u65E0 Path \u53C2\u6570", emptyHint: "\u8DEF\u5F84\u91CC\u6CA1\u6709 {var} \u5360\u4F4D\u7B26" }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-params", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "Query \u53C2\u6570"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: ep.params, readOnly: true, emptyText: "\u65E0 Query \u53C2\u6570" }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-headers", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "\u8BF7\u6C42\u5934"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: ep.headers, readOnly: true, emptyText: "\u65E0\u8BF7\u6C42\u5934" }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-cookies", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "Cookies"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: ep.cookies, readOnly: true, emptyText: "\u65E0 Cookies" }))), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-body", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "\u8BF7\u6C42\u4F53\uFF08", ep.body && ep.body.type ? ep.body.type : "none", "\uFF09"), ep.body && ep.body.content ? /* @__PURE__ */ (0, import_react.createElement)(JsonEditor, { value: ep.body.content, readOnly: true, rows: 8 }) : /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u65E0\u8BF7\u6C42\u4F53" }), ep.body && ep.body.type && BODY_TYPES.indexOf(ep.body.type) < 0 ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u672A\u77E5 body \u7C7B\u578B\uFF1A", ep.body.type) : null), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-auth", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "\u8BA4\u8BC1"), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-muted" }, AUTH_LABEL[ep.auth && ep.auth.type || "none"] || ep.auth && ep.auth.type), ep.auth && ep.auth.type === "apikey" ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-mono" }, (ep.auth.key || "key") + " \u2192 " + (ep.auth.addTo === "query" ? "query" : "header")) : null), /* @__PURE__ */ (0, import_react.createElement)("section", { id: "sec-response", className: "pp-doc-section" }, /* @__PURE__ */ (0, import_react.createElement)("h2", { className: "pp-doc-h2" }, "\u54CD\u5E94\u5B9A\u4E49 / \u54CD\u5E94\u793A\u4F8B"), responses.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u5C1A\u672A\u5B9A\u4E49\u54CD\u5E94", hint: "\u5728\u8C03\u8BD5\u9875\u53D1\u9001\u540E\u4FDD\u5B58\u54CD\u5E94\u793A\u4F8B\uFF0C\u6216\u65B0\u589E\u54CD\u5E94" }) : /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tabs" }, responses.map((r) => /* @__PURE__ */ (0, import_react.createElement)(
     "button",
     {
       key: r.id,
@@ -7033,11 +8074,19 @@ function DocPage({ route, api }) {
       action: project ? void 0 : { label: "\u53BB\u603B\u89C8\u9875", href: "#/overview" }
     }
   )) : view === "run" ? runView : view === "case" ? caseView : view === "mock" ? mockView : view === "settings" ? settingsView : docView;
-  return /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-scope pp-page-flush", "data-page": "doc", ref: rootRef }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-split" }, sidePanel, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-doc-main" }, docHead, ep ? viewTabs : null, ep && view === "doc" ? anchorBar : null, isMock ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-warn", style: { margin: "var(--sp-2) var(--sp-3)" } }, "\u793A\u4F8B\u6570\u636E \u2014 window.__postapiApi \u672A\u6CE8\u5165\u6216\u8BFB\u53D6\u5931\u8D25\uFF0C\u4EE5\u4E0B\u4E3A\u6587\u4EF6\u5185 mock") : null, error ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-bad", style: { margin: "var(--sp-2) var(--sp-3)" } }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note", style: { margin: "var(--sp-2) var(--sp-3)" } }, notice) : null, bodyView)));
+  return /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-scope pp-page-flush", "data-page": "doc", ref: rootRef }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-split" }, sidePanel, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-doc-main" }, docHead, ep ? viewTabs : null, ep && view === "doc" ? anchorBar : null, isMock ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-warn", style: { margin: "var(--sp-2) var(--sp-3)" } }, "\u793A\u4F8B\u6570\u636E \u2014 window.__postapiApi \u672A\u6CE8\u5165\u6216\u8BFB\u53D6\u5931\u8D25\uFF0C\u4EE5\u4E0B\u4E3A\u6587\u4EF6\u5185 mock") : null, error ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-bad", style: { margin: "var(--sp-2) var(--sp-3)" } }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note", style: { margin: "var(--sp-2) var(--sp-3)" } }, notice) : null, bodyView)), ctxMenu ? /* @__PURE__ */ (0, import_react.createElement)(
+    ContextMenu,
+    {
+      x: ctxMenu.x,
+      y: ctxMenu.y,
+      items: ctxItems,
+      onClose: () => setCtxMenu(null)
+    }
+  ) : null);
 }
 
 // src/client/pages/debug.jsx
-var import_react10 = require("react");
+var import_react12 = require("react");
 
 // src/client/pages/components/headerPresets.js
 var COMMON_HEADERS = [
@@ -7114,7 +8163,7 @@ function BodyEditor({ value, onChange }) {
   return /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-body-head" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u7C7B\u578B"), /* @__PURE__ */ (0, import_react.createElement)(
     "select",
     {
-      className: "pp-select pp-input-sm",
+      className: "pp-select",
       value: body.type,
       onChange: (e) => emit({ type: e.target.value })
     },
@@ -7143,9 +8192,9 @@ function BodyEditor({ value, onChange }) {
 var ASSERT_SOURCES = ["status", "body", "header", "time"];
 var ASSERT_OPS = ["eq", "neq", "gt", "lt", "contains", "notContains", "exists", "notExists", "regex"];
 var ASSERT_COLUMNS = [
-  { field: "source", title: "\u6765\u6E90" },
-  { field: "path", title: "\u8DEF\u5F84", mono: true },
-  { field: "op", title: "\u64CD\u4F5C" },
+  { field: "source", title: "\u6765\u6E90", width: 88 },
+  { field: "path", title: "\u8DEF\u5F84", mono: true, width: "20%" },
+  { field: "op", title: "\u64CD\u4F5C\u7B26", width: 96 },
   { field: "value", title: "\u671F\u671B\u503C", mono: true },
   { field: "message", title: "\u8BF4\u660E" }
 ];
@@ -7206,7 +8255,15 @@ function AssertTable({ rows, onChange }) {
   };
   const add = () => emit(list.concat([blankAssertRow()]));
   const colSpan = ASSERT_COLUMNS.length + 1;
-  return /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table pp-table-wide" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, ASSERT_COLUMNS.map((column) => /* @__PURE__ */ (0, import_react.createElement)("th", { key: column.field, "data-col": column.field }, column.title)), /* @__PURE__ */ (0, import_react.createElement)("th", { "data-col": "op-cell" }, "\u64CD\u4F5C"))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, list.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta" }, "\u6682\u65E0\u65AD\u8A00"))) : list.map((row, index) => /* @__PURE__ */ (0, import_react.createElement)("tr", { key: index }, ASSERT_COLUMNS.map((column) => /* @__PURE__ */ (0, import_react.createElement)("td", { key: column.field, "data-col": column.field }, renderCell2(row, column, index, patch))), /* @__PURE__ */ (0, import_react.createElement)("td", { "data-col": "op-cell" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-ghost pp-btn-danger", onClick: () => remove(index) }, "\u5220\u9664")))), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-ghost pp-table-add", onClick: add }, "+ \u6DFB\u52A0\u65AD\u8A00")))));
+  return /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table pp-table-wide" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, ASSERT_COLUMNS.map((column) => /* @__PURE__ */ (0, import_react.createElement)(
+    "th",
+    {
+      key: column.field,
+      "data-col": column.field,
+      style: column.width ? { width: column.width } : void 0
+    },
+    column.title
+  )), /* @__PURE__ */ (0, import_react.createElement)("th", { "data-col": "op-cell", style: { width: "52px" } }, "\u64CD\u4F5C"))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, list.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta" }, "\u6682\u65E0\u65AD\u8A00"))) : list.map((row, index) => /* @__PURE__ */ (0, import_react.createElement)("tr", { key: index }, ASSERT_COLUMNS.map((column) => /* @__PURE__ */ (0, import_react.createElement)("td", { key: column.field, "data-col": column.field }, renderCell2(row, column, index, patch))), /* @__PURE__ */ (0, import_react.createElement)("td", { "data-col": "op-cell" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-ghost pp-btn-danger", onClick: () => remove(index) }, "\u5220\u9664")))), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-ghost pp-table-add", onClick: add }, "+ \u6DFB\u52A0\u65AD\u8A00")))));
 }
 
 // src/client/pages/components/ScriptPanel.jsx
@@ -7320,7 +8377,7 @@ function ScriptPanel({ value, onChange, showExtractors = true, showPre = true, s
       "input",
       {
         id: "pp-wait-ms",
-        className: "pp-input pp-input-sm",
+        className: "pp-input",
         type: "number",
         min: "0",
         step: "100",
@@ -7333,7 +8390,7 @@ function ScriptPanel({ value, onChange, showExtractors = true, showPre = true, s
 }
 
 // src/client/pages/components/ResponsePanel.jsx
-var import_react9 = require("react");
+var import_react11 = require("react");
 var RESPONSE_TABS = [
   { id: "body", label: "Body" },
   { id: "headers", label: "Headers" },
@@ -7443,10 +8500,10 @@ var COOKIE_COLS = [
   { title: "\u5C5E\u6027", width: "" }
 ];
 function ResponsePanel({ resp, sending = false, onCancel }) {
-  const [tab, setTab] = (0, import_react9.useState)("body");
-  const [bodyView, setBodyView] = (0, import_react9.useState)("pretty");
-  const [copyError, setCopyError] = (0, import_react9.useState)("");
-  const [openTest, setOpenTest] = (0, import_react9.useState)(null);
+  const [tab, setTab] = (0, import_react11.useState)("body");
+  const [bodyView, setBodyView] = (0, import_react11.useState)("pretty");
+  const [copyError, setCopyError] = (0, import_react11.useState)("");
+  const [openTest, setOpenTest] = (0, import_react11.useState)(null);
   const writeClipboard = (text, failNote) => {
     const clip = typeof navigator === "undefined" || !navigator ? null : navigator.clipboard;
     if (!clip || typeof clip.writeText !== "function") {
@@ -7489,7 +8546,7 @@ function ResponsePanel({ resp, sending = false, onCancel }) {
   const statusBar = /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-resp-bar" }, /* @__PURE__ */ (0, import_react.createElement)(StatusPill, { status: resp.status, text: resp.statusText || "" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, resp.timeMs == null ? "-" : resp.timeMs, " ms"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, resp.bodySize == null ? "-" : resp.bodySize, " B"), resp.truncated ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill pp-pill-warn" }, "\u5DF2\u622A\u65AD") : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: copyBody }, "\u590D\u5236"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: copyCurl }, "\u590D\u5236\u4E3A cURL")));
   let tabBody = null;
   if (tab === "body") {
-    tabBody = /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tabs" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-tab", "data-active": bodyView === "pretty", onClick: () => setBodyView("pretty") }, "\u7F8E\u5316"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-tab", "data-active": bodyView === "raw", onClick: () => setBodyView("raw") }, "\u539F\u6587")), /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll", style: { marginTop: "var(--sp-2)" } }, bodyView === "pretty" ? prettyBody(resp.body) : bodyText(resp.body)));
+    tabBody = /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tabs pp-sub-tabs" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-tab", "data-active": bodyView === "pretty", onClick: () => setBodyView("pretty") }, "\u7F8E\u5316"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-tab", "data-active": bodyView === "raw", onClick: () => setBodyView("raw") }, "\u539F\u6587")), /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll", style: { marginTop: "var(--sp-2)" } }, bodyView === "pretty" ? prettyBody(resp.body) : bodyText(resp.body)));
   } else if (tab === "headers") {
     tabBody = /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: headerRows, readOnly: true, columns: ["key", "value"], emptyText: "\u65E0\u54CD\u5E94\u5934" }));
   } else if (tab === "cookies") {
@@ -7609,7 +8666,85 @@ var TABS = [
   { id: "auth", label: "Auth" },
   { id: "pre", label: "\u524D\u7F6E\u64CD\u4F5C" },
   { id: "post", label: "\u540E\u7F6E\u64CD\u4F5C" },
-  { id: "settings", label: "\u8BBE\u7F6E" }
+  { id: "db", label: "\u6570\u636E\u5E93" },
+  { id: "settings", label: "\u8BBE\u7F6E" },
+  { id: "projSettings", label: "\u9879\u76EE\u8BBE\u7F6E" }
+];
+var WS_TABS = [
+  { id: "params", label: "Params" },
+  { id: "headers", label: "Headers" }
+];
+var RPC_TABS = [
+  { id: "params", label: "Params" },
+  { id: "headers", label: "Headers" }
+];
+function emptyRpcDraft(ep) {
+  return {
+    rpcAddress: "",
+    rpcProto: "",
+    rpcService: "",
+    rpcMethod: "",
+    rpcMessage: "",
+    rpcInterface: "",
+    rpcVersion: "",
+    rpcGroup: "",
+    rpcParamTypes: "",
+    rpcArgs: "",
+    rpcGeneric: true,
+    ...ep && typeof ep === "object" ? {
+      rpcAddress: ep.rpcAddress == null ? "" : String(ep.rpcAddress),
+      rpcProto: ep.rpcProto == null ? "" : String(ep.rpcProto),
+      rpcService: ep.rpcService == null ? "" : String(ep.rpcService),
+      rpcMethod: ep.rpcMethod == null ? "" : String(ep.rpcMethod),
+      rpcMessage: ep.rpcMessage == null ? "" : String(ep.rpcMessage),
+      rpcInterface: ep.rpcInterface == null ? "" : String(ep.rpcInterface),
+      rpcVersion: ep.rpcVersion == null ? "" : String(ep.rpcVersion),
+      rpcGroup: ep.rpcGroup == null ? "" : String(ep.rpcGroup),
+      rpcParamTypes: ep.rpcParamTypes == null ? "" : String(ep.rpcParamTypes),
+      rpcArgs: ep.rpcArgs == null ? "" : String(ep.rpcArgs),
+      rpcGeneric: ep.rpcGeneric === false ? false : true
+    } : {}
+  };
+}
+function emptyProjSettings(project) {
+  const s = project && project.settings && typeof project.settings === "object" ? project.settings : {};
+  const gp = s.globalParams && typeof s.globalParams === "object" ? s.globalParams : {};
+  const ga = s.globalAuth && typeof s.globalAuth === "object" ? s.globalAuth : {};
+  const rows = (v) => Array.isArray(v) ? v.map((r) => ({ ...r })) : [];
+  return {
+    name: project && project.name || "",
+    description: project && project.description || "",
+    globalParams: { headers: rows(gp.headers), query: rows(gp.query), cookies: rows(gp.cookies) },
+    globalAuth: {
+      type: ga.type || "none",
+      token: ga.token == null ? "" : String(ga.token),
+      username: ga.username == null ? "" : String(ga.username),
+      password: ga.password == null ? "" : String(ga.password),
+      key: ga.key == null ? "" : String(ga.key),
+      value: ga.value == null ? "" : String(ga.value),
+      addTo: ga.addTo || "header"
+    },
+    preScript: s.preScript == null ? "" : String(s.preScript),
+    postScript: s.postScript == null ? "" : String(s.postScript)
+  };
+}
+var DB_TYPES = [
+  { id: "sqlite", label: "SQLite\uFF08node \u5185\u7F6E\u9A71\u52A8\uFF09" },
+  { id: "mysql", label: "MySQL\uFF08\u5B98\u65B9 mysql2\uFF09" },
+  { id: "postgresql", label: "PostgreSQL\uFF08\u5B98\u65B9 pg\uFF09" },
+  { id: "gaussdb", label: "GaussDB / openGauss\uFF08\u5B98\u65B9 gaussdb-node\uFF09" },
+  { id: "mssql", label: "SQL Server\uFF08\u5B98\u65B9 mssql\uFF09" },
+  { id: "oracle", label: "Oracle\uFF08\u5B98\u65B9 oracledb\uFF09" },
+  { id: "mongodb", label: "MongoDB\uFF08\u5B98\u65B9 mongodb\uFF09" },
+  { id: "redis", label: "Redis\uFF08\u5B98\u65B9 redis\uFF09" }
+];
+var DB_DEFAULT_PORT = { mysql: "3306\uFF08\u9ED8\u8BA4\uFF09", postgresql: "5432\uFF08\u9ED8\u8BA4\uFF09", gaussdb: "5432\uFF08\u9ED8\u8BA4\uFF0CDWS \u5E38\u89C1 8000\uFF09", mssql: "1433\uFF08\u9ED8\u8BA4\uFF09", oracle: "1521\uFF08\u9ED8\u8BA4\uFF09", redis: "6379\uFF08\u9ED8\u8BA4\uFF09" };
+var DB_SSL_TYPES = ["mysql", "postgresql", "gaussdb", "mssql", "redis"];
+var PROJ_SUBTABS = [
+  { id: "basic", label: "\u57FA\u672C\u4FE1\u606F" },
+  { id: "globalParams", label: "\u5168\u5C40\u53C2\u6570" },
+  { id: "globalAuth", label: "\u5168\u5C40\u8BA4\u8BC1" },
+  { id: "scripts", label: "\u524D\u540E\u7F6E\u811A\u672C" }
 ];
 var REPLAY_KEY = "postapi.debug.replay";
 var TARGET_KEY = "postapi.debug.target";
@@ -7620,12 +8755,23 @@ function resolveApi2() {
 function errText4(err) {
   return err && err.message ? err.message : String(err);
 }
+function parseJsonArray(text) {
+  const raw = String(text == null ? "" : text).trim();
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
 function blankDraft() {
   return {
     id: "",
     name: "",
     folderId: null,
     method: "GET",
+    protocol: "http",
     url: "",
     params: [],
     pathParams: [],
@@ -7638,7 +8784,8 @@ function blankDraft() {
     postScript: "",
     assertions: [],
     extractors: [],
-    waitMs: 0
+    waitMs: 0,
+    ...emptyRpcDraft(null)
   };
 }
 function emptyDraft(ep) {
@@ -7651,6 +8798,7 @@ function emptyDraft(ep) {
     name: ep.name || "",
     folderId: ep.folderId || null,
     method: ep.method || "GET",
+    protocol: ep && ep.protocol || "http",
     url: ep.url || "",
     params: rows(ep.params),
     pathParams: rows(ep.pathParams),
@@ -7668,10 +8816,12 @@ function emptyDraft(ep) {
     },
     responses: rows(ep.responses),
     preScript: ep.preScript || "",
-    postScript: ep.postScript || "",
+    // 前后置脚本 / 断言 / 提取变量 / 发送前等待（Apifox 的「前置操作 / 后置操作」与「等待时间」）
     assertions: Array.isArray(ep.assertions) ? ep.assertions.map((a) => ({ ...a })) : [],
     extractors: Array.isArray(ep.extractors) ? ep.extractors.map((x) => ({ ...x })) : [],
-    waitMs: Number.isFinite(ep.waitMs) ? ep.waitMs : 0
+    waitMs: Number.isFinite(ep.waitMs) ? ep.waitMs : 0,
+    // RPC（gRPC / Dubbo）草稿字段：地址沿用 url 输入框，其余独立字段
+    ...emptyRpcDraft(ep)
   };
 }
 function readReplay() {
@@ -7775,6 +8925,14 @@ function appendCommonHeaders(rows, limit = 3) {
   }
   return list;
 }
+function prettyJson(text) {
+  if (text == null) return "";
+  try {
+    return JSON.stringify(JSON.parse(text), null, 2);
+  } catch {
+    return text == null ? "" : String(text);
+  }
+}
 function responseExample(resp, name) {
   const headers = resp && resp.headers && typeof resp.headers === "object" ? Object.keys(resp.headers).map((k) => ({ key: k, value: String(resp.headers[k]) })) : [];
   return {
@@ -7789,29 +8947,62 @@ function responseExample(resp, name) {
     isDefault: false
   };
 }
+function toWsUrl(raw) {
+  const url = String(raw || "");
+  if (/^wss?:\/\//i.test(url)) return url;
+  return url.replace(/^https:\/\//i, "wss://").replace(/^http:\/\//i, "ws://");
+}
+function buildWsPayload(draft, finalUrl, variables) {
+  return {
+    url: toWsUrl(finalUrl),
+    params: (Array.isArray(draft.params) ? draft.params : []).filter((p) => p && p.enabled !== false && p.key),
+    headers: (Array.isArray(draft.headers) ? draft.headers : []).filter((h) => h && h.enabled !== false && h.key),
+    auth: draft.auth || { type: "none" },
+    variables
+  };
+}
+var WS_DIR_LABEL = { out: "\u2192", in: "\u2190", system: "\u25CF" };
+function wsTime(at) {
+  const raw = String(at || "");
+  return raw.length >= 19 ? raw.slice(11, 19) : raw;
+}
 function DebugPage({ route, api }) {
-  const rootRef = (0, import_react10.useRef)(null);
-  const abortRef = (0, import_react10.useRef)({ cancelled: false });
-  (0, import_react10.useEffect)(() => applyTheme(rootRef.current), []);
+  const rootRef = (0, import_react12.useRef)(null);
+  const abortRef = (0, import_react12.useRef)({ cancelled: false });
+  (0, import_react12.useEffect)(() => applyTheme(rootRef.current), []);
   const apiRef = resolveApi2() || api;
-  const [projects, setProjects] = (0, import_react10.useState)([]);
-  const [projectId, setProjectId] = (0, import_react10.useState)("");
-  const [project, setProject] = (0, import_react10.useState)(null);
-  const [isMock, setIsMock] = (0, import_react10.useState)(false);
-  const [error, setError] = (0, import_react10.useState)("");
-  const [notice, setNotice] = (0, import_react10.useState)("");
-  const [envId, setEnvId] = (0, import_react10.useState)("");
-  const [endpointId, setEndpointId] = (0, import_react10.useState)(() => route && route.arg || "");
-  const [target, setTarget] = (0, import_react10.useState)(() => readDebugTarget());
-  const [draft, setDraft] = (0, import_react10.useState)(() => ({ ...blankDraft(), ...readStoredDraft() || {} }));
-  const [tab, setTab] = (0, import_react10.useState)("params");
-  const [resp, setResp] = (0, import_react10.useState)(null);
-  const [sending, setSending] = (0, import_react10.useState)(false);
-  const [timeoutMs, setTimeoutMs] = (0, import_react10.useState)(3e4);
-  const [urlFocused, setUrlFocused] = (0, import_react10.useState)(false);
-  const [collapsed, setCollapsed] = (0, import_react10.useState)({});
-  const [endpointFilter, setEndpointFilter] = (0, import_react10.useState)("");
-  (0, import_react10.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react12.useState)([]);
+  const [projectId, setProjectId] = (0, import_react12.useState)("");
+  const [project, setProject] = (0, import_react12.useState)(null);
+  const [isMock, setIsMock] = (0, import_react12.useState)(false);
+  const [error, setError] = (0, import_react12.useState)("");
+  const [notice, setNotice] = (0, import_react12.useState)("");
+  const [envId, setEnvId] = (0, import_react12.useState)("");
+  const [endpointId, setEndpointId] = (0, import_react12.useState)(() => route && route.arg || "");
+  const [target, setTarget] = (0, import_react12.useState)(() => readDebugTarget());
+  const [draft, setDraft] = (0, import_react12.useState)(() => ({ ...blankDraft(), ...readStoredDraft() || {} }));
+  const [tab, setTab] = (0, import_react12.useState)("params");
+  const [resp, setResp] = (0, import_react12.useState)(null);
+  const [sending, setSending] = (0, import_react12.useState)(false);
+  const [timeoutMs, setTimeoutMs] = (0, import_react12.useState)(3e4);
+  const [urlFocused, setUrlFocused] = (0, import_react12.useState)(false);
+  const [collapsed, setCollapsed] = (0, import_react12.useState)({});
+  const [endpointFilter, setEndpointFilter] = (0, import_react12.useState)("");
+  const [savedHint, setSavedHint] = (0, import_react12.useState)("");
+  const [wsState, setWsState] = (0, import_react12.useState)({ id: "", status: "idle", messages: [], error: null });
+  const [wsInput, setWsInput] = (0, import_react12.useState)("");
+  const wsIndexRef = (0, import_react12.useRef)(0);
+  const wsTimerRef = (0, import_react12.useRef)(null);
+  const [dbConfig, setDbConfig] = (0, import_react12.useState)({ type: "sqlite", path: "", url: "", host: "", port: "", user: "", password: "", database: "", ssl: false });
+  const [dbSql, setDbSql] = (0, import_react12.useState)("SELECT 1");
+  const [dbHint, setDbHint] = (0, import_react12.useState)("");
+  const [dbResult, setDbResult] = (0, import_react12.useState)(null);
+  const [dbBusy, setDbBusy] = (0, import_react12.useState)(false);
+  const [projSettings, setProjSettings] = (0, import_react12.useState)(() => emptyProjSettings(MOCK_PROJECT3));
+  const [projSub, setProjSub] = (0, import_react12.useState)("basic");
+  const [projSaveHint, setProjSaveHint] = (0, import_react12.useState)("");
+  const [projSaveBad, setProjSaveBad] = (0, import_react12.useState)(false);
+  (0, import_react12.useEffect)(() => {
     const storage = apiRef && apiRef.storage;
     if (!storage || typeof storage.listProjects !== "function") {
       setProject(MOCK_PROJECT3);
@@ -7826,11 +9017,13 @@ function DebugPage({ route, api }) {
       if (cancelled) return;
       setProjects(Array.isArray(list) ? list : []);
       setIsMock(false);
+      setError("");
       if (target && target.projectId && Array.isArray(list) && list.some((p) => p && p.id === target.projectId)) {
         return Promise.resolve().then(() => storage.getProject(target.projectId)).then((data) => {
           if (cancelled || !data) return;
           setProjectId(target.projectId);
           setProject(data);
+          setProjSettings(emptyProjSettings(data));
           const envs2 = Array.isArray(data.environments) ? data.environments : [];
           const def = envs2.find((e) => e.isDefault) || envs2[0];
           setEnvId(def ? def.id : "");
@@ -7854,7 +9047,7 @@ function DebugPage({ route, api }) {
       cancelled = true;
     };
   }, [apiRef, target]);
-  (0, import_react10.useEffect)(() => {
+  (0, import_react12.useEffect)(() => {
     const snap = readReplay();
     if (!snap) return;
     setDraft((prev) => ({
@@ -7869,12 +9062,57 @@ function DebugPage({ route, api }) {
     } catch {
     }
   }, []);
-  const endpoints = (0, import_react10.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
-  const envs = (0, import_react10.useMemo)(() => Array.isArray(project && project.environments) ? project.environments : [], [project]);
-  const { table, env } = (0, import_react10.useMemo)(() => varTable(project, envId), [project, envId]);
-  const varRefs = (0, import_react10.useMemo)(() => collectVarRefs(draft), [draft]);
-  const missingVars = (0, import_react10.useMemo)(() => varRefs.filter((k) => !(k in table)), [varRefs, table]);
-  const finalUrl = (0, import_react10.useMemo)(() => joinUrl2(env && env.baseUrl, draft.url), [env, draft.url]);
+  const endpoints = (0, import_react12.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
+  const envs = (0, import_react12.useMemo)(() => Array.isArray(project && project.environments) ? project.environments : [], [project]);
+  const { table, env } = (0, import_react12.useMemo)(() => varTable(project, envId), [project, envId]);
+  const varRefs = (0, import_react12.useMemo)(() => collectVarRefs(draft), [draft]);
+  const missingVars = (0, import_react12.useMemo)(() => varRefs.filter((k) => !(k in table)), [varRefs, table]);
+  const finalUrl = (0, import_react12.useMemo)(() => {
+    const raw = String(draft.url || "");
+    if (/^wss?:\/\//i.test(raw)) return raw;
+    if (draft.protocol === "grpc" || draft.protocol === "dubbo") return raw;
+    return joinUrl2(env && env.baseUrl, raw);
+  }, [env, draft.url, draft.protocol]);
+  const wsMode = draft.protocol === "websocket";
+  const grpcMode = draft.protocol === "grpc";
+  const dubboMode = draft.protocol === "dubbo";
+  const rpcMode = grpcMode || dubboMode;
+  const activeTabs = wsMode ? WS_TABS : rpcMode ? RPC_TABS : TABS;
+  const dbConnections = (0, import_react12.useMemo)(
+    () => project && project.settings && Array.isArray(project.settings.dbConnections) ? project.settings.dbConnections : [],
+    [project]
+  );
+  const pollWsMessages = () => {
+    const wsApi = apiRef && apiRef.ws;
+    if (!wsApi || typeof wsApi.messages !== "function" || !wsState.id) return;
+    wsApi.messages({ id: wsState.id, since: wsIndexRef.current }).then((result) => {
+      if (!result || result.ok === false) return;
+      if (Array.isArray(result.messages) && result.messages.length) {
+        setWsState((prev) => ({ ...prev, messages: [...prev.messages, ...result.messages], status: result.status || prev.status }));
+      } else {
+        setWsState((prev) => ({ ...prev, status: result.status || prev.status }));
+      }
+      if (Number.isFinite(result.lastIndex)) wsIndexRef.current = result.lastIndex;
+    }).catch(() => {
+    });
+  };
+  (0, import_react12.useEffect)(() => {
+    if (wsTimerRef.current) {
+      clearInterval(wsTimerRef.current);
+      wsTimerRef.current = null;
+    }
+    if (wsState.status !== "open" || !wsState.id) return void 0;
+    wsTimerRef.current = setInterval(pollWsMessages, 1e3);
+    return () => {
+      if (wsTimerRef.current) {
+        clearInterval(wsTimerRef.current);
+        wsTimerRef.current = null;
+      }
+    };
+  }, [wsState.status, wsState.id, apiRef]);
+  (0, import_react12.useEffect)(() => () => {
+    if (wsTimerRef.current) clearInterval(wsTimerRef.current);
+  }, []);
   const patch = (field, value) => setDraft((prev) => ({ ...prev, [field]: value }));
   const patchAuth = (field, value) => setDraft((prev) => ({ ...prev, auth: { ...prev.auth, [field]: value } }));
   const addCommonHeaders = () => setDraft((prev) => ({ ...prev, headers: appendCommonHeaders(prev.headers, 3) }));
@@ -7908,7 +9146,7 @@ function DebugPage({ route, api }) {
     const hit = endpoints.find((e) => e && e.id === id);
     setDraft(hit ? emptyDraft(hit) : blankDraft());
   };
-  const treeProject = (0, import_react10.useMemo)(() => {
+  const treeProject = (0, import_react12.useMemo)(() => {
     if (!project) return null;
     const kw = String(endpointFilter || "").trim().toLowerCase();
     if (!kw) return project;
@@ -7996,6 +9234,11 @@ function DebugPage({ route, api }) {
       },
       projectId: project && project.id ? project.id : ""
     };
+    const ps = project && project.settings && typeof project.settings === "object" ? project.settings : null;
+    if (ps && ps.globalParams) payload.globalParams = ps.globalParams;
+    if (ps && ps.globalAuth) payload.globalAuth = ps.globalAuth;
+    if (ps && ps.preScript) payload.projectPreScript = ps.preScript;
+    if (ps && ps.postScript) payload.projectPostScript = ps.postScript;
     if (!String(draft.url || "").trim()) {
       setError("\u53D1\u9001\u5931\u8D25\uFF1A\u5148\u586B\u5199\u8BF7\u6C42\u8DEF\u5F84\u6216\u5B8C\u6574 URL");
       setSending(false);
@@ -8069,9 +9312,11 @@ function DebugPage({ route, api }) {
     }
     const endpoint = {
       ...draft,
-      name: draft.name || draft.method + " " + draft.url,
+      protocol: wsMode ? "websocket" : draft.protocol || "http",
+      name: draft.name || (wsMode ? "WS " : draft.method + " ") + draft.url,
       body: { type: draft.body.type, content: draft.body.content, schema: null, examples: [] },
       mock: (endpoints.find((e) => e && e.id === draft.id) || {}).mock || { enabled: false, delayMs: 0, rules: [] },
+      responses: draft.responses.length ? draft.responses : [],
       extractors: Array.isArray(draft.extractors) ? draft.extractors : []
     };
     Promise.resolve().then(() => storage.saveEndpoint(project.id, endpoint)).then((saved) => {
@@ -8098,6 +9343,249 @@ function DebugPage({ route, api }) {
   const canSaveExample = Boolean(
     resp && resp.status && draft.id && apiRef && apiRef.storage && typeof apiRef.storage.saveResponse === "function"
   );
+  const enabledRpcRows = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && r.enabled !== false && r.key);
+  const rowsToObject = (rows) => {
+    const out = {};
+    for (const r of enabledRpcRows(rows)) out[String(r.key)] = r.value == null ? "" : String(r.value);
+    return out;
+  };
+  const rpcSend = () => {
+    const face = grpcMode ? apiRef && apiRef.grpc : apiRef && apiRef.dubbo;
+    const faceName = grpcMode ? "api.grpc" : "api.dubbo";
+    const cancelled = { cancelled: false };
+    abortRef.current = cancelled;
+    const fail = (message) => setResp({ status: 0, statusText: "", headers: {}, body: "", bodySize: 0, timeMs: 0, error: { message } });
+    if (!face || typeof face.invoke !== "function") {
+      fail(faceName + " \u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\u6216\u5BBF\u4E3B\u672A\u6CE8\u5165\uFF09");
+      return;
+    }
+    const address = String(draft.url || "").trim();
+    const timeout = timeoutMs > 0 ? timeoutMs : 3e4;
+    let dubboArgs = null;
+    let grpcMessage = null;
+    let call;
+    if (grpcMode) {
+      const raw = String(draft.rpcMessage || "").trim();
+      if (raw !== "") {
+        try {
+          grpcMessage = JSON.parse(raw);
+        } catch (err) {
+          fail("Message JSON \u89E3\u6790\u5931\u8D25\uFF1A" + (err && err.message ? err.message : String(err)));
+          return;
+        }
+      } else {
+        grpcMessage = {};
+      }
+      call = face.invoke({
+        address,
+        proto: draft.rpcProto || "",
+        service: draft.rpcService || "",
+        method: draft.rpcMethod || "",
+        message: grpcMessage,
+        metadata: rowsToObject(draft.headers),
+        timeoutMs: timeout
+      });
+    } else {
+      dubboArgs = parseJsonArray(draft.rpcArgs);
+      if (dubboArgs === null) {
+        fail('Args JSON \u89E3\u6790\u5931\u8D25\uFF1A\u9700\u8981 JSON \u6570\u7EC4\uFF0C\u5982 [1, "a", {"k":"v"}]');
+        return;
+      }
+      call = face.invoke({
+        address,
+        interface: draft.rpcInterface || "",
+        version: draft.rpcVersion || "",
+        group: draft.rpcGroup || "",
+        method: draft.rpcMethod || "",
+        parameterTypes: String(draft.rpcParamTypes || "").split(",").map((s) => s.trim()).filter(Boolean),
+        args: dubboArgs,
+        generic: draft.rpcGeneric !== false,
+        attachments: rowsToObject(draft.headers),
+        timeoutMs: timeout
+      });
+    }
+    setSending(true);
+    setResp(null);
+    Promise.resolve().then(() => call).then((result) => {
+      if (cancelled.cancelled) return;
+      if (result && result.ok === false) {
+        setResp({
+          status: 0,
+          statusText: "",
+          headers: {},
+          body: "",
+          bodySize: 0,
+          timeMs: 0,
+          error: { message: result.error && result.error.message || "\u8C03\u7528\u5931\u8D25" }
+        });
+        return;
+      }
+      const data = result && typeof result === "object" ? result : {};
+      setResp(grpcMode ? {
+        // status 胶囊吃 gRPC 的 statusCode；trailers 进 Headers 页签
+        status: Number(data.statusCode) || 0,
+        statusText: "gRPC",
+        headers: data.trailers && typeof data.trailers === "object" ? data.trailers : {},
+        body: prettyJson(data.message),
+        bodySize: 0,
+        timeMs: data.timeMs == null ? 0 : data.timeMs
+      } : {
+        status: Number(data.status) || 200,
+        statusText: "Dubbo",
+        headers: {},
+        body: data.value == null ? "" : prettyJson(JSON.stringify(data.value)),
+        bodySize: 0,
+        timeMs: data.timeMs == null ? 0 : data.timeMs
+      });
+      setError("");
+    }).catch((err) => {
+      if (cancelled.cancelled) return;
+      fail(errText4(err));
+    }).finally(() => {
+      if (!cancelled.cancelled) setSending(false);
+    });
+  };
+  const patchProj = (field, value) => setProjSettings((prev) => ({ ...prev, [field]: value }));
+  const patchProjAuth = (field, value) => setProjSettings((prev) => ({ ...prev, globalAuth: { ...prev.globalAuth, [field]: value } }));
+  const patchProjParams = (group, rows) => setProjSettings((prev) => ({ ...prev, globalParams: { ...prev.globalParams, [group]: rows } }));
+  const saveProjSettings = () => {
+    const storage = apiRef && apiRef.storage;
+    const pid = project && project.id;
+    if (!storage || typeof storage.saveProjectSettings !== "function" || !pid) {
+      setProjSaveHint("\u4FDD\u5B58\u5931\u8D25\uFF1Astorage.saveProjectSettings \u4E0D\u53EF\u7528");
+      setProjSaveBad(true);
+      return;
+    }
+    const name = String(projSettings.name || "").trim();
+    if (!name) {
+      setProjSaveHint("\u9879\u76EE\u540D\u4E0D\u80FD\u4E3A\u7A7A");
+      setProjSaveBad(true);
+      return;
+    }
+    const payload = {
+      name,
+      description: projSettings.description,
+      globalParams: projSettings.globalParams,
+      globalAuth: projSettings.globalAuth,
+      preScript: projSettings.preScript,
+      postScript: projSettings.postScript
+    };
+    setProjSaveHint("");
+    Promise.resolve().then(async () => {
+      if (typeof storage.renameProject === "function") await storage.renameProject(pid, name);
+      return storage.saveProjectSettings(pid, payload);
+    }).then((savedSettings) => {
+      setProject((prev) => ({
+        ...prev,
+        name,
+        description: projSettings.description,
+        settings: { ...prev.settings || {}, ...savedSettings || payload }
+      }));
+      setProjSaveHint("\u5DF2\u4FDD\u5B58\u9879\u76EE\u8BBE\u7F6E");
+      setProjSaveBad(false);
+    }).catch((err) => {
+      setProjSaveHint("\u4FDD\u5B58\u5931\u8D25\uFF1A" + errText4(err));
+      setProjSaveBad(true);
+    });
+  };
+  const wsConnect = () => {
+    const wsApi = apiRef && apiRef.ws;
+    if (!wsApi || typeof wsApi.open !== "function") {
+      setWsState((prev) => ({ ...prev, status: "unavailable", error: { kind: "unavailable", message: "api.ws \u4E0D\u53EF\u7528" } }));
+      return;
+    }
+    const payload = buildWsPayload(draft, finalUrl, {
+      globals: project && project.globals ? project.globals.variables || [] : [],
+      environment: env && Array.isArray(env.variables) ? env.variables : [],
+      local: []
+    });
+    wsIndexRef.current = 0;
+    setWsState({ id: "", status: "connecting", messages: [], error: null });
+    wsApi.open({ ...payload, timeoutMs: timeoutMs > 0 ? timeoutMs : 3e4 }).then((result) => {
+      const messages = Array.isArray(result && result.messages) ? result.messages : [];
+      wsIndexRef.current = messages.length;
+      setWsState({
+        id: result && result.id || "",
+        url: result && result.url || "",
+        status: result && result.status || "closed",
+        messages,
+        error: result && result.error || null
+      });
+    }).catch((err) => setWsState({ id: "", url: "", status: "error", messages: [], error: { kind: "client", message: err && err.message ? err.message : String(err) } }));
+  };
+  const wsDisconnect = () => {
+    const wsApi = apiRef && apiRef.ws;
+    if (!wsApi || typeof wsApi.close !== "function" || !wsState.id) return;
+    wsApi.close({ id: wsState.id }).then(() => setWsState((prev) => ({ ...prev, status: "closed" }))).catch(() => setWsState((prev) => ({ ...prev, status: "closed" })));
+  };
+  const wsSend = () => {
+    const wsApi = apiRef && apiRef.ws;
+    if (!wsApi || typeof wsApi.send !== "function" || !wsState.id) return;
+    const text = String(wsInput);
+    wsApi.send({ id: wsState.id, message: text }).then((result) => {
+      if (result && result.ok === false) {
+        setWsState((prev) => ({ ...prev, error: result.error || { kind: "client", message: "\u53D1\u9001\u5931\u8D25" } }));
+        return;
+      }
+      setWsState((prev) => ({ ...prev, status: result && result.status || prev.status, messages: [...prev.messages, { direction: "out", at: (/* @__PURE__ */ new Date()).toISOString(), data: text, binary: false }] }));
+      setWsInput("");
+      pollWsMessages();
+    }).catch((err) => setWsState((prev) => ({ ...prev, error: { kind: "client", message: err && err.message ? err.message : String(err) } })));
+  };
+  const dbPatch = (field, value) => setDbConfig((prev) => ({ ...prev, [field]: value }));
+  const dbTest = () => {
+    const dbApi = apiRef && apiRef.db;
+    if (!dbApi || typeof dbApi.test !== "function") {
+      setDbHint("api.db \u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09");
+      return;
+    }
+    setDbBusy(true);
+    setDbHint("");
+    dbApi.test({ connection: dbConfig }).then((result) => {
+      if (result && result.ok) setDbHint("\u8FDE\u63A5\u6210\u529F\uFF08" + result.driver + "\uFF09");
+      else setDbHint("\u8FDE\u63A5\u5931\u8D25\uFF1A" + (result && result.error && result.error.message || "\u672A\u77E5\u9519\u8BEF"));
+    }).catch((err) => setDbHint("\u8FDE\u63A5\u5931\u8D25\uFF1A" + (err && err.message ? err.message : String(err)))).finally(() => setDbBusy(false));
+  };
+  const dbRun = () => {
+    const dbApi = apiRef && apiRef.db;
+    if (!dbApi || typeof dbApi.query !== "function") {
+      setDbHint("api.db \u4E0D\u53EF\u7528\uFF08\u6865\u964D\u7EA7\uFF09");
+      return;
+    }
+    setDbBusy(true);
+    setDbHint("");
+    dbApi.query({ connection: dbConfig, sql: dbSql }).then((result) => {
+      setDbResult(result);
+    }).catch((err) => {
+      setDbResult(null);
+      setDbHint("\u6267\u884C\u5931\u8D25\uFF1A" + (err && err.message ? err.message : String(err)));
+    }).finally(() => setDbBusy(false));
+  };
+  const dbSave = () => {
+    const storage = apiRef && apiRef.storage;
+    if (!storage || typeof storage.saveProjectSettings !== "function" || !project || !project.id) {
+      setDbHint("\u4FDD\u5B58\u5931\u8D25\uFF1Astorage.saveProjectSettings \u4E0D\u53EF\u7528");
+      return;
+    }
+    const name = (dbConfig.type === "sqlite" ? dbConfig.path : dbConfig.type === "mongodb" ? dbConfig.url || dbConfig.host : dbConfig.host) || dbConfig.type;
+    const next = [...dbConnections.filter((c) => c && c.name !== name), { ...dbConfig, name }];
+    storage.saveProjectSettings(project.id, { dbConnections: next }).then(() => setProject((prev) => ({ ...prev, settings: { ...prev.settings || {}, dbConnections: next } }))).then(() => setDbHint("\u5DF2\u4FDD\u5B58\u8FDE\u63A5\uFF1A" + name)).catch((err) => setDbHint("\u4FDD\u5B58\u5931\u8D25\uFF1A" + (err && err.message ? err.message : String(err))));
+  };
+  const dbLoad = (name) => {
+    const hit = dbConnections.find((c) => c && c.name === name);
+    if (!hit) return;
+    setDbConfig({ type: "sqlite", path: "", url: "", host: "", port: "", user: "", password: "", database: "", ssl: false, ...hit });
+    setDbHint("\u5DF2\u8F7D\u5165\u8FDE\u63A5\uFF1A" + name);
+  };
+  const dbDelete = (name) => {
+    const storage = apiRef && apiRef.storage;
+    if (!storage || typeof storage.saveProjectSettings !== "function" || !project || !project.id) return;
+    const next = dbConnections.filter((c) => c && c.name !== name);
+    storage.saveProjectSettings(project.id, { dbConnections: next }).then(() => setProject((prev) => ({ ...prev, settings: { ...prev.settings || {}, dbConnections: next } }))).catch(() => {
+    });
+  };
+  const wsPanel = /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-pane pp-debug-response", "data-ws": "1" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-group-title" }, "\u6D88\u606F\u65E5\u5FD7"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill " + (wsState.status === "open" ? "pp-pill-ok" : wsState.status === "connecting" ? "pp-pill-warn" : "") }, wsState.status === "idle" ? "\u672A\u8FDE\u63A5" : wsState.status === "connecting" ? "\u8FDE\u63A5\u4E2D" : wsState.status === "open" ? "\u5DF2\u8FDE\u63A5" : wsState.status === "closed" ? "\u5DF2\u65AD\u5F00" : wsState.status), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-link", onClick: pollWsMessages, disabled: !wsState.id }, "\u5237\u65B0")), wsState.error ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-bad" }, wsState.error.message) : null, wsState.url ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta pp-ellipsis", title: wsState.url }, wsState.url) : null, wsState.messages.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { title: "\u6682\u65E0\u6D88\u606F", hint: "\u8FDE\u63A5\u5EFA\u7ACB\u540E\uFF0C\u6536\u53D1\u7684\u6D88\u606F\u4F1A\u6309\u65F6\u95F4\u987A\u5E8F\u663E\u793A\u5728\u8FD9\u91CC\u3002" }) : /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pre", style: { maxHeight: 360, overflowY: "auto" } }, wsState.messages.map((m, i) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: i, className: "pp-form-row", style: { alignItems: "baseline" } }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, wsTime(m.at), " ", WS_DIR_LABEL[m.direction] || "\xB7"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-mono", style: { whiteSpace: "pre-wrap", wordBreak: "break-all" } }, m.event ? String(m.event) + (m.code != null ? ` (${m.code}${m.reason ? " " + m.reason : ""})` : "") : (m.binary ? "[\u4E8C\u8FDB\u5236 base64] " : "") + String(m.data == null ? "" : m.data))))));
+  const responsePanel = /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-pane pp-debug-response" }, /* @__PURE__ */ (0, import_react.createElement)(ResponsePanel, { resp, sending, onCancel: cancel }));
   const tabBody = /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-debug-tabbody" }, tab === "params" ? (
     // Apifox .parameters：两个 .subTitle 小节（Path 参数 / Query 参数，14px 无竖线），
     // 各自下面跟一个 .tableWrapper 表格外框；外层 .pp-tab-pane 与其余 7 个页签共用内边距。
@@ -8181,6 +9669,12 @@ function DebugPage({ route, api }) {
         extractors: next.extractors || []
       }))
     }
+  )) : null, tab === "script" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tab-pane" }, /* @__PURE__ */ (0, import_react.createElement)(
+    ScriptPanel,
+    {
+      value: { preScript: draft.preScript, postScript: draft.postScript, assertions: draft.assertions, waitMs: draft.waitMs },
+      onChange: (next) => setDraft((prev) => ({ ...prev, ...next }))
+    }
   )) : null, tab === "settings" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tab-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u53D1\u9001\u8BBE\u7F6E"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u8D85\u65F6 (ms)"), /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
@@ -8197,7 +9691,134 @@ function DebugPage({ route, api }) {
       value: String(draft.waitMs || 0),
       onChange: (e) => patch("waitMs", Number(e.target.value.replace(/[^0-9]/g, "")) || 0)
     }
-  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-dashline" }), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u8BF7\u6C42\u6982\u89C8"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table" }, /* @__PURE__ */ (0, import_react.createElement)("tbody", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": draft.method }, draft.method))), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u5B8C\u6574 URL"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-mono pp-ellipsis" }, finalUrl || "\uFF08\u672A\u586B\u5199\uFF09")), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u73AF\u5883"), /* @__PURE__ */ (0, import_react.createElement)("td", null, env ? env.name : "\uFF08\u65E0\u73AF\u5883\uFF09")), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("td", null, varRefs.length ? varRefs.join("\u3001") + (missingVars.length ? "\uFF08\u672A\u5B9A\u4E49\uFF1A" + missingVars.join("\u3001") + "\uFF09" : "\uFF08\u5747\u5DF2\u5B9A\u4E49\uFF09") : "\u65E0")), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u5DF2\u542F\u7528\u53C2\u6570"), /* @__PURE__ */ (0, import_react.createElement)("td", null, (draft.params || []).filter((p) => p && p.enabled !== false && p.key).length, " \u4E2A Query /", " ", (draft.pathParams || []).filter((p) => p && p.enabled !== false && p.key).length, " \u4E2A Path")), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u5DF2\u542F\u7528\u8BF7\u6C42\u5934"), /* @__PURE__ */ (0, import_react.createElement)("td", null, (draft.headers || []).filter((h) => h && h.enabled !== false && h.key).length, " \u4E2A")))))) : null);
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-dashline" }), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u8BF7\u6C42\u6982\u89C8"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table" }, /* @__PURE__ */ (0, import_react.createElement)("tbody", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": draft.method }, draft.method))), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u5B8C\u6574 URL"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-mono pp-ellipsis" }, finalUrl || "\uFF08\u672A\u586B\u5199\uFF09")), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u73AF\u5883"), /* @__PURE__ */ (0, import_react.createElement)("td", null, env ? env.name : "\uFF08\u65E0\u73AF\u5883\uFF09")), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("td", null, varRefs.length ? varRefs.join("\u3001") + (missingVars.length ? "\uFF08\u672A\u5B9A\u4E49\uFF1A" + missingVars.join("\u3001") + "\uFF09" : "\uFF08\u5747\u5DF2\u5B9A\u4E49\uFF09") : "\u65E0")), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u5DF2\u542F\u7528\u53C2\u6570"), /* @__PURE__ */ (0, import_react.createElement)("td", null, (draft.params || []).filter((p) => p && p.enabled !== false && p.key).length, " \u4E2A Query /", " ", (draft.pathParams || []).filter((p) => p && p.enabled !== false && p.key).length, " \u4E2A Path")), /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, "\u5DF2\u542F\u7528\u8BF7\u6C42\u5934"), /* @__PURE__ */ (0, import_react.createElement)("td", null, (draft.headers || []).filter((h) => h && h.enabled !== false && h.key).length, " \u4E2A")))))) : null, tab === "db" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tab-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-group-title" }, "\u6570\u636E\u5E93\u8FDE\u63A5"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-link", onClick: dbTest, disabled: dbBusy }, "\u6D4B\u8BD5\u8FDE\u63A5")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u9A71\u52A8"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: dbConfig.type, onChange: (e) => dbPatch("type", e.target.value) }, DB_TYPES.map((t) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: t.id, value: t.id }, t.label)))), dbConfig.type === "sqlite" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u6587\u4EF6\u8DEF\u5F84"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: dbConfig.path,
+      placeholder: "/path/to/data.db \u6216 :memory:",
+      onChange: (e) => dbPatch("path", e.target.value)
+    }
+  )) : dbConfig.type === "mongodb" ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u8FDE\u63A5 URL"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: dbConfig.url,
+      "aria-label": "MongoDB URL",
+      placeholder: "mongodb://user:pass@127.0.0.1:27017\uFF08\u586B\u4E86 URL \u5219\u5FFD\u7565\u4E0B\u65B9\u4E3B\u673A/\u7AEF\u53E3\uFF09",
+      onChange: (e) => dbPatch("url", e.target.value)
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u4E3B\u673A"), /* @__PURE__ */ (0, import_react.createElement)("input", { className: "pp-input pp-input-mono", style: { flex: 1 }, value: dbConfig.host, onChange: (e) => dbPatch("host", e.target.value) })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u7AEF\u53E3"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-sm",
+      style: { flex: 1, maxWidth: 120 },
+      value: dbConfig.port,
+      placeholder: "27017\uFF08\u9ED8\u8BA4\uFF09",
+      onChange: (e) => dbPatch("port", e.target.value)
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u7528\u6237\u540D"), /* @__PURE__ */ (0, import_react.createElement)("input", { className: "pp-input", style: { flex: 1 }, value: dbConfig.user, onChange: (e) => dbPatch("user", e.target.value) })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u5BC6\u7801"), /* @__PURE__ */ (0, import_react.createElement)("input", { className: "pp-input", type: "password", style: { flex: 1 }, value: dbConfig.password, onChange: (e) => dbPatch("password", e.target.value) })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u6570\u636E\u5E93"), /* @__PURE__ */ (0, import_react.createElement)("input", { className: "pp-input", style: { flex: 1 }, value: dbConfig.database, onChange: (e) => dbPatch("database", e.target.value) })), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "MongoDB \u6267\u884C\u7684\u662F\u547D\u4EE4\u6587\u6863\uFF1A\u4E0B\u65B9\u8F93\u5165 JSON\uFF0C\u5982 ", '{"find":"users","filter":{},"limit":10}')) : /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u4E3B\u673A"), /* @__PURE__ */ (0, import_react.createElement)("input", { className: "pp-input pp-input-mono", style: { flex: 1 }, value: dbConfig.host, onChange: (e) => dbPatch("host", e.target.value) })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u7AEF\u53E3"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-sm",
+      style: { flex: 1, maxWidth: 120 },
+      value: dbConfig.port,
+      placeholder: DB_DEFAULT_PORT[dbConfig.type] || "",
+      onChange: (e) => dbPatch("port", e.target.value)
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u7528\u6237\u540D"), /* @__PURE__ */ (0, import_react.createElement)("input", { className: "pp-input", style: { flex: 1 }, value: dbConfig.user, onChange: (e) => dbPatch("user", e.target.value) })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u5BC6\u7801"), /* @__PURE__ */ (0, import_react.createElement)("input", { className: "pp-input", type: "password", style: { flex: 1 }, value: dbConfig.password, onChange: (e) => dbPatch("password", e.target.value) })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, dbConfig.type === "oracle" ? "\u670D\u52A1\u540D\uFF08ServiceName\uFF09" : "\u6570\u636E\u5E93"), /* @__PURE__ */ (0, import_react.createElement)("input", { className: "pp-input", style: { flex: 1 }, value: dbConfig.database, onChange: (e) => dbPatch("database", e.target.value) })), DB_SSL_TYPES.includes(dbConfig.type) ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "SSL"), /* @__PURE__ */ (0, import_react.createElement)("input", { type: "checkbox", checked: Boolean(dbConfig.ssl), onChange: (e) => dbPatch("ssl", e.target.checked), "aria-label": "SSL" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u53EF\u9009\uFF1A\u542F\u7528 TLS \u8FDE\u63A5\uFF08\u670D\u52A1\u7AEF\u9700\u652F\u6301\uFF09")) : null, dbConfig.type === "mongodb" || dbConfig.type === "redis" ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, dbConfig.type === "redis" ? "Redis \u6267\u884C\u5355\u6761\u547D\u4EE4\uFF1A\u5982 GET mykey / HGETALL myhash" : null) : null), dbConnections.length > 0 ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u5DF2\u5B58\u8FDE\u63A5"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: "", onChange: (e) => dbLoad(e.target.value) }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, "\u9009\u62E9\u5DF2\u4FDD\u5B58\u7684\u8FDE\u63A5\u2026"), dbConnections.map((c) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: c.name, value: c.name }, c.name))), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-link", onClick: () => dbSave() }, "\u4FDD\u5B58\u5F53\u524D"), dbConnections.map((c) => /* @__PURE__ */ (0, import_react.createElement)("button", { key: c.name, className: "pp-btn pp-btn-link", onClick: () => dbDelete(c.name), title: "\u5220\u9664\u8BE5\u8FDE\u63A5" }, "\u2715 ", c.name))) : /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-link", onClick: dbSave }, "\u4FDD\u5B58\u8FDE\u63A5\u5230\u9879\u76EE")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-group-title" }, "SQL \u6267\u884C"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: dbRun, disabled: dbBusy || !String(dbSql || "").trim() }, dbBusy ? "\u6267\u884C\u4E2D\u2026" : "\u6267\u884C")), /* @__PURE__ */ (0, import_react.createElement)(
+    "textarea",
+    {
+      className: "pp-input pp-input-mono",
+      style: { width: "100%", minHeight: 72, fontFamily: "var(--font-mono, monospace)" },
+      value: dbSql,
+      onChange: (e) => setDbSql(e.target.value),
+      placeholder: dbConfig.type === "mongodb" ? '{ "find": "users", "filter": {}, "limit": 10 }' : dbConfig.type === "redis" ? "GET mykey" : "SELECT * FROM users LIMIT 10"
+    }
+  ), dbHint ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note " + (dbHint.indexOf("\u8FDE\u63A5\u6210\u529F") === 0 || dbHint.indexOf("\u5DF2\u4FDD\u5B58") === 0 ? "pp-note-ok" : "pp-note-bad") }, dbHint) : null, dbResult && dbResult.output !== void 0 ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u7ED3\u679C\uFF08", dbResult.driver === "redis" ? "Redis \u547D\u4EE4\u8F93\u51FA" : "MongoDB \u547D\u4EE4\u8F93\u51FA", "\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll" }, prettyJson(typeof dbResult.output === "string" ? dbResult.output : JSON.stringify(dbResult.output)))) : null, dbResult && Array.isArray(dbResult.rows) ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u7ED3\u679C\uFF08", dbResult.rowCount, " \u884C", dbResult.truncated ? "\uFF0C\u8D85\u8FC7 1000 \u884C\u5DF2\u622A\u65AD" : "", "\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, dbResult.rows.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\uFF08\u65E0\u8FD4\u56DE\u884C\uFF09") : /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, dbResult.columns.map((c) => /* @__PURE__ */ (0, import_react.createElement)("th", { key: c }, c)))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, dbResult.rows.map((row, i) => /* @__PURE__ */ (0, import_react.createElement)("tr", { key: i }, dbResult.columns.map((c) => /* @__PURE__ */ (0, import_react.createElement)("td", { key: c, className: "pp-mono" }, row && row[c] != null ? String(row[c]) : "")))))))) : null, dbResult && dbResult.changes !== void 0 ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-ok" }, "\u5DF2\u6267\u884C\uFF1A\u5F71\u54CD ", dbResult.changes, " \u884C", dbResult.lastInsertRowid != null ? "\uFF0ClastInsertRowid=" + dbResult.lastInsertRowid : "") : null)) : null, tab === "projSettings" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tab-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { "data-proj-settings": "true" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-group-title" }, "\u9879\u76EE\u8BBE\u7F6E"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: saveProjSettings }, "\u4FDD\u5B58\u9879\u76EE\u8BBE\u7F6E")), projSaveHint ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note " + (projSaveBad ? "pp-note-bad" : "pp-note-ok"), "data-proj-save-hint": "true" }, projSaveHint) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tabs pp-sub-tabs" }, PROJ_SUBTABS.map((t) => /* @__PURE__ */ (0, import_react.createElement)("button", { key: t.id, className: "pp-tab", "data-active": projSub === t.id, onClick: () => setProjSub(t.id) }, t.label))), projSub === "basic" ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u9879\u76EE\u540D"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input",
+      style: { flex: 1 },
+      value: projSettings.name,
+      onChange: (e) => patchProj("name", e.target.value),
+      "aria-label": "\u9879\u76EE\u540D"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u63CF\u8FF0"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input",
+      style: { flex: 1 },
+      value: projSettings.description,
+      placeholder: "\u9879\u76EE\u63CF\u8FF0\uFF08\u53EF\u9009\uFF09",
+      onChange: (e) => patchProj("description", e.target.value),
+      "aria-label": "\u9879\u76EE\u63CF\u8FF0"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u4FDD\u5B58\u65F6\u5199 project.name / project.description\uFF08renameProject + saveProjectSettings \u540C\u6B65\uFF09\u3002")) : null, projSub === "globalParams" ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u5168\u5C40\u8BF7\u6C42\u5934\uFF08\u63A5\u53E3\u540C\u540D\u5934\u4F18\u5148\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: projSettings.globalParams.headers, onChange: (rows) => patchProjParams("headers", rows), emptyText: "\u65E0\u5168\u5C40\u8BF7\u6C42\u5934" })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u5168\u5C40 Query \u53C2\u6570\uFF08\u63A5\u53E3\u540C\u540D\u53C2\u6570\u4F18\u5148\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: projSettings.globalParams.query, onChange: (rows) => patchProjParams("query", rows), emptyText: "\u65E0\u5168\u5C40 Query \u53C2\u6570" })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u5168\u5C40 Cookies\uFF08\u6392\u5728\u63A5\u53E3 Cookies \u4E4B\u540E\u5408\u5E76\u4E3A Cookie \u5934\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: projSettings.globalParams.cookies, onChange: (rows) => patchProjParams("cookies", rows), emptyText: "\u65E0\u5168\u5C40 Cookies" }))) : null, projSub === "globalAuth" ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u63A5\u53E3 Auth \u7C7B\u578B\u4E3A\u300C\u65E0\u8BA4\u8BC1\u300D\u65F6\u5168\u5C40\u8BA4\u8BC1\u515C\u5E95\u751F\u6548\uFF1B\u63A5\u53E3\u81EA\u5E26\u8BA4\u8BC1\u65F6\u4E0D\u8986\u76D6\u3002"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u7C7B\u578B"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: projSettings.globalAuth.type, onChange: (e) => patchProjAuth("type", e.target.value) }, AUTH_TYPES.map((t) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: t, value: t }, AUTH_LABEL2[t] || t)))), projSettings.globalAuth.type === "bearer" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "Token"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: projSettings.globalAuth.token,
+      onChange: (e) => patchProjAuth("token", e.target.value)
+    }
+  )) : null, projSettings.globalAuth.type === "basic" ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u7528\u6237\u540D"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: projSettings.globalAuth.username,
+      onChange: (e) => patchProjAuth("username", e.target.value)
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u5BC6\u7801"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: projSettings.globalAuth.password,
+      onChange: (e) => patchProjAuth("password", e.target.value)
+    }
+  ))) : null, projSettings.globalAuth.type === "apikey" ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "Key"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: projSettings.globalAuth.key,
+      onChange: (e) => patchProjAuth("key", e.target.value)
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "Value"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: projSettings.globalAuth.value,
+      onChange: (e) => patchProjAuth("value", e.target.value)
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u4F4D\u7F6E"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: projSettings.globalAuth.addTo, onChange: (e) => patchProjAuth("addTo", e.target.value) }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "header" }, "header"), /* @__PURE__ */ (0, import_react.createElement)("option", { value: "query" }, "query")))) : null, projSettings.globalAuth.type === "none" ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u65E0\u8BA4\u8BC1") : null) : null, projSub === "scripts" ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row", style: { alignItems: "flex-start" } }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u9879\u76EE\u524D\u7F6E\u811A\u672C"), /* @__PURE__ */ (0, import_react.createElement)(
+    "textarea",
+    {
+      className: "pp-textarea pp-input-mono",
+      rows: 6,
+      style: { flex: 1 },
+      placeholder: "// \u65E9\u4E8E\u63A5\u53E3\u524D\u7F6E\u811A\u672C\u6267\u884C\uFF0C\u53EF\u7528 pm.request / pm.environment.set / console.log",
+      value: projSettings.preScript,
+      onChange: (e) => patchProj("preScript", e.target.value),
+      "aria-label": "\u9879\u76EE\u524D\u7F6E\u811A\u672C"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row", style: { alignItems: "flex-start" } }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u9879\u76EE\u540E\u7F6E\u811A\u672C"), /* @__PURE__ */ (0, import_react.createElement)(
+    "textarea",
+    {
+      className: "pp-textarea pp-input-mono",
+      rows: 6,
+      style: { flex: 1 },
+      placeholder: "// \u665A\u4E8E\u63A5\u53E3\u540E\u7F6E\u811A\u672C\u6267\u884C\uFF0C\u53EF\u7528 pm.response / pm.test / pm.globals.set",
+      value: projSettings.postScript,
+      onChange: (e) => patchProj("postScript", e.target.value),
+      "aria-label": "\u9879\u76EE\u540E\u7F6E\u811A\u672C"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "pm.* \u6C99\u7BB1\u6267\u884C\uFF1A\u65E5\u5FD7\u524D\u7F00\u5206\u522B\u4E3A\u300Cproject pre \u300D\u300Cproject post \u300D\uFF0C\u4E0E\u63A5\u53E3\u811A\u672C\u5171\u7528\u540C\u4E00\u6C99\u7BB1\u3002")) : null)) : null);
   return /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-scope pp-page-flush", "data-page": "debug", ref: rootRef }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-split" }, sidePanel, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane", style: { padding: 0, minHeight: 0, overflow: "auto" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-debug-page" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-debug-topbar" }, /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
@@ -8230,25 +9851,59 @@ function DebugPage({ route, api }) {
   ), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: envId, onChange: (e) => setEnvId(e.target.value), "aria-label": "\u73AF\u5883" }, envs.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, "\uFF08\u65E0\u73AF\u5883\uFF09") : null, envs.map((e) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: e.id, value: e.id }, e.name)))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-url-row" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-url-bar", "data-focused": urlFocused ? "true" : "false" }, /* @__PURE__ */ (0, import_react.createElement)(
     "select",
     {
+      className: "pp-select pp-input-sm",
+      value: draft.protocol || "http",
+      onChange: (e) => {
+        patch("protocol", e.target.value);
+        const nextTabs = e.target.value === "websocket" ? WS_TABS : e.target.value === "grpc" || e.target.value === "dubbo" ? RPC_TABS : TABS;
+        setTab((prev) => nextTabs.some((t) => t.id === prev) ? prev : "params");
+      },
+      "aria-label": "\u534F\u8BAE",
+      title: "WebSocket \u8D70 WS \u8C03\u8BD5\u6A21\u5F0F\uFF1BgRPC / Dubbo \u8D70 RPC \u8C03\u7528\u9762\u677F\uFF1B\u5176\u4F59\u534F\u8BAE\u56DE\u843D HTTP"
+    },
+    /* @__PURE__ */ (0, import_react.createElement)("option", { value: "http" }, "HTTP"),
+    /* @__PURE__ */ (0, import_react.createElement)("option", { value: "websocket" }, "WebSocket"),
+    /* @__PURE__ */ (0, import_react.createElement)("option", { value: "grpc" }, "gRPC"),
+    /* @__PURE__ */ (0, import_react.createElement)("option", { value: "dubbo" }, "Dubbo")
+  ), wsMode ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": "WS", title: "WebSocket \u8FDE\u63A5" }, "WS") : rpcMode ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": "RPC", title: grpcMode ? "gRPC \u8C03\u7528" : "Dubbo \u8C03\u7528" }, "RPC") : /* @__PURE__ */ (0, import_react.createElement)(import_react.Fragment, null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": draft.method }, draft.method), /* @__PURE__ */ (0, import_react.createElement)(
+    "select",
+    {
       className: "pp-select pp-url-method",
-      "data-method": draft.method,
       value: draft.method,
       onChange: (e) => patch("method", e.target.value),
       "aria-label": "\u8BF7\u6C42\u65B9\u6CD5"
     },
     METHODS2.map((m) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: m, value: m }, m))
-  ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-url-pill", title: env && env.baseUrl ? env.baseUrl : "\u672A\u914D\u7F6E baseUrl" }, env && env.baseUrl ? env.baseUrl : "\u672A\u914D\u7F6E baseUrl"), /* @__PURE__ */ (0, import_react.createElement)(
+  )), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-url-pill", title: env && env.baseUrl ? env.baseUrl : "\u672A\u914D\u7F6E baseUrl" }, env && env.baseUrl ? env.baseUrl : "\u672A\u914D\u7F6E baseUrl"), /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
       className: "pp-input",
       value: draft.url,
-      placeholder: "/api/v1/... \u6216 https://TARGET/endpoint\uFF0C\u652F\u6301 {{var}}",
+      placeholder: wsMode ? "ws://TARGET/path \u6216 /path\uFF08\u62FC baseUrl\uFF09\uFF0C\u652F\u6301 {{var}}" : grpcMode ? "http(s)://TARGET:port\uFF0C\u652F\u6301 {{var}}" : dubboMode ? "TARGET:port\uFF08Dubbo \u5730\u5740\uFF09\uFF0C\u652F\u6301 {{var}}" : "/api/v1/... \u6216 https://TARGET/endpoint\uFF0C\u652F\u6301 {{var}}",
       onChange: (e) => patch("url", e.target.value),
       onFocus: () => setUrlFocused(true),
       onBlur: () => setUrlFocused(false),
       "aria-label": "\u8BF7\u6C42\u8DEF\u5F84"
     }
-  )), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-send-bar" }, /* @__PURE__ */ (0, import_react.createElement)(
+  ), wsMode || rpcMode ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-send-actions" }, wsMode ? wsState.status === "open" ? /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: wsDisconnect, title: "\u65AD\u5F00 WebSocket \u8FDE\u63A5" }, "\u65AD\u5F00") : /* @__PURE__ */ (0, import_react.createElement)(
+    "button",
+    {
+      className: "pp-btn pp-btn-primary",
+      onClick: wsConnect,
+      disabled: wsState.status === "connecting" || !String(draft.url || "").trim(),
+      title: String(draft.url || "").trim() ? "" : "\u5148\u586B\u5199\u8FDE\u63A5\u5730\u5740"
+    },
+    wsState.status === "connecting" ? "\u8FDE\u63A5\u4E2D\u2026" : "\u8FDE\u63A5"
+  ) : /* @__PURE__ */ (0, import_react.createElement)(
+    "button",
+    {
+      className: "pp-btn pp-btn-primary",
+      onClick: rpcSend,
+      disabled: sending || !String(draft.url || "").trim(),
+      title: String(draft.url || "").trim() ? "" : "\u5148\u586B\u5199 RPC \u5730\u5740"
+    },
+    sending ? "\u53D1\u9001\u4E2D\u2026" : "\u53D1\u9001"
+  )) : null), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-send-bar" }, /* @__PURE__ */ (0, import_react.createElement)(
     "button",
     {
       className: "pp-btn pp-btn-primary",
@@ -8257,11 +9912,158 @@ function DebugPage({ route, api }) {
       title: sending ? "\u53D6\u6D88\u672C\u6B21\u53D1\u9001" : String(draft.url || "").trim() ? "\u53D1\u9001\u672C\u6B21\u8BF7\u6C42" : "\u5148\u586B\u5199\u8BF7\u6C42\u8DEF\u5F84"
     },
     sending ? "\u53D6\u6D88" : "\u53D1\u9001"
-  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: stageDraft, title: "\u6682\u5B58\u5230\u672C\u5730\u8349\u7A3F\uFF0C\u4E0D\u843D\u76D8\u9879\u76EE" }, "\u6682\u5B58"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: saveEndpoint, title: "\u4FDD\u5B58\u4E3A\u7528\u4F8B\uFF08\u843D\u76D8\u4E3A\u63A5\u53E3\uFF09" }, "\u4FDD\u5B58\u4E3A\u7528\u4F8B"))), finalUrl ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-debug-url-full", title: finalUrl }, finalUrl) : null, isMock ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-warn" }, "\u793A\u4F8B\u6570\u636E \u2014 window.__postapiApi \u672A\u6CE8\u5165\u6216\u8BFB\u53D6\u5931\u8D25\uFF0C\u53D1\u9001\u5C06\u8FD4\u56DE mock \u54CD\u5E94") : null, !project && !isMock ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-debug-hint" }, "\u672A\u9009\u62E9\u9879\u76EE\uFF0C\u53EF\u76F4\u63A5\u586B\u5B8C\u6574 URL \u8C03\u8BD5\uFF08\u5FEB\u6377\u8BF7\u6C42\uFF09\uFF0C\u6216\u5230", /* @__PURE__ */ (0, import_react.createElement)("a", { className: "pp-btn-link", href: "#/doc" }, "\u63A5\u53E3\u6587\u6863"), "\u9009\u4E00\u4E2A\u63A5\u53E3") : null, error ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-bad" }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note" }, notice) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-debug-split" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tabs pp-tabs-lg pp-tabs-scroll" }, TABS.map((t) => /* @__PURE__ */ (0, import_react.createElement)("button", { key: t.id, className: "pp-tab", "data-active": tab === t.id, onClick: () => setTab(t.id) }, t.label))), /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-pane pp-debug-request" }, tabBody), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-dashline" }), /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-pane pp-debug-response" }, canSaveExample ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-debug-meta" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: saveExample }, "\u4FDD\u5B58\u54CD\u5E94\u793A\u4F8B")) : null, resp && resp.status && !draft.id ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u5F53\u524D\u662F\u5FEB\u6377\u8BF7\u6C42\uFF1A\u9009\u62E9\u6216\u4FDD\u5B58\u4E00\u4E2A\u63A5\u53E3\u540E\u624D\u80FD\u4FDD\u5B58\u54CD\u5E94\u793A\u4F8B") : null, /* @__PURE__ */ (0, import_react.createElement)(ResponsePanel, { resp, sending, onCancel: cancel })))))));
+  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: stageDraft, title: "\u6682\u5B58\u5230\u672C\u5730\u8349\u7A3F\uFF0C\u4E0D\u843D\u76D8\u9879\u76EE" }, "\u6682\u5B58"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: saveEndpoint, title: "\u4FDD\u5B58\u4E3A\u7528\u4F8B\uFF08\u843D\u76D8\u4E3A\u63A5\u53E3\uFF09" }, "\u4FDD\u5B58\u4E3A\u7528\u4F8B"))), finalUrl ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-debug-url-full", title: finalUrl }, finalUrl) : null, isMock ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-warn" }, "\u793A\u4F8B\u6570\u636E \u2014 window.__postapiApi \u672A\u6CE8\u5165\u6216\u8BFB\u53D6\u5931\u8D25\uFF0C\u53D1\u9001\u5C06\u8FD4\u56DE mock \u54CD\u5E94") : null, !project && !isMock ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-debug-hint" }, "\u672A\u9009\u62E9\u9879\u76EE\uFF0C\u53EF\u76F4\u63A5\u586B\u5B8C\u6574 URL \u8C03\u8BD5\uFF08\u5FEB\u6377\u8BF7\u6C42\uFF09\uFF0C\u6216\u5230", /* @__PURE__ */ (0, import_react.createElement)("a", { className: "pp-btn-link", href: "#/doc" }, "\u63A5\u53E3\u6587\u6863"), "\u9009\u4E00\u4E2A\u63A5\u53E3") : null, error ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-bad" }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note" }, notice) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-debug-split" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-debug-meta" }, /* @__PURE__ */ (0, import_react.createElement)(
+    "select",
+    {
+      className: "pp-select pp-input-sm",
+      value: envId,
+      onChange: (e) => setEnvId(e.target.value),
+      "aria-label": "\u73AF\u5883"
+    },
+    envs.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, "\uFF08\u65E0\u73AF\u5883\uFF09") : null,
+    envs.map((e) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: e.id, value: e.id }, e.name))
+  ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-mono pp-meta pp-ellipsis", title: finalUrl || "" }, finalUrl || "\uFF08\u672A\u586B\u5199 URL\uFF09"), varRefs.length > 0 ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u53D8\u91CF ", varRefs.join("\u3001"), missingVars.length > 0 ? "\uFF08\u672A\u5B9A\u4E49\uFF1A" + missingVars.join("\u3001") + "\uFF09" : "\uFF08\u5747\u5DF2\u5B9A\u4E49\uFF09") : null, /* @__PURE__ */ (0, import_react.createElement)("a", { className: "pp-meta", href: "#/history" }, "\u8BF7\u6C42\u5386\u53F2"), /* @__PURE__ */ (0, import_react.createElement)(
+    "button",
+    {
+      className: "pp-btn pp-btn-sm pp-btn-ghost",
+      onClick: async () => {
+        try {
+          await navigator.clipboard.writeText(buildCurl({
+            method: draft.method,
+            url: draft.url,
+            params: draft.params,
+            headers: draft.headers,
+            auth: draft.auth,
+            body: draft.body
+          }, env && env.baseUrl));
+          setSavedHint("\u5DF2\u590D\u5236 cURL");
+        } catch (err) {
+          setSavedHint("\u590D\u5236\u5931\u8D25\uFF1A" + (err && err.message ? err.message : String(err)));
+        }
+      }
+    },
+    "\u590D\u5236 cURL"
+  )), !isMock && !String(draft.url || "").trim() ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note" }, "\u5F53\u524D\u9879\u76EE\u8FD8\u6CA1\u6709\u63A5\u53E3\uFF0C\u5148\u5230 ", /* @__PURE__ */ (0, import_react.createElement)("a", { href: "#/doc" }, "\u63A5\u53E3\u6587\u6863"), " \u6216 ", /* @__PURE__ */ (0, import_react.createElement)("a", { href: "#/overview" }, "\u603B\u89C8"), " \u65B0\u5EFA\u4E00\u4E2A\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u5728\u4E0A\u65B9\u586B\u5199\u5B8C\u6574 URL \u8C03\u8BD5\u3002") : null, isMock ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-warn" }, "\u793A\u4F8B\u6570\u636E \u2014 window.__postapiApi \u672A\u6CE8\u5165\u6216\u8BFB\u53D6\u5931\u8D25\uFF0C\u53D1\u9001\u5C06\u8FD4\u56DE mock \u54CD\u5E94") : null, error ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-bad" }, error) : null, rpcMode ? /* @__PURE__ */ (0, import_react.createElement)("div", { "data-rpc-panel": "true" }, grpcMode ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "service"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: draft.rpcService,
+      placeholder: "\u5305\u540D.\u670D\u52A1\u540D\uFF0C\u5982 pkg.Greeter",
+      onChange: (e) => patch("rpcService", e.target.value),
+      "aria-label": "gRPC service"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "method"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: draft.rpcMethod,
+      placeholder: "\u5982 SayHello",
+      onChange: (e) => patch("rpcMethod", e.target.value),
+      "aria-label": "gRPC method"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, ".proto"), /* @__PURE__ */ (0, import_react.createElement)(
+    "textarea",
+    {
+      className: "pp-textarea pp-input-mono",
+      rows: 8,
+      style: { width: "100%" },
+      value: draft.rpcProto,
+      placeholder: "\u7C98\u8D34 .proto \u5168\u6587\uFF08service / message \u5B9A\u4E49\uFF09",
+      onChange: (e) => patch("rpcProto", e.target.value),
+      "aria-label": "proto \u5B9A\u4E49"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u6D88\u606F JSON"), /* @__PURE__ */ (0, import_react.createElement)(
+    "textarea",
+    {
+      className: "pp-textarea pp-input-mono",
+      rows: 6,
+      style: { width: "100%" },
+      value: draft.rpcMessage,
+      placeholder: '{ "name": "world" }',
+      onChange: (e) => patch("rpcMessage", e.target.value),
+      "aria-label": "gRPC \u6D88\u606F"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "metadata \u5728 Headers \u9875\u7B7E\u7EF4\u62A4\uFF08\u542F\u7528\u884C\u751F\u6548\uFF09\uFF1B\u7ED3\u679C\u542B trailers\uFF0Cstatus \u80F6\u56CA\u663E\u793A gRPC statusCode\u3002")) : /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "interface"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: draft.rpcInterface,
+      placeholder: "\u5982 com.example.UserService",
+      onChange: (e) => patch("rpcInterface", e.target.value),
+      "aria-label": "Dubbo interface"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "method"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: draft.rpcMethod,
+      placeholder: "\u5982 getUser",
+      onChange: (e) => patch("rpcMethod", e.target.value),
+      "aria-label": "Dubbo method"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "version"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1, maxWidth: 160 },
+      value: draft.rpcVersion,
+      placeholder: "\u5982 1.0.0\uFF08\u53EF\u7A7A\uFF09",
+      onChange: (e) => patch("rpcVersion", e.target.value),
+      "aria-label": "Dubbo version"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "group"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1, maxWidth: 160 },
+      value: draft.rpcGroup,
+      placeholder: "\u5206\u7EC4\uFF08\u53EF\u7A7A\uFF09",
+      onChange: (e) => patch("rpcGroup", e.target.value),
+      "aria-label": "Dubbo group"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u53C2\u6570\u7C7B\u578B"), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      value: draft.rpcParamTypes,
+      placeholder: "\u9017\u53F7\u5206\u9694\uFF0C\u5982 java.lang.String,java.lang.Integer",
+      onChange: (e) => patch("rpcParamTypes", e.target.value),
+      "aria-label": "parameterTypes"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "Args JSON"), /* @__PURE__ */ (0, import_react.createElement)(
+    "textarea",
+    {
+      className: "pp-textarea pp-input-mono",
+      rows: 5,
+      style: { width: "100%" },
+      value: draft.rpcArgs,
+      placeholder: '[ "alice", 18 ]',
+      onChange: (e) => patch("rpcArgs", e.target.value),
+      "aria-label": "Dubbo \u53C2\u6570"
+    }
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u6CDB\u5316\u8C03\u7528"), /* @__PURE__ */ (0, import_react.createElement)("input", { type: "checkbox", checked: draft.rpcGeneric !== false, onChange: (e) => patch("rpcGeneric", e.target.checked), "aria-label": "\u6CDB\u5316\u8C03\u7528" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "generic=true\uFF08\u9ED8\u8BA4\uFF09\uFF1A\u65E0\u9700\u672C\u5730\u63A5\u53E3\u7C7B\uFF0C\u5BBF\u4E3B\u6309 parameterTypes + args \u53D1\u8D77\u6CDB\u5316\u8C03\u7528")), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "attachments \u5728 Headers \u9875\u7B7E\u7EF4\u62A4\uFF08\u542F\u7528\u884C\u751F\u6548\uFF09\uFF1B\u7ED3\u679C value \u4EE5 JSON \u5C55\u793A\u3002"))) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tabs pp-tabs-lg pp-tabs-scroll" }, activeTabs.map((t) => /* @__PURE__ */ (0, import_react.createElement)("button", { key: t.id, className: "pp-tab", "data-active": tab === t.id, onClick: () => setTab(t.id) }, t.label))), /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-pane pp-debug-request" }, tabBody, wsMode ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-mono",
+      style: { flex: 1 },
+      placeholder: wsState.status === "open" ? "\u8F93\u5165\u8981\u53D1\u9001\u7684\u6D88\u606F\u2026" : "\u8FDE\u63A5\u5EFA\u7ACB\u540E\u53EF\u53D1\u9001\u6D88\u606F",
+      value: wsInput,
+      disabled: wsState.status !== "open",
+      onChange: (e) => setWsInput(e.target.value),
+      onKeyDown: (e) => {
+        if (e.key === "Enter" && wsState.status === "open") wsSend();
+      }
+    }
+  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: wsSend, disabled: wsState.status !== "open" || wsInput === "" }, "\u53D1\u9001\u6D88\u606F")) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: saveEndpoint }, "\u4FDD\u5B58\u4E3A\u63A5\u53E3"), savedHint ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-note " + (savedHint.indexOf("\u5DF2\u4FDD\u5B58") === 0 || savedHint.indexOf("\u5DF2\u590D\u5236") === 0 ? "pp-note-ok" : "pp-note-bad") }, savedHint) : null)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-dashline" }), /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-pane pp-debug-response" }, wsMode ? wsPanel : /* @__PURE__ */ (0, import_react.createElement)(import_react.Fragment, null, canSaveExample ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-debug-meta" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: saveExample }, "\u4FDD\u5B58\u54CD\u5E94\u793A\u4F8B")) : null, resp && resp.status && !draft.id ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u5F53\u524D\u662F\u5FEB\u6377\u8BF7\u6C42\uFF1A\u9009\u62E9\u6216\u4FDD\u5B58\u4E00\u4E2A\u63A5\u53E3\u540E\u624D\u80FD\u4FDD\u5B58\u54CD\u5E94\u793A\u4F8B") : null, /* @__PURE__ */ (0, import_react.createElement)(ResponsePanel, { resp, sending, onCancel: cancel }))))))));
 }
 
 // src/client/pages/mock.jsx
-var import_react11 = require("react");
+var import_react13 = require("react");
 
 // src/client/pages/components/PageSidebar.jsx
 function PageSidebar({ title, tag, search, onSearch, searchPlaceholder, action, children, label }) {
@@ -8345,26 +10147,26 @@ function enabledRuleCount(rules) {
   return (Array.isArray(rules) ? rules : []).filter((r) => r && r.enabled !== false).length;
 }
 function MockPage({ route, api }) {
-  const rootRef = (0, import_react11.useRef)(null);
-  (0, import_react11.useEffect)(() => applyTheme(rootRef.current), []);
+  const rootRef = (0, import_react13.useRef)(null);
+  (0, import_react13.useEffect)(() => applyTheme(rootRef.current), []);
   const apiRef = resolveApi3() || api;
-  const [projects, setProjects] = (0, import_react11.useState)([]);
-  const [projectId, setProjectId] = (0, import_react11.useState)("");
-  const [project, setProject] = (0, import_react11.useState)(null);
-  const [isMock, setIsMock] = (0, import_react11.useState)(false);
-  const [error, setError] = (0, import_react11.useState)("");
-  const [notice, setNotice] = (0, import_react11.useState)("");
-  const [currentId, setCurrentId] = (0, import_react11.useState)("");
-  const [delayMs, setDelayMs] = (0, import_react11.useState)(0);
-  const [rules, setRules] = (0, import_react11.useState)([]);
-  const [mockEnabled, setMockEnabled] = (0, import_react11.useState)(false);
-  const [port, setPort] = (0, import_react11.useState)("4010");
-  const [service, setService] = (0, import_react11.useState)({ running: false, port: 4010 });
-  const [busy, setBusy] = (0, import_react11.useState)(false);
-  const [pendingRemove, setPendingRemove] = (0, import_react11.useState)(-1);
-  const [collapsed, setCollapsed] = (0, import_react11.useState)({});
-  const [treeQuery, setTreeQuery] = (0, import_react11.useState)("");
-  (0, import_react11.useEffect)(() => {
+  const [project, setProject] = (0, import_react13.useState)(MOCK_PROJECT4);
+  const [projects, setProjects] = (0, import_react13.useState)([]);
+  const [projectId, setProjectId] = (0, import_react13.useState)("");
+  const [isMock, setIsMock] = (0, import_react13.useState)(true);
+  const [error, setError] = (0, import_react13.useState)("");
+  const [notice, setNotice] = (0, import_react13.useState)("");
+  const [currentId, setCurrentId] = (0, import_react13.useState)("");
+  const [delayMs, setDelayMs] = (0, import_react13.useState)(0);
+  const [rules, setRules] = (0, import_react13.useState)([]);
+  const [mockEnabled, setMockEnabled] = (0, import_react13.useState)(false);
+  const [port, setPort] = (0, import_react13.useState)("4010");
+  const [service, setService] = (0, import_react13.useState)({ running: false, port: 4010 });
+  const [busy, setBusy] = (0, import_react13.useState)(false);
+  const [pendingRemove, setPendingRemove] = (0, import_react13.useState)(-1);
+  const [collapsed, setCollapsed] = (0, import_react13.useState)({});
+  const [treeQuery, setTreeQuery] = (0, import_react13.useState)("");
+  (0, import_react13.useEffect)(() => {
     const storage = apiRef && apiRef.storage;
     const mockApi = apiRef && apiRef.mock;
     let cancelled = false;
@@ -8379,8 +10181,13 @@ function MockPage({ route, api }) {
       setPort(String(MOCK_PROJECT4.settings.mockPort));
     } else {
       Promise.resolve().then(() => storage.listProjects()).then((list) => {
-        if (cancelled) return;
-        setProjects(Array.isArray(list) ? list : []);
+        if (!cancelled && Array.isArray(list)) setProjects(list);
+        const first = Array.isArray(list) && list.length ? list[0] : null;
+        if (!cancelled && first) setProjectId(first.id);
+        return first ? storage.getProject(first.id) : null;
+      }).then((data) => {
+        if (cancelled || !data) return;
+        setProject(data);
         setIsMock(false);
       }).catch((err) => {
         if (cancelled) return;
@@ -8401,16 +10208,16 @@ function MockPage({ route, api }) {
       cancelled = true;
     };
   }, [apiRef]);
-  const endpoints = (0, import_react11.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
-  const filteredProject = (0, import_react11.useMemo)(() => {
+  const endpoints = (0, import_react13.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
+  const filteredProject = (0, import_react13.useMemo)(() => {
     if (!project) return project;
     const kw = treeQuery.trim().toLowerCase();
     if (!kw) return project;
     const keep = endpoints.filter((e) => String(e.name || "").toLowerCase().includes(kw) || String(e.url || "").toLowerCase().includes(kw) || String(e.method || "").toLowerCase().includes(kw));
     return { ...project, endpoints: keep };
   }, [project, endpoints, treeQuery]);
-  const current = (0, import_react11.useMemo)(() => endpoints.find((e) => e && e.id === currentId) || null, [endpoints, currentId]);
-  const urls = (0, import_react11.useMemo)(
+  const current = (0, import_react13.useMemo)(() => endpoints.find((e) => e && e.id === currentId) || endpoints[0] || null, [endpoints, currentId]);
+  const urls = (0, import_react13.useMemo)(
     () => hitUrls(project && project.id, current, service.port || Number(port) || 4010),
     [project, current, service.port, port]
   );
@@ -8572,7 +10379,22 @@ function MockPage({ route, api }) {
       onChange: (e) => setPort(e.target.value.replace(/[^0-9]/g, "")),
       placeholder: "4010"
     }
-  ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-form-label" }, "\u72B6\u6001"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, service.running ? "\u8FD0\u884C\u4E2D \xB7 \u7AEF\u53E3 " + (service.port || port) : "\u5DF2\u505C\u6B62")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u547D\u4E2D\u5730\u5740"), urls.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u9009\u62E9\u9879\u76EE\u4E0E\u63A5\u53E3\u540E\u663E\u793A\u547D\u4E2D\u5730\u5740") : urls.map((u) => /* @__PURE__ */ (0, import_react.createElement)("pre", { key: u, className: "pp-pre", style: { marginBottom: "var(--sp-1)" } }, u)), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u89C4\u5219\u4F18\u5148\u7EA7\uFF1A\u5B57\u6BB5\u89C4\u5219 \u2192 \u9ED8\u8BA4\u54CD\u5E94\uFF08isDefault\uFF09\u2192 200 ", "{}")), /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-card" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, current ? current.name || current.url : "\u672A\u9009\u62E9\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-grid" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u542F\u7528 Mock"), /* @__PURE__ */ (0, import_react.createElement)("input", { type: "checkbox", checked: mockEnabled, onChange: (e) => setMockEnabled(e.target.checked) }), /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u5EF6\u8FDF (ms)"), /* @__PURE__ */ (0, import_react.createElement)(
+  ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-form-label" }, "\u72B6\u6001"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, service.running ? "\u8FD0\u884C\u4E2D \xB7 \u7AEF\u53E3 " + (service.port || port) : "\u5DF2\u505C\u6B62")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-title" }, "\u547D\u4E2D\u5730\u5740"), urls.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u9009\u62E9\u9879\u76EE\u4E0E\u63A5\u53E3\u540E\u663E\u793A\u547D\u4E2D\u5730\u5740") : urls.map((u) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: u, className: "pp-toolbar-inline", style: { marginBottom: "var(--sp-1)" } }, /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre", style: { margin: 0, flex: 1, minWidth: 0 } }, u), /* @__PURE__ */ (0, import_react.createElement)(
+    "button",
+    {
+      className: "pp-btn pp-btn-sm pp-btn-ghost",
+      title: "\u590D\u5236\u547D\u4E2D\u5730\u5740",
+      onClick: async () => {
+        try {
+          await navigator.clipboard.writeText(u);
+          setNotice("\u5DF2\u590D\u5236\u547D\u4E2D\u5730\u5740");
+        } catch (err) {
+          setError("\u590D\u5236\u5931\u8D25\uFF1A" + (err && err.message ? err.message : String(err)));
+        }
+      }
+    },
+    "\u590D\u5236"
+  ))), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u89C4\u5219\u4F18\u5148\u7EA7\uFF1A\u5B57\u6BB5\u89C4\u5219 \u2192 \u9ED8\u8BA4\u54CD\u5E94\uFF08isDefault\uFF09\u2192 200 ", "{}")), /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-card" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, current ? current.name || current.url : "\u672A\u9009\u62E9\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-grid" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u542F\u7528 Mock"), /* @__PURE__ */ (0, import_react.createElement)("input", { type: "checkbox", checked: mockEnabled, onChange: (e) => setMockEnabled(e.target.checked) }), /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u5EF6\u8FDF (ms)"), /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
       className: "pp-input pp-input-sm pp-input-mono",
@@ -8636,7 +10458,7 @@ function MockPage({ route, api }) {
 }
 
 // src/client/pages/schema.jsx
-var import_react12 = __toESM(require("react"), 1);
+var import_react14 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["schema", SchemaPage]);
 var MOCK_SCHEMAS = [
   {
@@ -8727,27 +10549,27 @@ function toText(value) {
   }
 }
 function SchemaPage(props) {
-  const rootRef = (0, import_react12.useRef)(null);
+  const rootRef = (0, import_react14.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
   const route = props && props.route || {};
-  const [projects, setProjects] = (0, import_react12.useState)([]);
-  const [projectId, setProjectId] = (0, import_react12.useState)("");
-  const [schemas, setSchemas] = (0, import_react12.useState)([]);
-  const [folders, setFolders] = (0, import_react12.useState)([]);
-  const [isMock, setIsMock] = (0, import_react12.useState)(true);
-  const [error, setError] = (0, import_react12.useState)("");
-  const [notice, setNotice] = (0, import_react12.useState)("");
-  const [currentId, setCurrentId] = (0, import_react12.useState)("");
-  const [name, setName] = (0, import_react12.useState)("");
-  const [description, setDescription] = (0, import_react12.useState)("");
-  const [text, setText] = (0, import_react12.useState)(toText({ type: "object", properties: {} }));
-  const [mode, setMode] = (0, import_react12.useState)("source");
-  const [checkResult, setCheckResult] = (0, import_react12.useState)(null);
-  const [example, setExample] = (0, import_react12.useState)("");
-  const [pendingDelete, setPendingDelete] = (0, import_react12.useState)("");
-  const [schemaFilter, setSchemaFilter] = (0, import_react12.useState)("");
-  (0, import_react12.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react14.useState)([]);
+  const [projectId, setProjectId] = (0, import_react14.useState)("");
+  const [schemas, setSchemas] = (0, import_react14.useState)([]);
+  const [folders, setFolders] = (0, import_react14.useState)([]);
+  const [isMock, setIsMock] = (0, import_react14.useState)(true);
+  const [error, setError] = (0, import_react14.useState)("");
+  const [notice, setNotice] = (0, import_react14.useState)("");
+  const [currentId, setCurrentId] = (0, import_react14.useState)("");
+  const [name, setName] = (0, import_react14.useState)("");
+  const [description, setDescription] = (0, import_react14.useState)("");
+  const [text, setText] = (0, import_react14.useState)(toText({ type: "object", properties: {} }));
+  const [mode, setMode] = (0, import_react14.useState)("source");
+  const [checkResult, setCheckResult] = (0, import_react14.useState)(null);
+  const [example, setExample] = (0, import_react14.useState)("");
+  const [pendingDelete, setPendingDelete] = (0, import_react14.useState)("");
+  const [schemaFilter, setSchemaFilter] = (0, import_react14.useState)("");
+  (0, import_react14.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
@@ -8784,7 +10606,7 @@ function SchemaPage(props) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5931\u8D25\uFF1A" + errText6(err));
     }
   };
-  (0, import_react12.useEffect)(() => {
+  (0, import_react14.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -8796,6 +10618,8 @@ function SchemaPage(props) {
           setProjects(list);
           setProjectId(list[0].id);
           await loadProject(list[0].id);
+          const query = route.query && typeof route.query === "string" ? route.query : "";
+          if (query.includes("new=1")) blank();
           return;
         }
         setIsMock(false);
@@ -8935,7 +10759,22 @@ function SchemaPage(props) {
       "aria-label": "\u641C\u7D22\u6A21\u578B",
       onChange: (e) => setSchemaFilter(e.target.value)
     }
-  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-primary", onClick: blank }, "+ \u65B0\u5EFA\u6A21\u578B")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree" }, grouped.map(([label, list]) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: label }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree-group" }, label), list.filter((s) => !schemaFilter.trim() || String(s.name || s.id).includes(schemaFilter.trim())).map((s) => /* @__PURE__ */ (0, import_react.createElement)(
+  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-primary", onClick: blank }, "+ \u65B0\u5EFA\u6A21\u578B"), /* @__PURE__ */ (0, import_react.createElement)(
+    "button",
+    {
+      className: "pp-btn pp-btn-sm pp-btn-ghost",
+      disabled: !currentId,
+      title: currentId ? "\u4EE5\u5F53\u524D\u6A21\u578B\u4E3A\u5E95\u7A3F\u65B0\u5EFA" : "\u5148\u9009\u4E2D\u4E00\u4E2A\u6A21\u578B",
+      onClick: () => {
+        const src = schemas.find((s) => s.id === currentId);
+        setName((src && src.name || "\u6A21\u578B") + " \u526F\u672C");
+        setText(toText(src && src.jsonSchema));
+        setCheckResult(null);
+        setNotice("\u5DF2\u590D\u5236\u4E3A\u672A\u4FDD\u5B58\u526F\u672C\uFF1A\u7F16\u8F91\u540D\u79F0\u540E\u70B9\u300C\u4FDD\u5B58\u300D");
+      }
+    },
+    "\u590D\u5236"
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree" }, grouped.map(([label, list]) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: label }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree-group" }, label), list.filter((s) => !schemaFilter.trim() || String(s.name || s.id).includes(schemaFilter.trim())).map((s) => /* @__PURE__ */ (0, import_react.createElement)(
     "div",
     {
       key: s.id,
@@ -8986,17 +10825,20 @@ function SchemaPage(props) {
         setNotice("");
       }
     }
-  )), mode === "source" ? /* @__PURE__ */ (0, import_react.createElement)(
-    "textarea",
-    {
-      className: "pp-json-editor",
-      rows: 14,
-      value: text,
-      onChange: (e) => {
-        setText(e.target.value);
-        setCheckResult(null);
+  )), mode === "source" ? (
+    // JsonEditor 与调试页同组件：自带格式化/压缩工具条与行内报错（master 侧组件升级）
+    /* @__PURE__ */ (0, import_react.createElement)(
+      JsonEditor,
+      {
+        value: text,
+        rows: 14,
+        placeholder: '{ "type": "object" }',
+        onChange: (v) => {
+          setText(v);
+          setCheckResult(null);
+        }
       }
-    }
+    )
   ) : /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table pp-table-wide" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("th", null, "\u5B57\u6BB5\u540D"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-md)" } }, "\u7C7B\u578B"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-sm)" } }, "\u5FC5\u586B"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "\u8BF4\u660E"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-lg)" } }, "\u793A\u4F8B"))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, fields.map((f) => /* @__PURE__ */ (0, import_react.createElement)("tr", { key: f.depth + "-" + f.key }, /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono" }, /* @__PURE__ */ (0, import_react.createElement)("span", { style: { paddingLeft: "calc(var(--sp-3) * " + f.depth + ")" } }, f.key)), /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill" }, f.type)), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, f.required ? "\u662F" : "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta pp-ellipsis" }, f.description || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono pp-ellipsis" }, f.example || "-"))), fields.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 5, className: "pp-muted" }, "\u5F53\u524D Schema \u65E0\u53EF\u5C55\u5F00\u5B57\u6BB5\uFF1B\u5207\u300C\u6E90\u7801\u6A21\u5F0F\u300D\u76F4\u63A5\u7F16\u8F91 JSON")) : null))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: validate }, "\u6821\u9A8C"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: makeExample }, "\u751F\u6210\u793A\u4F8B"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: save }, "\u4FDD\u5B58"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-danger", onClick: remove }, pendingDelete && pendingDelete === currentId ? "\u786E\u8BA4\u5220\u9664\u6A21\u578B" : "\u5220\u9664")), checkResult ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: checkResult.ok ? "pp-note pp-note-ok" : "pp-note pp-note-bad", style: { marginTop: "var(--sp-3)" } }, checkResult.ok ? "\u901A\u8FC7\uFF1A" : "\u5931\u8D25\uFF1A", checkResult.message) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title", style: { marginTop: "var(--sp-4)" } }, "\u793A\u4F8B\u6570\u636E"), /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll" }, example || "\uFF08\u70B9\u300C\u751F\u6210\u793A\u4F8B\u300D\u6309\u5F53\u524D JSON Schema \u751F\u6210\uFF09"))))));
 }
 function safeParse(text) {
@@ -9008,7 +10850,7 @@ function safeParse(text) {
 }
 
 // src/client/pages/env.jsx
-var import_react13 = __toESM(require("react"), 1);
+var import_react15 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["env", EnvPage]);
 var MOCK_PROJECTS2 = [{ id: "env_sample_project", name: "\u793A\u4F8B\u9879\u76EE" }];
 var MOCK_PROJECT5 = {
@@ -9091,21 +10933,21 @@ function blankEnv() {
   return { name: "\u65B0\u73AF\u5883", baseUrl: "", isDefault: false, variables: [] };
 }
 function EnvPage(props) {
-  const rootRef = (0, import_react13.useRef)(null);
+  const rootRef = (0, import_react15.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react13.useState)([]);
-  const [projectId, setProjectId] = (0, import_react13.useState)("");
-  const [project, setProject] = (0, import_react13.useState)(null);
-  const [isMock, setIsMock] = (0, import_react13.useState)(true);
-  const [error, setError] = (0, import_react13.useState)("");
-  const [notice, setNotice] = (0, import_react13.useState)("");
-  const [draft, setDraft] = (0, import_react13.useState)(null);
-  const [globals, setGlobals] = (0, import_react13.useState)([]);
-  const [envTab, setEnvTab] = (0, import_react13.useState)("env");
-  const [envFilter, setEnvFilter] = (0, import_react13.useState)("");
-  const [pendingDelete, setPendingDelete] = (0, import_react13.useState)("");
-  (0, import_react13.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react15.useState)([]);
+  const [projectId, setProjectId] = (0, import_react15.useState)("");
+  const [project, setProject] = (0, import_react15.useState)(null);
+  const [isMock, setIsMock] = (0, import_react15.useState)(true);
+  const [error, setError] = (0, import_react15.useState)("");
+  const [notice, setNotice] = (0, import_react15.useState)("");
+  const [draft, setDraft] = (0, import_react15.useState)(null);
+  const [globals, setGlobals] = (0, import_react15.useState)([]);
+  const [envTab, setEnvTab] = (0, import_react15.useState)("env");
+  const [envFilter, setEnvFilter] = (0, import_react15.useState)("");
+  const [pendingDelete, setPendingDelete] = (0, import_react15.useState)("");
+  (0, import_react15.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
@@ -9116,9 +10958,12 @@ function EnvPage(props) {
     setDraft({ ...first, variables: normalizeVars(first.variables) });
     setGlobals(normalizeVars(MOCK_PROJECT5.globals.variables));
   };
-  const loadProject = async (id) => {
+  const loadProject = async (id, keepId) => {
     if (!storage || typeof storage.getProject !== "function") {
-      applyMock();
+      setIsMock(true);
+      setProject(MOCK_PROJECT5);
+      setDraft(MOCK_PROJECT5.environments[0]);
+      setGlobals(normalizeVars(MOCK_PROJECT5.globals.variables));
       return;
     }
     if (!id) {
@@ -9137,14 +10982,16 @@ function EnvPage(props) {
       }
       setProject(loaded);
       const envs2 = Array.isArray(loaded.environments) ? loaded.environments : [];
-      setDraft(envs2.length > 0 ? { ...envs2[0], variables: normalizeVars(envs2[0].variables) } : blankEnv());
+      const prevId = keepId !== void 0 ? keepId : draft && draft.id;
+      const matched = envs2.find((e) => e.id === prevId) || (envs2.length > 0 ? envs2[0] : blankEnv());
+      setDraft({ ...matched, variables: normalizeVars(matched && matched.variables) });
       setGlobals(normalizeVars(loaded.globals && loaded.globals.variables));
       setIsMock(false);
     } catch (err) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5931\u8D25\uFF1A" + errText7(err));
     }
   };
-  (0, import_react13.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -9215,7 +11062,7 @@ function EnvPage(props) {
       const payload = { ...draft, variables: normalizeVars(draft.variables) };
       const saved = await storage.saveEnvironment(projectId, payload);
       setNotice("\u5DF2\u4FDD\u5B58\u73AF\u5883\uFF1A" + (saved && saved.name || payload.name));
-      await loadProject(projectId);
+      await loadProject(projectId, payload.id);
     } catch (err) {
       setError("\u4FDD\u5B58\u73AF\u5883\u5931\u8D25\uFF1A" + errText7(err));
     }
@@ -9285,7 +11132,15 @@ function EnvPage(props) {
       value: envFilter,
       onChange: (e) => setEnvFilter(e.target.value)
     }
-  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-primary", onClick: () => pickEnv(blankEnv()) }, "+ \u65B0\u5EFA")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree" }, envSummary(envs).filter((e) => !envFilter.trim() || e.name.includes(envFilter.trim())).map((e) => /* @__PURE__ */ (0, import_react.createElement)(
+  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-primary", onClick: () => pickEnv(blankEnv()) }, "+ \u65B0\u5EFA"), /* @__PURE__ */ (0, import_react.createElement)(
+    "button",
+    {
+      className: "pp-btn pp-btn-sm pp-btn-ghost pp-btn-accent",
+      title: "\u4EE5\u5F53\u524D\u73AF\u5883\u4E3A\u5E95\u7A3F\u65B0\u5EFA",
+      onClick: () => pickEnv({ ...draft, id: "", name: (draft.name || "\u73AF\u5883") + " \u526F\u672C", isDefault: false })
+    },
+    "\u590D\u5236"
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tree" }, envSummary(envs).filter((e) => !envFilter.trim() || e.name.includes(envFilter.trim())).map((e) => /* @__PURE__ */ (0, import_react.createElement)(
     "div",
     {
       key: e.id,
@@ -9295,7 +11150,7 @@ function EnvPage(props) {
     },
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, e.name, e.isDefault ? " \xB7 \u9ED8\u8BA4" : ""),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-tree-row-count" }, e.varCount)
-  ))), envs.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u73AF\u5883", hint: "\u70B9\u4E0A\u65B9\u300C+ \u65B0\u5EFA\u73AF\u5883\u300D\u521B\u5EFA\u7B2C\u4E00\u4E2A\u73AF\u5883" }) : null)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane", style: { padding: 0, minHeight: 0, overflow: "auto" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-overview-title" }, "\u73AF\u5883\u4E0E\u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-actions" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-meta" }, "\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)(
+  ))), envs.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u73AF\u5883", hint: "\u70B9\u4E0A\u65B9\u300C+ \u65B0\u5EFA\u300D\u5EFA\u8349\u7A3F\uFF0C\u586B\u540D\u79F0\u4E0E\u524D\u7F6E URL \u540E\u70B9\u300C\u4FDD\u5B58\u73AF\u5883\u300D" }) : null)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane", style: { padding: 0, minHeight: 0, overflow: "auto" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-overview-title" }, "\u73AF\u5883\u4E0E\u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-actions" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-meta" }, "\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)(
     "select",
     {
       className: "pp-select",
@@ -9344,14 +11199,18 @@ function EnvPage(props) {
     {
       className: "pp-btn pp-btn-sm pp-btn-danger",
       style: { marginLeft: "auto" },
-      onClick: () => removeEnv(draft && draft.id)
+      disabled: !draft || !draft.id,
+      title: !draft || !draft.id ? "\u8BE5\u73AF\u5883\u5C1A\u672A\u4FDD\u5B58\uFF0C\u65E0\u9700\u5220\u9664" : pendingDelete && draft && pendingDelete === draft.id ? "\u518D\u6B21\u70B9\u51FB\u786E\u8BA4\u5220\u9664\u8BE5\u73AF\u5883" : "",
+      onClick: () => {
+        if (draft && draft.id) removeEnv(draft.id);
+      }
     },
     pendingDelete && draft && pendingDelete === draft.id ? "\u786E\u8BA4\u5220\u9664\u73AF\u5883" : "\u5220\u9664\u73AF\u5883"
   )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u4EC5\u542F\u7528\u7684\u53D8\u91CF\u53C2\u4E0E ", "{{key}}", " \u66FF\u6362\uFF1B\u5BC6\u94A5\u53D8\u91CF\u4EE5\u5BC6\u7801\u663E\u793A\u3002\u300C\u7C7B\u578B\u300D\u6309\u503C\u63A8\u65AD\u53EA\u8BFB\u5C55\u793A\uFF0C Apifox \u7684\u300C\u521D\u59CB\u503C / \u5F53\u524D\u503C\u300D\u5728\u672C\u63D2\u4EF6\u5951\u7EA6\u91CC\u5408\u5E76\u4E3A\u300C\u503C\u300D\u4E00\u5217\uFF08\u5355\u4E00\u5B58\u50A8\u503C\uFF09\u3002")) : null, envTab === "globals" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-env-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u5168\u5C40\u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, varTable2(globals, setGlobalAt, removeGlobal)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: addGlobal }, "+ \u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-primary", onClick: saveGlobals }, "\u4FDD\u5B58\u5168\u5C40")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u8DE8\u73AF\u5883\u5171\u7528\uFF1B\u4E0E\u540C\u540D\u73AF\u5883\u53D8\u91CF\u5E76\u5B58\u65F6\u73AF\u5883\u4F18\u5148")) : null, envTab === "priority" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-env-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u53D8\u91CF\u4F18\u5148\u7EA7"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-priority-list" }, priorityRows().map((r, i) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: r.level, className: "pp-priority-item" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-priority-level" }, i + 1), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-priority-body" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-priority-scope" }, r.scope), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-priority-note" }, r.note))))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-3)" } }, "\u540C\u540D\u53D8\u91CF\u6309\u6B64\u987A\u5E8F\u53D6\u7B2C\u4E00\u4E2A\u547D\u4E2D\u7684\u503C\uFF1B\u8D8A\u9760\u4E0A\u4F18\u5148\u7EA7\u8D8A\u9AD8")) : null))))));
 }
 
 // src/client/pages/history.jsx
-var import_react14 = __toESM(require("react"), 1);
+var import_react16 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["history", HistoryPage]);
 var REPLAY_KEY2 = "postapi.debug.replay";
 var MOCK_ENTRIES = [
@@ -9418,20 +11277,23 @@ function errText8(err) {
 }
 var METHODS3 = ["", "GET", "POST", "PUT", "DELETE", "PATCH"];
 function HistoryPage(props) {
-  const rootRef = (0, import_react14.useRef)(null);
+  const rootRef = (0, import_react16.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react14.useState)([]);
-  const [projectId, setProjectId] = (0, import_react14.useState)("");
-  const [entries, setEntries] = (0, import_react14.useState)([]);
-  const [isMock, setIsMock] = (0, import_react14.useState)(true);
-  const [error, setError] = (0, import_react14.useState)("");
-  const [notice, setNotice] = (0, import_react14.useState)("");
-  const [detailId, setDetailId] = (0, import_react14.useState)("");
-  const [pendingClear, setPendingClear] = (0, import_react14.useState)(false);
-  const [method, setMethod] = (0, import_react14.useState)("");
-  const [keyword, setKeyword] = (0, import_react14.useState)("");
-  (0, import_react14.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react16.useState)([]);
+  const [projectId, setProjectId] = (0, import_react16.useState)("");
+  const [entries, setEntries] = (0, import_react16.useState)([]);
+  const [isMock, setIsMock] = (0, import_react16.useState)(true);
+  const [error, setError] = (0, import_react16.useState)("");
+  const [notice, setNotice] = (0, import_react16.useState)("");
+  const [detailId, setDetailId] = (0, import_react16.useState)("");
+  const [pendingClear, setPendingClear] = (0, import_react16.useState)(false);
+  const [method, setMethod] = (0, import_react16.useState)("");
+  const [keyword, setKeyword] = (0, import_react16.useState)("");
+  const [filterStatus, setFilterStatus] = (0, import_react16.useState)("");
+  const [filterMethod, setFilterMethod] = (0, import_react16.useState)("");
+  const [filterText, setFilterText] = (0, import_react16.useState)("");
+  (0, import_react16.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
@@ -9458,7 +11320,7 @@ function HistoryPage(props) {
       setError("\u52A0\u8F7D\u5386\u53F2\u5931\u8D25\uFF1A" + errText8(err));
     }
   };
-  (0, import_react14.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -9537,8 +11399,17 @@ function HistoryPage(props) {
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, e.url || "-"),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: pillClass(statusTone(e.status)) }, e.status)
   )), sideRows.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u5386\u53F2\u8BB0\u5F55", hint: "\u5728\u8C03\u8BD5\u9875\u53D1\u9001\u8BF7\u6C42\u540E\u81EA\u52A8\u8BB0\u5F55" }) : null));
-  const rows = entries.filter((e) => matchesMethod(e, method));
   const detail = entries.find((e) => e.id === detailId);
+  const filtered = entries.filter((e) => {
+    if (!matchesMethod(e, method)) return false;
+    if (filterStatus) {
+      const seg = String(e.status).charAt(0) + "xx";
+      if (seg !== filterStatus) return false;
+    }
+    if (filterMethod && String(e.method || "").toUpperCase() !== filterMethod) return false;
+    if (filterText && String(e.url || "").toLowerCase().indexOf(filterText.toLowerCase()) < 0) return false;
+    return true;
+  });
   return /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-scope pp-page-flush", "data-page": "history", ref: rootRef }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-split" }, sidePanel, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane", style: { padding: 0, minHeight: 0, overflow: "auto" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-overview-title" }, "\u8BF7\u6C42\u5386\u53F2"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-actions" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-meta" }, "\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)(
     "select",
     {
@@ -9552,31 +11423,35 @@ function HistoryPage(props) {
     },
     /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, projects.length ? "\u8BF7\u9009\u62E9\u9879\u76EE" : "\u6682\u65E0\u9879\u76EE"),
     projects.map((p) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: p.id, value: p.id }, p.name || p.id))
-  ), /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-meta" }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select pp-input-sm", value: method, onChange: (e) => setMethod(e.target.value) }, METHODS3.map((m) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: m || "all", value: m }, m || "\u5168\u90E8"))), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => load(projectId) }, "\u5237\u65B0"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-content", style: { padding: "var(--sp-4) var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, isMock ? "\u793A\u4F8B\u6570\u636E \u2014 api.storage.getHistory \u4E0D\u53EF\u7528\uFF0C\u4EE5\u4E0B\u4E3A\u6587\u4EF6\u5185 mock" : "\u6570\u636E\u6765\u6E90\uFF1Aapi.storage\uFF08getHistory / clearHistory\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, rows.length, " / ", entries.length, " \u6761")), error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad" }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-ok" }, notice) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-xl)" } }, "\u65F6\u95F4"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-sm)" } }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "URL"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-sm)" } }, "\u72B6\u6001"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-sm)" } }, "\u8017\u65F6"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-md)" } }, "\u5927\u5C0F"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-lg)" } }, "\u64CD\u4F5C"))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, rows.map((e) => /* @__PURE__ */ (0, import_react.createElement)(
+  ), /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-meta" }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select pp-input-sm", value: method, onChange: (e) => setMethod(e.target.value) }, METHODS3.map((m) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: m || "all", value: m }, m || "\u5168\u90E8"))), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => load(projectId) }, "\u5237\u65B0"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-content", style: { padding: "var(--sp-4) var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar" }, /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select pp-input-sm", value: filterStatus, onChange: (e) => setFilterStatus(e.target.value), "aria-label": "\u6309\u72B6\u6001\u7B5B\u9009" }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, "\u5168\u90E8\u72B6\u6001"), /* @__PURE__ */ (0, import_react.createElement)("option", { value: "2xx" }, "2xx"), /* @__PURE__ */ (0, import_react.createElement)("option", { value: "3xx" }, "3xx"), /* @__PURE__ */ (0, import_react.createElement)("option", { value: "4xx" }, "4xx"), /* @__PURE__ */ (0, import_react.createElement)("option", { value: "5xx" }, "5xx")), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select pp-input-sm", value: filterMethod, onChange: (e) => setFilterMethod(e.target.value), "aria-label": "\u6309\u65B9\u6CD5\u7B5B\u9009" }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, "\u5168\u90E8\u65B9\u6CD5"), ["GET", "POST", "PUT", "DELETE", "PATCH"].map((m) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: m, value: m }, m))), /* @__PURE__ */ (0, import_react.createElement)(
+    "input",
+    {
+      className: "pp-input pp-input-sm",
+      style: { width: "180px" },
+      placeholder: "\u6309 URL \u8FC7\u6EE4",
+      value: filterText,
+      onChange: (e) => setFilterText(e.target.value)
+    }
+  ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, isMock ? "\u793A\u4F8B\u6570\u636E \u2014 api.storage.getHistory \u4E0D\u53EF\u7528\uFF0C\u4EE5\u4E0B\u4E3A\u6587\u4EF6\u5185 mock" : "\u6570\u636E\u6765\u6E90\uFF1Aapi.storage\uFF08getHistory / clearHistory\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, filtered.length, " / ", entries.length, " \u6761")), error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad" }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-ok" }, notice) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table pp-table-wide" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-xl)" } }, "\u65F6\u95F4"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-sm)" } }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "URL"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-sm)" } }, "\u72B6\u6001"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-sm)" } }, "\u8017\u65F6"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-md)" } }, "\u5927\u5C0F"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-lg)" } }, "\u64CD\u4F5C"))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, filtered.map((e) => /* @__PURE__ */ (0, import_react.createElement)(
     "tr",
     {
       key: e.id,
       "data-active": detailId === e.id ? "true" : "false",
+      "data-clickable": "true",
       onClick: () => setDetailId(detailId === e.id ? "" : e.id)
     },
     /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, fmtDateTime(e.at)),
     /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": e.method }, e.method)),
-    /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono pp-ellipsis" }, e.url),
+    /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono pp-cell-clip", title: e.url }, e.url),
     /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: pillClass(statusTone(e.status)) }, e.status)),
     /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, e.timeMs, " ms"),
     /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-meta" }, fmtSize(e.bodySize)),
-    /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: (ev) => {
-      if (ev && ev.stopPropagation) ev.stopPropagation();
-      setDetailId(detailId === e.id ? "" : e.id);
-    } }, "\u8BE6\u60C5"), " ", /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: (ev) => {
-      if (ev && ev.stopPropagation) ev.stopPropagation();
-      replay(e);
-    } }, "\u56DE\u653E"))
-  )), rows.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 7, className: "pp-muted" }, "\u6682\u65E0\u5386\u53F2\u8BB0\u5F55\uFF0C\u5728\u8C03\u8BD5\u9875\u53D1\u9001\u8BF7\u6C42\u540E\u81EA\u52A8\u8BB0\u5F55")) : null)))), detail ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u8BE6\u60C5 \xB7 ", detail.id), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u72B6\u6001"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: pillClass(statusTone(detail.status)) }, detail.status), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u8017\u65F6 ", detail.timeMs, " ms"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u5927\u5C0F ", fmtSize(detail.bodySize)), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => replay(detail) }, "\u56DE\u586B\u5230\u8C03\u8BD5\u9875")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u8BF7\u6C42"), /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll" }, JSON.stringify(detail.request || {}, null, 2)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u54CD\u5E94"), /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll" }, JSON.stringify(detail.response || {}, null, 2))) : /* @__PURE__ */ (0, import_react.createElement)("div", { style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u9009\u4E2D\u4E00\u884C\u67E5\u770B\u8BF7\u6C42\u4E0E\u54CD\u5E94\u8BE6\u60C5", hint: "\u70B9\u8868\u683C\u4EFB\u610F\u4E00\u884C\uFF0C\u6216\u5728\u300C\u64CD\u4F5C\u300D\u5217\u70B9\u300C\u8BE6\u60C5\u300D" }))))));
+    /* @__PURE__ */ (0, import_react.createElement)("td", { onClick: (ev) => ev.stopPropagation() }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-row-actions" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => setDetailId(detailId === e.id ? "" : e.id) }, "\u8BE6\u60C5"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => replay(e) }, "\u56DE\u653E")))
+  )), filtered.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 7, className: "pp-muted pp-table-empty" }, "\u6682\u65E0\u5386\u53F2\u8BB0\u5F55\uFF0C\u5728\u8C03\u8BD5\u9875\u53D1\u9001\u8BF7\u6C42\u540E\u81EA\u52A8\u8BB0\u5F55")) : null)))), detail ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u8BE6\u60C5 \xB7 ", detail.id), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u72B6\u6001"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: pillClass(statusTone(detail.status)) }, detail.status), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u8017\u65F6 ", detail.timeMs, " ms"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u5927\u5C0F ", fmtSize(detail.bodySize)), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => replay(detail) }, "\u56DE\u586B\u5230\u8C03\u8BD5\u9875")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u8BF7\u6C42"), /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll" }, JSON.stringify(detail.request || {}, null, 2)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u54CD\u5E94"), /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll" }, JSON.stringify(detail.response || {}, null, 2))) : /* @__PURE__ */ (0, import_react.createElement)("div", { style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u9009\u4E2D\u4E00\u884C\u67E5\u770B\u8BF7\u6C42\u4E0E\u54CD\u5E94\u8BE6\u60C5", hint: "\u70B9\u8868\u683C\u4EFB\u610F\u4E00\u884C\uFF0C\u6216\u5728\u300C\u64CD\u4F5C\u300D\u5217\u70B9\u300C\u8BE6\u60C5\u300D" }))))));
 }
 
 // src/client/pages/test.jsx
-var import_react15 = __toESM(require("react"), 1);
+var import_react17 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["test", TestPage]);
 var OPS = ["eq", "neq", "gt", "lt", "contains", "notContains", "exists", "notExists", "regex"];
 var SOURCES = ["status", "body", "header", "time"];
@@ -9643,37 +11518,37 @@ function normalizeExtractors(list) {
 function casesOf(project) {
   const p = project && typeof project === "object" ? project : {};
   const settings = p.settings && typeof p.settings === "object" ? p.settings : {};
-  const src = Array.isArray(p.testCases) ? p.testCases : Array.isArray(settings.testCases) ? settings.testCases : [];
+  const src = Array.isArray(settings.testCases) ? settings.testCases : Array.isArray(p.testCases) ? p.testCases : [];
   return src.filter((c) => c && typeof c === "object");
 }
 function scenariosOf(project) {
   const p = project && typeof project === "object" ? project : {};
   const settings = p.settings && typeof p.settings === "object" ? p.settings : {};
-  const src = Array.isArray(p.testScenarios) ? p.testScenarios : Array.isArray(settings.testScenarios) ? settings.testScenarios : [];
+  const src = Array.isArray(settings.testScenarios) ? settings.testScenarios : Array.isArray(p.testScenarios) ? p.testScenarios : [];
   return src.filter((s) => s && typeof s === "object");
 }
 function errText9(err) {
   return err && err.message ? err.message : String(err);
 }
 function TestPage(props) {
-  const rootRef = (0, import_react15.useRef)(null);
+  const rootRef = (0, import_react17.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react15.useState)([]);
-  const [projectId, setProjectId] = (0, import_react15.useState)("");
-  const [project, setProject] = (0, import_react15.useState)(null);
-  const [cases, setCases] = (0, import_react15.useState)([]);
-  const [scenarios, setScenarios] = (0, import_react15.useState)([]);
-  const [isMock, setIsMock] = (0, import_react15.useState)(true);
-  const [error, setError] = (0, import_react15.useState)("");
-  const [notice, setNotice] = (0, import_react15.useState)("");
-  const [tab, setTab] = (0, import_react15.useState)("cases");
-  const [activeCaseId, setActiveCaseId] = (0, import_react15.useState)("");
-  const [activeScenarioId, setActiveScenarioId] = (0, import_react15.useState)("");
-  const [result, setResult] = (0, import_react15.useState)(null);
-  const [running, setRunning] = (0, import_react15.useState)(false);
-  const [caseFilter, setCaseFilter] = (0, import_react15.useState)("");
-  (0, import_react15.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react17.useState)([]);
+  const [projectId, setProjectId] = (0, import_react17.useState)("");
+  const [project, setProject] = (0, import_react17.useState)(null);
+  const [cases, setCases] = (0, import_react17.useState)([]);
+  const [scenarios, setScenarios] = (0, import_react17.useState)([]);
+  const [isMock, setIsMock] = (0, import_react17.useState)(true);
+  const [error, setError] = (0, import_react17.useState)("");
+  const [notice, setNotice] = (0, import_react17.useState)("");
+  const [tab, setTab] = (0, import_react17.useState)("cases");
+  const [activeCaseId, setActiveCaseId] = (0, import_react17.useState)("");
+  const [activeScenarioId, setActiveScenarioId] = (0, import_react17.useState)("");
+  const [result, setResult] = (0, import_react17.useState)(null);
+  const [running, setRunning] = (0, import_react17.useState)(false);
+  const [caseFilter, setCaseFilter] = (0, import_react17.useState)("");
+  (0, import_react17.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
@@ -9714,7 +11589,7 @@ function TestPage(props) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5931\u8D25\uFF1A" + errText9(err));
     }
   };
-  (0, import_react15.useEffect)(() => {
+  (0, import_react17.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -9726,6 +11601,12 @@ function TestPage(props) {
           setProjects(list);
           setProjectId(list[0].id);
           await loadProject(list[0].id);
+          const query = props && props.route && typeof props.route.query === "string" ? props.route.query : "";
+          if (query.includes("new=case")) addCase();
+          if (query.includes("new=scenario")) {
+            setTab("scenarios");
+            addScenario();
+          }
           return;
         }
         setIsMock(false);
@@ -9779,6 +11660,30 @@ function TestPage(props) {
     setTab("cases");
     setResult(null);
     setNotice("\u5DF2\u65B0\u5EFA\u7528\u4F8B\uFF08\u70B9\u300C\u4FDD\u5B58\u7528\u4F8B\u4E0E\u573A\u666F\u300D\u843D\u76D8\uFF09");
+  };
+  const addCase = () => {
+    const c = {
+      id: "tc_" + Date.now().toString(36),
+      name: "\u65B0\u7528\u4F8B",
+      endpointId: endpoints[0] && endpoints[0].id || "",
+      assertions: [],
+      extractors: []
+    };
+    setCases(cases.concat([c]));
+    setActiveCaseId(c.id);
+    setResult(null);
+    setNotice("\u5DF2\u65B0\u5EFA\u7528\u4F8B\uFF08\u672A\u4FDD\u5B58\uFF09\uFF1A\u70B9\u9875\u5934\u300C\u4FDD\u5B58\u7528\u4F8B\u4E0E\u573A\u666F\u300D\u843D\u76D8");
+  };
+  const addScenario = () => {
+    const s = {
+      id: "ts_" + Date.now().toString(36),
+      name: "\u65B0\u573A\u666F",
+      steps: []
+    };
+    setScenarios(scenarios.concat([s]));
+    setActiveScenarioId(s.id);
+    setResult(null);
+    setNotice("\u5DF2\u65B0\u5EFA\u573A\u666F\uFF08\u672A\u4FDD\u5B58\uFF09\uFF1A\u70B9\u9875\u5934\u300C\u4FDD\u5B58\u7528\u4F8B\u4E0E\u573A\u666F\u300D\u843D\u76D8");
   };
   const patchScenario = (patch) => {
     setScenarios(scenarios.map((s) => s.id === activeScenarioId ? { ...s, ...patch } : s));
@@ -9882,7 +11787,7 @@ function TestPage(props) {
   const caseExtractors = normalizeExtractors(activeCase && activeCase.extractors);
   const boundEndpoint = endpoints.find((ep) => activeCase && ep.id === activeCase.endpointId) || null;
   const preSteps = Array.isArray(boundEndpoint && boundEndpoint.preProcessors) ? boundEndpoint.preProcessors : [];
-  const resultPanel = (emptyHint) => /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u8FD0\u884C\u7ED3\u679C"), result ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: result.passed ? "pp-pill pp-pill-ok" : "pp-pill pp-pill-bad" }, result.passed ? "\u901A\u8FC7" : "\u5931\u8D25"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, result.passedCount, "/", result.total), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, result.durationMs, " ms"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, result.kind === "case" ? "\u5355\u63A5\u53E3\u7528\u4F8B" : "\u81EA\u52A8\u5316\u573A\u666F", " \xB7 ", result.name || "-")), result.error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad", style: { marginTop: "var(--sp-2)" } }, result.error) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-list", style: { marginTop: "var(--sp-2)" } }, result.rows.map((r, i) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: i, className: "pp-result-row" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, r.name || r.id || "-"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: r.passed ? "pp-pill pp-pill-ok" : "pp-pill pp-pill-bad", style: { marginLeft: "auto" } }, r.passed ? "\u901A\u8FC7" : "\u5931\u8D25"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta pp-ellipsis" }, r.error || "-"))), result.rows.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-result-row pp-meta" }, "\u65E0\u65AD\u8A00\u7ED3\u679C") : null)) : /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: emptyHint }));
+  const resultPanel = (emptyHint) => /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u8FD0\u884C\u7ED3\u679C"), result ? /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: result.passed ? "pp-pill pp-pill-ok" : "pp-pill pp-pill-bad" }, result.passed ? "\u901A\u8FC7" : "\u5931\u8D25"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, result.passedCount, "/", result.total), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, result.durationMs, " ms"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, result.kind === "case" ? "\u5355\u63A5\u53E3\u7528\u4F8B" : "\u81EA\u52A8\u5316\u573A\u666F", " \xB7 ", result.name || "-")), result.error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad", style: { marginTop: "var(--sp-2)" } }, result.error) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-list", style: { marginTop: "var(--sp-2)" } }, result.rows.map((r, i) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: i, className: "pp-result-row" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, r.name || r.id || "-"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta pp-ellipsis" }, r.error || "-"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: r.passed ? "pp-pill pp-pill-ok" : "pp-pill pp-pill-bad" }, r.passed ? "\u901A\u8FC7" : "\u5931\u8D25"))), result.rows.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-result-row pp-meta" }, "\u65E0\u65AD\u8A00\u7ED3\u679C") : null)) : /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: emptyHint }));
   return /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-scope pp-page-flush", "data-page": "test", ref: rootRef }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-split" }, /* @__PURE__ */ (0, import_react.createElement)("nav", { className: "pp-panel", "aria-label": "\u7528\u4F8B\u4E0E\u573A\u666F" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-sider-title" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-sider-title-name" }, project && project.name || "\u9ED8\u8BA4\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-sider-title-tag" }, cases.length + scenarios.length, " \u4E2A\u7528\u4F8B")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-sider-tree" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-sider-head" }, /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
@@ -10023,11 +11928,11 @@ function TestPage(props) {
     },
     /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, "\uFF08\u672A\u7ED1\u5B9A\uFF09"),
     endpoints.map((ep) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: ep.id, value: ep.id }, ep.method, " ", ep.url))
-  ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": (endpoints.find((ep) => ep.id === s.endpointId) || {}).method || "GET" }, (endpoints.find((ep) => ep.id === s.endpointId) || {}).method || "GET")), /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => moveStep(i, -1), title: "\u4E0A\u79FB" }, "\u2191"), " ", /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => moveStep(i, 1), title: "\u4E0B\u79FB" }, "\u2193"), " ", /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-danger", onClick: () => removeStep(i), title: "\u5220\u9664" }, "\xD7")))), (activeScenario.steps || []).length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 4, className: "pp-muted" }, "\u6682\u65E0\u6B65\u9AA4")) : null))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: addStep }, "\u6DFB\u52A0\u6B65\u9AA4"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: runScenario, disabled: running }, "\u8FD0\u884C\u573A\u666F"))) : /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u9009\u62E9\u4E00\u4E2A\u573A\u666F", hint: "\u9009\u4E2D\u540E\u53EF\u7F16\u6392\u6B65\u9AA4\u5E76\u8FD0\u884C" }), /* @__PURE__ */ (0, import_react.createElement)("div", { style: { marginTop: "var(--sp-4)" } }, resultPanel("\u5C1A\u672A\u8FD0\u884C")))))));
+  ), s.endpointId ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": (endpoints.find((ep) => ep.id === s.endpointId) || {}).method || "GET" }, (endpoints.find((ep) => ep.id === s.endpointId) || {}).method || "GET") : null), /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => moveStep(i, -1), title: "\u4E0A\u79FB" }, "\u2191"), " ", /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => moveStep(i, 1), title: "\u4E0B\u79FB" }, "\u2193"), " ", /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-danger", onClick: () => removeStep(i), title: "\u5220\u9664" }, "\xD7")))), (activeScenario.steps || []).length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 4, className: "pp-muted" }, "\u6682\u65E0\u6B65\u9AA4")) : null))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: addStep }, "\u6DFB\u52A0\u6B65\u9AA4"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: runScenario, disabled: running }, "\u8FD0\u884C\u573A\u666F"))) : /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u9009\u62E9\u4E00\u4E2A\u573A\u666F", hint: "\u9009\u4E2D\u540E\u53EF\u7F16\u6392\u6B65\u9AA4\u5E76\u8FD0\u884C" }), /* @__PURE__ */ (0, import_react.createElement)("div", { style: { marginTop: "var(--sp-4)" } }, resultPanel("\u5C1A\u672A\u8FD0\u884C")))))));
 }
 
 // src/client/pages/import.jsx
-var import_react16 = __toESM(require("react"), 1);
+var import_react18 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["import", ImportPage]);
 var IO_TABS = [
   { id: "import", label: "\u5BFC\u5165" },
@@ -10038,9 +11943,13 @@ var PH_OPENAPI = ["{", '  "openapi": "3.0.0",', '  "info": { "title": "\u793A\u4
 var PH_POSTMAN = ["{", '  "info": { "name": "\u793A\u4F8B" },', '  "item": []', "}"].join("\n");
 var PH_HAR = ["{", '  "log": { "version": "1.2", "entries": [] }', "}"].join("\n");
 var PH_CURL = "curl -X GET 'https://api.example.com/pets' -H 'Accept: application/json'";
+var PH_APIFOX = ["{", '  "name": "Apifox \u5BFC\u51FA\u7684\u9879\u76EE",', '  "apiCollection": [ { "type": "folder", "name": "\u76EE\u5F55", "items": [] } ],', '  "models": []', "}"].join("\n");
+var PH_YAPI = ["{", '  "name": "YApi \u9879\u76EE",', '  "list": [ { "title": "\u63A5\u53E3", "path": "/api/x", "method": "GET" } ]', "}"].join("\n");
 var IMPORT_KINDS = [
   { id: "openapi", label: "OpenAPI / Swagger", hint: "\u7C98\u8D34\u6216\u9009\u62E9 OpenAPI 3 / Swagger 2 JSON \u6587\u6863", placeholder: PH_OPENAPI, accept: ".json,.yaml,.yml" },
   { id: "postman", label: "Postman", hint: "\u7C98\u8D34\u6216\u9009\u62E9 Postman Collection v2.1 JSON", placeholder: PH_POSTMAN, accept: ".json" },
+  { id: "apifox", label: "Apifox JSON", hint: "\u7C98\u8D34\u6216\u9009\u62E9 Apifox \u5BFC\u51FA\u7684\u9879\u76EE JSON\uFF08apiCollection / items \u6811\u4E0E models \u6A21\u578B\uFF09", placeholder: PH_APIFOX, accept: ".json" },
+  { id: "yapi", label: "YApi", hint: "\u7C98\u8D34\u6216\u9009\u62E9 YApi \u6570\u636E\u7BA1\u7406\u5BFC\u51FA\u7684 JSON\uFF08list \u63A5\u53E3\u6570\u7EC4\uFF09", placeholder: PH_YAPI, accept: ".json" },
   { id: "har", label: "HAR", hint: "\u7C98\u8D34\u6216\u9009\u62E9\u6D4F\u89C8\u5668\u5BFC\u51FA\u7684 HAR JSON", placeholder: PH_HAR, accept: ".json,.har" },
   { id: "curl", label: "cURL", hint: "\u7C98\u8D34 cURL \u547D\u4EE4\uFF08\u53EF\u591A\u6761\uFF0C\u9010\u884C\uFF09", placeholder: PH_CURL, accept: ".txt,.sh" }
 ];
@@ -10055,7 +11964,10 @@ var LANGS = [
   { id: "fetch", label: "JavaScript fetch" },
   { id: "axios", label: "JavaScript axios" },
   { id: "python", label: "Python requests" },
-  { id: "go", label: "Go net/http" }
+  { id: "go", label: "Go net/http" },
+  { id: "java", label: "Java" },
+  { id: "php", label: "PHP" },
+  { id: "csharp", label: "C#" }
 ];
 var MOCK_ENDPOINT = {
   id: "ep_sample01",
@@ -10089,30 +12001,38 @@ function errText10(err) {
   return err && err.message ? err.message : String(err);
 }
 function ImportPage(props) {
-  const rootRef = (0, import_react16.useRef)(null);
+  const rootRef = (0, import_react18.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react16.useState)([]);
-  const [projectId, setProjectId] = (0, import_react16.useState)("");
-  const [isMock, setIsMock] = (0, import_react16.useState)(true);
-  const [error, setError] = (0, import_react16.useState)("");
-  const [notice, setNotice] = (0, import_react16.useState)("");
-  const [ioTab, setIoTab] = (0, import_react16.useState)("import");
-  const [importKind, setImportKind] = (0, import_react16.useState)("openapi");
-  const [importText, setImportText] = (0, import_react16.useState)("");
-  const [importOut, setImportOut] = (0, import_react16.useState)("");
-  const [bundle, setBundle] = (0, import_react16.useState)(null);
-  const [fileName, setFileName] = (0, import_react16.useState)("");
-  const [exportKind, setExportKind] = (0, import_react16.useState)("openapi");
-  const [exportOut, setExportOut] = (0, import_react16.useState)("");
-  const [lang, setLang] = (0, import_react16.useState)("curl");
-  const [codeOut, setCodeOut] = (0, import_react16.useState)("");
-  const [busy, setBusy] = (0, import_react16.useState)(false);
-  const [formatFilter, setFormatFilter] = (0, import_react16.useState)("");
-  (0, import_react16.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react18.useState)([]);
+  const [projectId, setProjectId] = (0, import_react18.useState)("");
+  const [isMock, setIsMock] = (0, import_react18.useState)(true);
+  const [error, setError] = (0, import_react18.useState)("");
+  const [actionError, setActionError] = (0, import_react18.useState)("");
+  const [notice, setNotice] = (0, import_react18.useState)("");
+  const [ioTab, setIoTab] = (0, import_react18.useState)("import");
+  const [importKind, setImportKind] = (0, import_react18.useState)("openapi");
+  const [importText, setImportText] = (0, import_react18.useState)("");
+  const [importOut, setImportOut] = (0, import_react18.useState)("");
+  const [bundle, setBundle] = (0, import_react18.useState)(null);
+  const [fileName, setFileName] = (0, import_react18.useState)("");
+  const [exportKind, setExportKind] = (0, import_react18.useState)("openapi");
+  const [exportOut, setExportOut] = (0, import_react18.useState)("");
+  const [lang, setLang] = (0, import_react18.useState)("curl");
+  const [codeOut, setCodeOut] = (0, import_react18.useState)("");
+  const [busy, setBusy] = (0, import_react18.useState)(false);
+  const [formatFilter, setFormatFilter] = (0, import_react18.useState)("");
+  (0, import_react18.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
-  (0, import_react16.useEffect)(() => {
+  (0, import_react18.useEffect)(() => {
+    const query = props && props.route && typeof props.route.query === "string" ? props.route.query : "";
+    const m = /(?:^|&)kind=([^&]+)/.exec(query);
+    if (!m) return;
+    const kind = decodeURIComponent(m[1]);
+    if (IMPORT_KINDS.some((k) => k.id === kind)) pickImportKind(kind);
+  }, []);
+  (0, import_react18.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         setIsMock(true);
@@ -10138,6 +12058,7 @@ function ImportPage(props) {
     setBundle(null);
     setFileName("");
     setError("");
+    setActionError("");
     setNotice("");
   };
   const pickFile = (file) => {
@@ -10161,12 +12082,12 @@ function ImportPage(props) {
   const runImport = async () => {
     const fn = api && api.import && api.import[importKind];
     if (typeof fn !== "function") {
-      setError("\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.import." + importKind + "\uFF08\u5951\u7EA6 \xA75 POST /import/" + importKind + "\uFF09");
+      setActionError("\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.import." + importKind + "\uFF08\u5951\u7EA6 \xA75 POST /import/" + importKind + "\uFF09");
       return;
     }
     const raw = String(importText || "");
     if (!raw.trim()) {
-      setError("\u5BFC\u5165\u5185\u5BB9\u4E3A\u7A7A");
+      setActionError("\u5BFC\u5165\u5185\u5BB9\u4E3A\u7A7A");
       return;
     }
     let payload = raw;
@@ -10174,12 +12095,12 @@ function ImportPage(props) {
       try {
         payload = JSON.parse(raw);
       } catch (err) {
-        setError("\u5BFC\u5165\u5185\u5BB9\u4E0D\u662F\u5408\u6CD5 JSON\uFF1A" + errText10(err));
+        setActionError("\u5BFC\u5165\u5185\u5BB9\u4E0D\u662F\u5408\u6CD5 JSON\uFF1A" + errText10(err));
         return;
       }
     }
     setBusy(true);
-    setError("");
+    setActionError("");
     setImportOut("");
     setBundle(null);
     try {
@@ -10189,33 +12110,33 @@ function ImportPage(props) {
       setBundle(res && res.data !== void 0 ? res.data : res);
       setNotice("\u89E3\u6790\u5B8C\u6210\uFF1A\u63A5\u53E3 " + summary2.endpoints + " \u6761 / \u76EE\u5F55 " + summary2.folders + " \u4E2A / \u6A21\u578B " + summary2.schemas + " \u4E2A\uFF0C\u70B9\u300C\u4FDD\u5B58\u5230\u9879\u76EE\u300D\u5199\u5165\u5F53\u524D\u9879\u76EE");
     } catch (err) {
-      setError("\u5BFC\u5165\u5931\u8D25\uFF1A" + errText10(err));
+      setActionError("\u5BFC\u5165\u5931\u8D25\uFF1A" + errText10(err));
     } finally {
       setBusy(false);
     }
   };
   const saveImport = async () => {
     if (!bundle || typeof bundle !== "object") {
-      setError("\u8FD8\u6CA1\u6709\u53EF\u4FDD\u5B58\u7684\u5BFC\u5165\u7ED3\u679C\uFF0C\u5148\u70B9\u300C\u5F00\u59CB\u5BFC\u5165\u300D");
+      setNotice("\u8FD8\u6CA1\u6709\u53EF\u4FDD\u5B58\u7684\u5BFC\u5165\u7ED3\u679C\uFF0C\u5148\u70B9\u300C\u5F00\u59CB\u5BFC\u5165\u300D");
       return;
     }
     if (!storage || typeof storage.importBundle !== "function") {
-      setError("\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.storage.importBundle\uFF08\u5951\u7EA6 \xA73\uFF09");
+      setActionError("\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.storage.importBundle\uFF08\u5951\u7EA6 \xA75 POST /storage/importBundle\uFF09");
       return;
     }
     if (!projectId) {
-      setError("\u8BF7\u5148\u5728\u9875\u5934\u9009\u62E9\u76EE\u6807\u9879\u76EE");
+      setActionError("\u8BF7\u5148\u5728\u9875\u5934\u9009\u62E9\u76EE\u6807\u9879\u76EE");
       return;
     }
     setBusy(true);
-    setError("");
+    setActionError("");
     try {
       const res = await storage.importBundle(projectId, bundle);
       const written = res && typeof res === "object" ? res : {};
       const num = (v) => typeof v === "number" ? v : 0;
       setNotice("\u5DF2\u4FDD\u5B58\u5230\u9879\u76EE\uFF1A\u76EE\u5F55 " + num(written.folders) + " \u4E2A / \u63A5\u53E3 " + num(written.endpoints) + " \u4E2A / \u6A21\u578B " + num(written.schemas) + " \u4E2A");
     } catch (err) {
-      setError("\u4FDD\u5B58\u5931\u8D25\uFF1A" + errText10(err));
+      setActionError("\u4FDD\u5B58\u5931\u8D25\uFF1A" + errText10(err));
     } finally {
       setBusy(false);
     }
@@ -10224,15 +12145,15 @@ function ImportPage(props) {
     const id = kind || exportKind;
     const fn = api && api.export && api.export[id];
     if (typeof fn !== "function") {
-      setError("\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.export." + id + "\uFF08\u5951\u7EA6 \xA75 POST /export/" + id + "\uFF09");
+      setActionError("\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.export." + id + "\uFF08\u5951\u7EA6 \xA75 POST /export/" + id + "\uFF09");
       return;
     }
     if (!storage || typeof storage.getProject !== "function") {
-      setError("\u5BFC\u51FA\u9700\u8981\u5148\u8BFB\u53D6\u9879\u76EE\uFF1A\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.storage.getProject");
+      setActionError("\u5BFC\u51FA\u9700\u8981\u5148\u8BFB\u53D6\u9879\u76EE\uFF1A\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.storage.getProject");
       return;
     }
     setBusy(true);
-    setError("");
+    setActionError("");
     setExportOut("");
     try {
       const project = await storage.getProject(projectId);
@@ -10241,32 +12162,32 @@ function ImportPage(props) {
       setExportOut(resultText(res));
       setNotice("\u5BFC\u51FA\u5B8C\u6210\uFF1A" + id);
     } catch (err) {
-      setError("\u5BFC\u51FA\u5931\u8D25\uFF1A" + errText10(err));
+      setActionError("\u5BFC\u51FA\u5931\u8D25\uFF1A" + errText10(err));
     } finally {
       setBusy(false);
     }
   };
   const runCodegen = async () => {
     if (!api || !api.codegen || typeof api.codegen.run !== "function") {
-      setError("\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.codegen.run\uFF08\u5951\u7EA6 \xA75 POST /codegen/run\uFF09");
+      setActionError("\u5F53\u524D\u6865\u672A\u63D0\u4F9B api.codegen.run\uFF08\u5951\u7EA6 \xA75 POST /codegen/run\uFF09");
       return;
     }
     setBusy(true);
-    setError("");
+    setActionError("");
     setCodeOut("");
     try {
       const res = await api.codegen.run({ endpoint: MOCK_ENDPOINT, lang });
       setCodeOut(resultText(res));
       setNotice("\u4EE3\u7801\u751F\u6210\u5B8C\u6210\uFF1A" + lang);
     } catch (err) {
-      setError("\u4EE3\u7801\u751F\u6210\u5931\u8D25\uFF1A" + errText10(err));
+      setActionError("\u4EE3\u7801\u751F\u6210\u5931\u8D25\uFF1A" + errText10(err));
     } finally {
       setBusy(false);
     }
   };
   const copy2 = async (text, label) => {
     if (!text) {
-      setError("\u6CA1\u6709\u53EF\u590D\u5236\u7684\u5185\u5BB9\uFF08\u5148\u6267\u884C\u4E00\u6B21\uFF09");
+      setActionError("\u6CA1\u6709\u53EF\u590D\u5236\u7684\u5185\u5BB9\uFF08\u5148\u6267\u884C\u4E00\u6B21\uFF09");
       return;
     }
     try {
@@ -10274,10 +12195,10 @@ function ImportPage(props) {
         await navigator.clipboard.writeText(text);
         setNotice(label + "\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F");
       } else {
-        setError("\u5F53\u524D\u73AF\u5883\u65E0\u526A\u8D34\u677F\u6743\u9650\uFF0C\u8BF7\u624B\u52A8\u9009\u4E2D\u4E0B\u65B9\u6587\u672C\u590D\u5236");
+        setActionError("\u5F53\u524D\u73AF\u5883\u65E0\u526A\u8D34\u677F\u6743\u9650\uFF0C\u8BF7\u624B\u52A8\u9009\u4E2D\u4E0B\u65B9\u6587\u672C\u590D\u5236");
       }
     } catch (err) {
-      setError("\u590D\u5236\u5931\u8D25\uFF1A" + errText10(err));
+      setActionError("\u590D\u5236\u5931\u8D25\uFF1A" + errText10(err));
     }
   };
   const currentImport = IMPORT_KINDS.find((k) => k.id === importKind) || IMPORT_KINDS[0];
@@ -10333,7 +12254,7 @@ function ImportPage(props) {
       },
       l.label
     ))) : null)
-  ), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane", style: { padding: 0, minHeight: 0, overflow: "auto" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-overview-title" }, "\u5BFC\u5165\u5BFC\u51FA\u4E0E\u4EE3\u7801\u751F\u6210"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-actions" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-meta" }, "\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: projectId, onChange: (e) => setProjectId(e.target.value) }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, projects.length ? "\u8BF7\u9009\u62E9\u9879\u76EE" : "\u6682\u65E0\u9879\u76EE"), projects.map((p) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: p.id, value: p.id }, p.name || p.id))))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-content" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, isMock ? "\u793A\u4F8B\u6570\u636E \u2014 api \u6865\u4E0D\u53EF\u7528\uFF0C\u64CD\u4F5C\u6309\u94AE\u4F1A\u63D0\u793A\u7F3A\u5931\u7684\u65B9\u6CD5" : "\u6570\u636E\u6765\u6E90\uFF1Aapi.import / api.export / api.codegen / api.storage.importBundle"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, projectId ? "\u76EE\u6807\u9879\u76EE\uFF1A" + projectId : "\u672A\u9009\u62E9\u76EE\u6807\u9879\u76EE")), error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad" }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-ok" }, notice) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-layout" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tabs pp-tabs-lg" }, IO_TABS.map((t) => /* @__PURE__ */ (0, import_react.createElement)(
+  ), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane", style: { padding: 0, minHeight: 0, overflow: "auto" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-overview-title" }, "\u5BFC\u5165\u5BFC\u51FA\u4E0E\u4EE3\u7801\u751F\u6210"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-actions" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-meta" }, "\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: projectId, onChange: (e) => setProjectId(e.target.value) }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, projects.length ? "\u8BF7\u9009\u62E9\u9879\u76EE" : "\u6682\u65E0\u9879\u76EE"), projects.map((p) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: p.id, value: p.id }, p.name || p.id))))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-content" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, isMock ? "\u793A\u4F8B\u6570\u636E \u2014 api \u6865\u4E0D\u53EF\u7528\uFF0C\u64CD\u4F5C\u6309\u94AE\u4F1A\u63D0\u793A\u7F3A\u5931\u7684\u65B9\u6CD5" : "\u6570\u636E\u6765\u6E90\uFF1Aapi.import / api.export / api.codegen / api.storage.importBundle"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, projectId ? "\u76EE\u6807\u9879\u76EE\uFF1A" + projectId : "\u672A\u9009\u62E9\u76EE\u6807\u9879\u76EE")), error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad" }, error) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-layout" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tabs pp-tabs-lg" }, IO_TABS.map((t) => /* @__PURE__ */ (0, import_react.createElement)(
     "button",
     {
       key: t.id,
@@ -10372,14 +12293,23 @@ function ImportPage(props) {
       placeholder: currentImport.placeholder,
       onChange: (e) => setImportText(e.target.value)
     }
-  ), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: runImport, disabled: busy }, "\u5F00\u59CB\u5BFC\u5165"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: saveImport, disabled: busy || !bundle }, "\u4FDD\u5B58\u5230\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => copy2(importOut, "\u5BFC\u5165\u7ED3\u679C"), disabled: !importOut }, "\u590D\u5236\u7ED3\u679C")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u89E3\u6790\u9884\u89C8"), summary ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-stats" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill pp-pill-ok" }, "\u5DF2\u89E3\u6790"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u63A5\u53E3 ", summary.endpoints, " \u6761"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u76EE\u5F55 ", summary.folders, " \u4E2A"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u6A21\u578B ", summary.schemas, " \u4E2A")) : /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u5C1A\u672A\u89E3\u6790\uFF1A\u70B9\u300C\u5F00\u59CB\u5BFC\u5165\u300D\u540E\u5728\u6B64\u663E\u793A\u63A5\u53E3 / \u76EE\u5F55 / \u6A21\u578B\u8BA1\u6570\u4E0E\u539F\u59CB\u8FD4\u56DE"), importOut ? /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll pp-io-pre" }, importOut) : null)) : null, ioTab === "export" ? /* @__PURE__ */ (0, import_react.createElement)(import_react.Fragment, null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-io-title" }, currentExport.label), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, currentExport.hint)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note" }, "\u5BFC\u51FA\u8BFB\u53D6\u5F53\u524D\u9879\u76EE\u5BF9\u8C61\u540E\u4EA4\u7ED9 api.export\uFF0C\u7ED3\u679C\u53EF\u76F4\u63A5\u590D\u5236\u6216\u53E6\u5B58\u3002"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: () => runExport(exportKind), disabled: busy }, "\u5BFC\u51FA ", currentExport.label), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => copy2(exportOut, "\u5BFC\u51FA\u7ED3\u679C"), disabled: !exportOut }, "\u590D\u5236\u7ED3\u679C")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u5F53\u524D\u9879\u76EE\uFF1A", projectId || "\uFF08\u672A\u9009\u62E9\uFF09", " \xB7 \u683C\u5F0F\uFF1A", exportKind), exportOut ? /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll pp-io-pre" }, exportOut) : null) : null, ioTab === "codegen" ? /* @__PURE__ */ (0, import_react.createElement)(import_react.Fragment, null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-io-title" }, currentLang.label)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-sample" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u793A\u4F8B\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": MOCK_ENDPOINT.method }, MOCK_ENDPOINT.method), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-mono pp-ellipsis" }, MOCK_ENDPOINT.url)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: runCodegen, disabled: busy }, "\u751F\u6210\u4EE3\u7801"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => copy2(codeOut, "\u751F\u6210\u4EE3\u7801"), disabled: !codeOut }, "\u590D\u5236\u4EE3\u7801")), codeOut ? /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll pp-io-pre" }, codeOut) : null) : null)))))));
+  ), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: runImport, disabled: busy }, "\u5F00\u59CB\u5BFC\u5165"), /* @__PURE__ */ (0, import_react.createElement)(
+    "button",
+    {
+      className: "pp-btn",
+      onClick: saveImport,
+      disabled: busy || !bundle,
+      title: bundle ? "" : "\u5148\u70B9\u300C\u5F00\u59CB\u5BFC\u5165\u300D\u89E3\u6790\u51FA\u7ED3\u679C\u540E\u53EF\u4FDD\u5B58"
+    },
+    "\u4FDD\u5B58\u5230\u9879\u76EE"
+  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => copy2(importOut, "\u5BFC\u5165\u7ED3\u679C"), disabled: !importOut }, "\u590D\u5236\u7ED3\u679C")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u89E3\u6790\u9884\u89C8"), summary ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-stats" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill pp-pill-ok" }, "\u5DF2\u89E3\u6790"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u63A5\u53E3 ", summary.endpoints, " \u6761"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u76EE\u5F55 ", summary.folders, " \u4E2A"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u6A21\u578B ", summary.schemas, " \u4E2A")) : /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta" }, "\u5C1A\u672A\u89E3\u6790\uFF1A\u70B9\u300C\u5F00\u59CB\u5BFC\u5165\u300D\u540E\u5728\u6B64\u663E\u793A\u63A5\u53E3 / \u76EE\u5F55 / \u6A21\u578B\u8BA1\u6570\u4E0E\u539F\u59CB\u8FD4\u56DE"), importOut ? /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll pp-io-pre" }, importOut) : null)) : null, ioTab === "export" ? /* @__PURE__ */ (0, import_react.createElement)(import_react.Fragment, null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-io-title" }, currentExport.label)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note" }, currentExport.hint, " \u2014 \u5BFC\u51FA\u8BFB\u53D6\u5F53\u524D\u9879\u76EE\u5BF9\u8C61\u540E\u4EA4\u7ED9 api.export\uFF0C\u7ED3\u679C\u53EF\u76F4\u63A5\u590D\u5236\u6216\u53E6\u5B58\u3002"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: () => runExport(exportKind), disabled: busy }, "\u5BFC\u51FA ", currentExport.label), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => copy2(exportOut, "\u5BFC\u51FA\u7ED3\u679C"), disabled: !exportOut }, "\u590D\u5236\u7ED3\u679C")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u5F53\u524D\u9879\u76EE\uFF1A", projectId || "\uFF08\u672A\u9009\u62E9\uFF09", " \xB7 \u683C\u5F0F\uFF1A", exportKind), exportOut ? /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll pp-io-pre" }, exportOut) : null) : null, ioTab === "codegen" ? /* @__PURE__ */ (0, import_react.createElement)(import_react.Fragment, null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-io-title" }, currentLang.label)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note" }, "\u4EE5\u793A\u4F8B\u63A5\u53E3\u751F\u6210\u76EE\u6807\u8BED\u8A00\u4EE3\u7801\uFF0C\u7ED3\u679C\u53EF\u590D\u5236\uFF1B\u53EF\u5148\u5230\u300C\u8C03\u8BD5\u300D\u9875\u9A8C\u8BC1\u63A5\u53E3\u3002"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-sample" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u793A\u4F8B\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": MOCK_ENDPOINT.method }, MOCK_ENDPOINT.method), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-mono pp-ellipsis" }, MOCK_ENDPOINT.url)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline" }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: runCodegen, disabled: busy }, "\u751F\u6210\u4EE3\u7801"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => copy2(codeOut, "\u751F\u6210\u4EE3\u7801"), disabled: !codeOut }, "\u590D\u5236\u4EE3\u7801")), codeOut ? /* @__PURE__ */ (0, import_react.createElement)("pre", { className: "pp-pre pp-pre-scroll pp-io-pre" }, codeOut) : null) : null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-io-status" }, actionError ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-error-text" }, actionError) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-ok" }, notice) : null))))))));
 }
 
 // src/client/pages/flow.jsx
-var import_react18 = __toESM(require("react"), 1);
+var import_react20 = __toESM(require("react"), 1);
 
 // src/client/pages/sequence.jsx
-var import_react17 = require("react");
+var import_react19 = require("react");
 var ACTOR_GAP = 150;
 var MIN_W = 480;
 var MAX_W = 960;
@@ -10512,10 +12442,10 @@ function msgLabel(row) {
   return (s.message || "").toUpperCase();
 }
 function maskWidth(text) {
-  return Math.max(24, Math.round(text.length * 5 + 10));
+  return Math.max(24, Math.round(text.length * 6 + 12));
 }
 function SequenceDiagram({ steps, idPrefix = "flow-seq", title = "\u65F6\u5E8F\u56FE", desc = "\u63A5\u53E3\u8C03\u7528\u65F6\u5E8F", svgRef: externalSvgRef, activeIndex = -1, onSelectRow }) {
-  const innerRef = (0, import_react17.useRef)(null);
+  const innerRef = (0, import_react19.useRef)(null);
   const svgRef = externalSvgRef || innerRef;
   if (!steps || steps.length === 0) return null;
   const L = layoutSequence(steps);
@@ -10583,12 +12513,13 @@ function SequenceDiagram({ steps, idPrefix = "flow-seq", title = "\u65F6\u5E8F\u
     const isActive = i === activeIndex;
     if (s.action === "note") {
       const cx = centers[idxOf(s.actor)] ?? width / 2;
+      const nw = Math.max(120, maskWidth((s.message || "").toUpperCase()) + 16);
       return /* @__PURE__ */ (0, import_react.createElement)("g", { key: "m-" + i }, /* @__PURE__ */ (0, import_react.createElement)(
         "rect",
         {
-          x: cx - 60,
+          x: cx - nw / 2,
           y: y - 12,
-          width: 120,
+          width: nw,
           height: 20,
           rx: "4",
           fill: PAPER,
@@ -10790,6 +12721,14 @@ function SequenceDiagram({ steps, idPrefix = "flow-seq", title = "\u65F6\u5E8F\u
     name
   )));
   const legendY = height - LEGEND_H + 8;
+  const legendItems = [
+    { text: "SOLID = CALL", fill: MUTED },
+    { text: "DASHED = RETURN", fill: MUTED },
+    { text: "ACCENT = HEADLINE", fill: ACCENT },
+    { text: "FRAME = BRANCH", fill: MUTED }
+  ];
+  const legendCols = width >= 640 ? 4 : 3;
+  const legendStep = Math.round((width - MARGIN_X * 2 - 80) / legendCols);
   const legend = /* @__PURE__ */ (0, import_react.createElement)("g", null, /* @__PURE__ */ (0, import_react.createElement)(
     "line",
     {
@@ -10812,7 +12751,18 @@ function SequenceDiagram({ steps, idPrefix = "flow-seq", title = "\u65F6\u5E8F\u
       letterSpacing: "0.14em"
     },
     "LEGEND"
-  ), /* @__PURE__ */ (0, import_react.createElement)("text", { x: MARGIN_X + 80, y: legendY + 8, fill: MUTED, fontSize: "var(--fs-chart)", fontFamily: FONT_MONO }, "SOLID = CALL"), /* @__PURE__ */ (0, import_react.createElement)("text", { x: MARGIN_X + 200, y: legendY + 8, fill: MUTED, fontSize: "var(--fs-chart)", fontFamily: FONT_MONO }, "DASHED = RETURN"), /* @__PURE__ */ (0, import_react.createElement)("text", { x: MARGIN_X + 340, y: legendY + 8, fill: ACCENT, fontSize: "var(--fs-chart)", fontFamily: FONT_MONO }, "ACCENT = HEADLINE"), /* @__PURE__ */ (0, import_react.createElement)("text", { x: MARGIN_X + 520, y: legendY + 8, fill: MUTED, fontSize: "var(--fs-chart)", fontFamily: FONT_MONO }, "FRAME = BRANCH"));
+  ), legendItems.slice(0, legendCols).map((item, i) => /* @__PURE__ */ (0, import_react.createElement)(
+    "text",
+    {
+      key: item.text,
+      x: MARGIN_X + 80 + i * legendStep,
+      y: legendY + 8,
+      fill: item.fill,
+      fontSize: "var(--fs-chart)",
+      fontFamily: FONT_MONO
+    },
+    item.text
+  )));
   return /* @__PURE__ */ (0, import_react.createElement)(
     "svg",
     {
@@ -10900,20 +12850,25 @@ function errText11(err) {
   return err && err.message ? err.message : String(err);
 }
 function FlowPage(props) {
-  const rootRef = (0, import_react18.useRef)(null);
-  const svgRef = (0, import_react18.useRef)(null);
+  const rootRef = (0, import_react20.useRef)(null);
+  const svgRef = (0, import_react20.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react18.useState)([]);
-  const [projectId, setProjectId] = (0, import_react18.useState)("");
-  const [flowName, setFlowName] = (0, import_react18.useState)("");
-  const [steps, setSteps] = (0, import_react18.useState)([]);
-  const [isMock, setIsMock] = (0, import_react18.useState)(true);
-  const [error, setError] = (0, import_react18.useState)("");
-  const [notice, setNotice] = (0, import_react18.useState)("");
-  const [activeIdx, setActiveIdx] = (0, import_react18.useState)(0);
-  const [stepFilter, setStepFilter] = (0, import_react18.useState)("");
-  (0, import_react18.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react20.useState)([]);
+  const [projectId, setProjectId] = (0, import_react20.useState)("");
+  const [flowName, setFlowName] = (0, import_react20.useState)("");
+  const [steps, setSteps] = (0, import_react20.useState)([]);
+  const [isMock, setIsMock] = (0, import_react20.useState)(true);
+  const [error, setError] = (0, import_react20.useState)("");
+  const [notice, setNotice] = (0, import_react20.useState)("");
+  const [activeIdx, setActiveIdx] = (0, import_react20.useState)(0);
+  const [stepFilter, setStepFilter] = (0, import_react20.useState)("");
+  const [pendingDel, setPendingDel] = (0, import_react20.useState)(false);
+  const pickStep = (idx) => {
+    setActiveIdx(idx);
+    setPendingDel(false);
+  };
+  (0, import_react20.useEffect)(() => {
     applyTheme(rootRef.current);
     saveDraft(steps);
   }, [steps]);
@@ -10951,7 +12906,7 @@ function FlowPage(props) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5931\u8D25\uFF1A" + errText11(err));
     }
   };
-  (0, import_react18.useEffect)(() => {
+  (0, import_react20.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -11052,13 +13007,13 @@ function FlowPage(props) {
         key: i,
         className: "pp-flow-step",
         "data-active": i === activeIdx ? "true" : "false",
-        onClick: () => setActiveIdx(i)
+        onClick: () => pickStep(i)
       },
       /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-flow-step-no" }, i + 1),
       /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-step-body" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis pp-flow-step-name" }, s.actor || "\u2014", " \u2192 ", s.target || "\u2014"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis pp-flow-step-msg" }, s.message || "\uFF08\u7A7A\u6D88\u606F\uFF09")),
       /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-flow-step-act" }, s.action)
     );
-  }), steps.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u6B65\u9AA4", hint: "\u70B9\u4E0A\u65B9\u300C+ \u6DFB\u52A0\u300D\u5F00\u59CB\u7F16\u6392" }) : null))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane", style: { padding: 0, minHeight: 0, overflow: "auto" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-overview-title" }, "\u6D41\u7A0B\u56FE"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-actions" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill" }, steps.length, " \u6B65 \xB7 ", actors.length, " \u53C2\u4E0E\u65B9"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: persist }, "\u4FDD\u5B58\u5230\u9879\u76EE"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-content" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-meta" }, "\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)(
+  }), steps.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u6B65\u9AA4", hint: "\u70B9\u4E0A\u65B9\u300C+ \u6DFB\u52A0\u300D\u5F00\u59CB\u7F16\u6392" }) : null))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pane", style: { padding: 0, minHeight: 0, overflow: "auto" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-overview-title" }, "\u6D41\u7A0B\u56FE"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-actions" }, /* @__PURE__ */ (0, import_react.createElement)(
     "select",
     {
       className: "pp-select pp-input-sm",
@@ -11071,7 +13026,7 @@ function FlowPage(props) {
     },
     /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, projects.length ? "\u8BF7\u9009\u62E9\u9879\u76EE" : "\u6682\u65E0\u9879\u76EE"),
     projects.map((p) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: p.id, value: p.id }, p.name || p.id))
-  ), /* @__PURE__ */ (0, import_react.createElement)(
+  ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill" }, steps.length, " \u6B65 \xB7 ", actors.length, " \u53C2\u4E0E\u65B9"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: persist }, "\u4FDD\u5B58\u5230\u9879\u76EE"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-content" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar" }, /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
       className: "pp-input pp-input-sm pp-flow-name",
@@ -11082,7 +13037,7 @@ function FlowPage(props) {
         setNotice("");
       }
     }
-  ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: exportSvg }, "\u5BFC\u51FA SVG"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: copyJson }, "\u590D\u5236 JSON")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta pp-flow-source" }, isMock ? "\u793A\u4F8B\u6570\u636E \u2014 api.storage \u4E0D\u53EF\u7528\uFF0C\u4EE5\u4E0B\u6B65\u9AA4\u4E3A\u6587\u4EF6\u5185 mock\uFF0C\u7F16\u6392\u7ED3\u679C\u4EC5\u5B58\u672C\u5730\u8349\u7A3F\uFF08" + DRAFT_KEY3 + "\uFF09" : "\u6570\u636E\u6765\u6E90\uFF1Aapi.storage\uFF08getProject / saveFlow\uFF09"), error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad" }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-ok" }, notice) : null, overBudget && /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-split-hint" }, "\u5F53\u524D ", steps.length, " \u6B65\uFF0C\u8D85\u8FC7 9 \u6B65\u5BC6\u5EA6\u9884\u7B97\uFF084/10\uFF09\u2014\u2014\u5EFA\u8BAE\u62C6\u5206\u4E3A\u300C\u4E3B\u6D41\u7A0B\u300D\u4E0E\u300C\u5206\u652F/\u5F02\u5E38\u300D\u4E24\u5F20\u56FE"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-layout" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-main" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-canvas pp-seq-wrap" }, steps.length > 0 ? /* @__PURE__ */ (0, import_react.createElement)(
+  ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: exportSvg }, "\u5BFC\u51FA SVG"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: copyJson }, "\u590D\u5236 JSON")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta pp-flow-source" }, isMock ? "\u793A\u4F8B\u6570\u636E \u2014 api.storage \u4E0D\u53EF\u7528\uFF0C\u4EE5\u4E0B\u6B65\u9AA4\u4E3A\u6587\u4EF6\u5185 mock\uFF0C\u7F16\u6392\u7ED3\u679C\u4EC5\u5B58\u672C\u5730\u8349\u7A3F\uFF08" + DRAFT_KEY3 + "\uFF09" : "\u6570\u636E\u6765\u6E90\uFF1Aapi.storage\uFF08getProject / saveFlow\uFF09"), error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad" }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-ok" }, notice) : null, overBudget && /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-split-hint" }, "\u5F53\u524D ", steps.length, " \u6B65\uFF0C\u8D85\u8FC7 9 \u6B65\u5BC6\u5EA6\u9884\u7B97\uFF084/10\uFF09\u2014\u2014\u5EFA\u8BAE\u62C6\u5206\u4E3A\u300C\u4E3B\u6D41\u7A0B\u300D\u4E0E\u300C\u5206\u652F/\u5F02\u5E38\u300D\u4E24\u5F20\u56FE"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-layout" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-main" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-seq-wrap" }, steps.length > 0 ? /* @__PURE__ */ (0, import_react.createElement)(
     SequenceDiagram,
     {
       steps,
@@ -11091,7 +13046,7 @@ function FlowPage(props) {
       title: flowName || "\u63A5\u53E3\u8C03\u8BD5\u65F6\u5E8F",
       desc: "\u9875\u9762\u7ECF Storage \u8F7D\u5165\u9879\u76EE\u3001Request \u53D1\u8D77 HTTP \u8C03\u7528\uFF0C\u5E76\u6309\u54CD\u5E94\u72B6\u6001\u6E32\u67D3\u6216\u63D0\u793A\u9519\u8BEF\u7684\u65F6\u5E8F\u56FE",
       activeIndex: activeIdx,
-      onSelectRow: setActiveIdx
+      onSelectRow: pickStep
     }
   ) : /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u53EF\u6E32\u67D3\u7684\u65F6\u5E8F", hint: "\u6DFB\u52A0\u6B65\u9AA4\u540E\u81EA\u52A8\u751F\u6210" })), active ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-props" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u6B65\u9AA4 ", activeIdx + 1), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-prop-grid" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u53D1\u8D77\u65B9"), /* @__PURE__ */ (0, import_react.createElement)(
     "input",
@@ -11163,14 +13118,27 @@ function FlowPage(props) {
       checked: active.divider === true,
       onChange: (e) => update(activeIdx, { divider: e.target.checked || void 0 })
     }
-  ), /* @__PURE__ */ (0, import_react.createElement)("span", null, "\u5206\u9694\u7EBF")), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => move(activeIdx, -1), disabled: activeIdx === 0 }, "\u2191 \u4E0A\u79FB"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => move(activeIdx, 1), disabled: activeIdx === steps.length - 1 }, "\u2193 \u4E0B\u79FB"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-ghost pp-btn-danger", onClick: () => {
-    remove(activeIdx);
-    setActiveIdx(Math.max(0, activeIdx - 1));
-  } }, "\u5220\u9664")), /* @__PURE__ */ (0, import_react.createElement)("datalist", { id: "pp-flow-actors" }, actors.map((a) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: a, value: a })))) : /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-props" }, /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u672A\u9009\u4E2D\u6B65\u9AA4", hint: "\u70B9\u5DE6\u4FA7\u4EFB\u4E00\u6B65\u9AA4\u7F16\u8F91\u5176\u5C5E\u6027" }))))))));
+  ), /* @__PURE__ */ (0, import_react.createElement)("span", null, "\u5206\u9694\u7EBF")), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => move(activeIdx, -1), disabled: activeIdx === 0 }, "\u2191 \u4E0A\u79FB"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: () => move(activeIdx, 1), disabled: activeIdx === steps.length - 1 }, "\u2193 \u4E0B\u79FB"), /* @__PURE__ */ (0, import_react.createElement)(
+    "button",
+    {
+      className: "pp-btn pp-btn-sm pp-btn-ghost pp-btn-danger",
+      title: pendingDel ? "\u518D\u6B21\u70B9\u51FB\u786E\u8BA4\u5220\u9664\u8BE5\u6B65\u9AA4" : "\u5220\u9664\u6B65\u9AA4\uFF08\u672C\u5730\u8349\u7A3F\u81EA\u52A8\u4FDD\u5B58\uFF0C\u8BEF\u5220\u53EF\u64A4\u9500\u7F16\u6392\u540E\u91CD\u5B58\uFF09",
+      onClick: () => {
+        if (!pendingDel) {
+          setPendingDel(true);
+          return;
+        }
+        setPendingDel(false);
+        remove(activeIdx);
+        setActiveIdx(Math.max(0, activeIdx - 1));
+      }
+    },
+    pendingDel ? "\u786E\u8BA4\u5220\u9664" : "\u5220\u9664"
+  )), /* @__PURE__ */ (0, import_react.createElement)("datalist", { id: "pp-flow-actors" }, actors.map((a) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: a, value: a })))) : /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-flow-props" }, /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u672A\u9009\u4E2D\u6B65\u9AA4", hint: "\u70B9\u5DE6\u4FA7\u4EFB\u4E00\u6B65\u9AA4\u7F16\u8F91\u5176\u5C5E\u6027" }))))))));
 }
 
 // src/client/pages/search.jsx
-var import_react19 = __toESM(require("react"), 1);
+var import_react21 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["search", SearchPage]);
 var MOCK_RESULT = {
   endpoints: [{ id: "ep_sample01", name: "\u67E5\u8BE2\u8BA2\u5355\u5217\u8868", method: "GET", url: "/api/v1/orders" }],
@@ -11239,27 +13207,27 @@ function readQueryKeyword(query) {
   }
 }
 function SearchPage(props) {
-  const rootRef = (0, import_react19.useRef)(null);
+  const rootRef = (0, import_react21.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
   const route = props && props.route || {};
-  const [projects, setProjects] = (0, import_react19.useState)([]);
-  const [projectId, setProjectId] = (0, import_react19.useState)("");
-  const [keyword, setKeyword] = (0, import_react19.useState)(() => readQueryKeyword(route.query));
-  const [groups, setGroups] = (0, import_react19.useState)({ endpoints: [], schemas: [], folders: [], environments: [] });
-  const [isMock, setIsMock] = (0, import_react19.useState)(true);
-  const [searched, setSearched] = (0, import_react19.useState)(false);
-  const [collapsed, setCollapsed] = (0, import_react19.useState)({});
-  const [error, setError] = (0, import_react19.useState)("");
-  const [scopes, setScopes] = (0, import_react19.useState)({ endpoints: true, folders: true, schemas: true, environments: true });
-  (0, import_react19.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react21.useState)([]);
+  const [projectId, setProjectId] = (0, import_react21.useState)("");
+  const [keyword, setKeyword] = (0, import_react21.useState)(() => readQueryKeyword(route.query));
+  const [groups, setGroups] = (0, import_react21.useState)({ endpoints: [], schemas: [], folders: [], environments: [] });
+  const [isMock, setIsMock] = (0, import_react21.useState)(true);
+  const [searched, setSearched] = (0, import_react21.useState)(false);
+  const [collapsed, setCollapsed] = (0, import_react21.useState)({});
+  const [error, setError] = (0, import_react21.useState)("");
+  const [scopes, setScopes] = (0, import_react21.useState)({ endpoints: true, folders: true, schemas: true, environments: true });
+  (0, import_react21.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
     setIsMock(true);
     setProjects([{ id: "search_sample_project", name: "\u793A\u4F8B\u9879\u76EE" }]);
   };
-  (0, import_react19.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -11307,9 +13275,17 @@ function SearchPage(props) {
       setError("\u641C\u7D22\u5931\u8D25\uFF1A" + errText12(err));
     }
   };
-  const jump = (hash) => {
-    window.location.hash = hash;
-  };
+  const [autoQuery, setAutoQuery] = (0, import_react21.useState)("");
+  (0, import_react21.useEffect)(() => {
+    const q = readQueryKeyword(route.query);
+    if (!hasKeyword(q)) return;
+    setKeyword(q);
+    if (!storage || typeof storage.search !== "function") return;
+    if (isMock) return;
+    if (autoQuery === route.query) return;
+    setAutoQuery(route.query);
+    runSearch();
+  }, [route.query, projectId, storage, autoQuery, isMock]);
   const scoped = GROUPS.filter((g) => scopes[g.key] !== false);
   const total = scoped.reduce((n, g) => n + groups[g.key].length, 0);
   const visibleGroups = scoped.filter((g) => groups[g.key].length > 0);
@@ -11363,6 +13339,7 @@ function SearchPage(props) {
     {
       className: "pp-search-group-head",
       "data-collapsed": collapsed[g.key] ? "true" : "false",
+      "aria-expanded": collapsed[g.key] ? "false" : "true",
       onClick: () => setCollapsed({ ...collapsed, [g.key]: !collapsed[g.key] })
     },
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-search-caret" }, collapsed[g.key] ? "\u25B8" : "\u25BE"),
@@ -11371,11 +13348,11 @@ function SearchPage(props) {
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, "\u547D\u4E2D ", groups[g.key].length, " \u6761")
   ), collapsed[g.key] ? null : /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-list pp-search-list" }, groups[g.key].map((item) => /* @__PURE__ */ (0, import_react.createElement)(
-    "div",
+    "a",
     {
       key: g.key + "-" + item.id,
       className: "pp-list-row pp-search-row",
-      onClick: () => jump(g.target(item.id))
+      href: g.target(item.id)
     },
     item.method ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": item.method }, item.method) : /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-search-dot" }),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis pp-search-name" }, markParts(item.title, kw)),
@@ -11384,7 +13361,7 @@ function SearchPage(props) {
 }
 
 // src/client/pages/settings.jsx
-var import_react20 = __toESM(require("react"), 1);
+var import_react22 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["settings", SettingsPage]);
 var DEFAULT_STORE_ROOT = "E:/User/\u6587\u6863/api";
 var DEFAULT_SETTINGS = { mockPort: 4010, proxyUrl: "", requestTimeoutMs: 3e4, historyLimit: 200 };
@@ -11422,24 +13399,43 @@ function errText13(err) {
   return err && err.message ? err.message : String(err);
 }
 function SettingsPage(props) {
-  const rootRef = (0, import_react20.useRef)(null);
+  const rootRef = (0, import_react22.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react20.useState)([]);
-  const [projectId, setProjectId] = (0, import_react20.useState)("");
-  const [storeRoot] = (0, import_react20.useState)(() => storeRootOf(props && props.storeRoot || api && api.storeRoot));
-  const [theme, setTheme] = (0, import_react20.useState)(readTheme);
-  const [locale, setLocale] = (0, import_react20.useState)(readLocale);
-  const [settings, setSettings] = (0, import_react20.useState)(DEFAULT_SETTINGS);
-  const [isMock, setIsMock] = (0, import_react20.useState)(true);
-  const [error, setError] = (0, import_react20.useState)("");
-  const [notice, setNotice] = (0, import_react20.useState)("");
-  const [group, setGroup] = (0, import_react20.useState)("all");
-  const [menuFilter, setMenuFilter] = (0, import_react20.useState)("");
-  (0, import_react20.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react22.useState)([]);
+  const [projectId, setProjectId] = (0, import_react22.useState)("");
+  const [storeRoot] = (0, import_react22.useState)(() => storeRootOf(props && props.storeRoot || api && api.storeRoot));
+  const [theme, setTheme] = (0, import_react22.useState)(readTheme);
+  const [locale, setLocale] = (0, import_react22.useState)(readLocale);
+  const [settings, setSettings] = (0, import_react22.useState)(DEFAULT_SETTINGS);
+  const [savedSnapshot, setSavedSnapshot] = (0, import_react22.useState)(() => JSON.stringify(normalizeSettings(DEFAULT_SETTINGS)));
+  const settingsKey = JSON.stringify(normalizeSettings(settings));
+  const dirty = settingsKey !== savedSnapshot;
+  const [isMock, setIsMock] = (0, import_react22.useState)(true);
+  const [error, setError] = (0, import_react22.useState)("");
+  const [notice, setNotice] = (0, import_react22.useState)("");
+  const [group, setGroup] = (0, import_react22.useState)("all");
+  const [menuFilter, setMenuFilter] = (0, import_react22.useState)("");
+  (0, import_react22.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
-  (0, import_react20.useEffect)(() => {
+  (0, import_react22.useEffect)(() => {
+    if (api && typeof api.storeRoot === "string" && api.storeRoot.trim()) return void 0;
+    if (typeof setInterval !== "function") return void 0;
+    let tries = 0;
+    const id = setInterval(() => {
+      tries += 1;
+      const value = api && api.storeRoot;
+      if (typeof value === "string" && value.trim()) {
+        setStoreRoot(value);
+        clearInterval(id);
+        return;
+      }
+      if (tries > 20) clearInterval(id);
+    }, 200);
+    return () => clearInterval(id);
+  }, []);
+  (0, import_react22.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") return;
       try {
@@ -11450,7 +13446,11 @@ function SettingsPage(props) {
           setIsMock(false);
           if (typeof storage.getProject === "function") {
             const loaded = await storage.getProject(list[0].id);
-            if (loaded && loaded.settings) setSettings(normalizeSettings(loaded.settings));
+            if (loaded && loaded.settings) {
+              const payload = normalizeSettings(loaded.settings);
+              setSettings(payload);
+              setSavedSnapshot(JSON.stringify(payload));
+            }
           }
         } else {
           setIsMock(false);
@@ -11469,12 +13469,12 @@ function SettingsPage(props) {
     setTheme(value);
     saveTheme(value);
     if (rootRef.current) rootRef.current.setAttribute("data-theme", value);
-    setNotice("\u4E3B\u9898\u5DF2\u5207\u6362\uFF1A" + value);
+    setNotice("\u4E3B\u9898\u5DF2\u5207\u6362\uFF1A" + (value === "dark" ? "\u6DF1\u8272" : "\u6D45\u8272"));
   };
   const applyLocaleChoice = (value) => {
     setLocale(value);
     saveLocale(value);
-    setNotice("\u8BED\u8A00\u5DF2\u5207\u6362\uFF1A" + value);
+    setNotice("\u8BED\u8A00\u5DF2\u5207\u6362\uFF1A" + (value === "zh-CN" ? "\u7B80\u4F53\u4E2D\u6587" : "English"));
   };
   const persist = async () => {
     if (!storage || typeof storage.saveProjectSettings !== "function") {
@@ -11487,6 +13487,7 @@ function SettingsPage(props) {
       const payload = normalizeSettings(settings);
       await storage.saveProjectSettings(projectId, payload);
       setSettings(payload);
+      setSavedSnapshot(JSON.stringify(payload));
       setNotice("\u5DF2\u4FDD\u5B58\u9879\u76EE\u8BBE\u7F6E");
     } catch (err) {
       setError("\u4FDD\u5B58\u8BBE\u7F6E\u5931\u8D25\uFF1A" + errText13(err));
@@ -11545,11 +13546,13 @@ function SettingsPage(props) {
     },
     /* @__PURE__ */ (0, import_react.createElement)("option", { value: "" }, projects.length ? "\u8BF7\u9009\u62E9\u9879\u76EE" : "\u6682\u65E0\u9879\u76EE"),
     projects.map((p) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: p.id, value: p.id }, p.name || p.id))
-  ), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: persist }, "\u4FDD\u5B58\u9879\u76EE\u8BBE\u7F6E"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-content" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, isMock ? "\u793A\u4F8B\u6570\u636E \u2014 api.storage \u4E0D\u53EF\u7528\uFF0C\u9879\u76EE\u8BBE\u7F6E\u9879\u4E3A\u6587\u4EF6\u5185\u9ED8\u8BA4\u503C" : "\u6570\u636E\u6765\u6E90\uFF1Aapi.storage\uFF08getProject / saveProjectSettings\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, projectId ? "\u5F53\u524D\u9879\u76EE\uFF1A" + projectId : "\u672A\u9009\u62E9\u9879\u76EE")), error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad" }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-ok" }, notice) : null, /* @__PURE__ */ (0, import_react.createElement)("div", null, group === "all" || group === "basic" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group-title" }, "\u57FA\u7840\u4FE1\u606F"), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-settings-group-desc" }, "\u5916\u89C2\u4E0E\u8BED\u8A00\u5B58\u5728\u672C\u673A\u8349\u7A3F\uFF08localStorage\uFF09\uFF0C\u4E0D\u968F\u9879\u76EE\u6587\u4EF6\u540C\u6B65"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u4E3B\u9898"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: theme, onChange: (e) => applyThemeChoice(e.target.value) }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "light" }, "\u6D45\u8272"), /* @__PURE__ */ (0, import_react.createElement)("option", { value: "dark" }, "\u6DF1\u8272"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u8BED\u8A00"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: locale, onChange: (e) => applyLocaleChoice(e.target.value) }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "zh-CN" }, "\u7B80\u4F53\u4E2D\u6587"), /* @__PURE__ */ (0, import_react.createElement)("option", { value: "en" }, "English"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, projectId || "\uFF08\u672A\u9009\u62E9\u9879\u76EE\uFF09"))) : null, group === "all" || group === "request" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group-title" }, "\u8BF7\u6C42\u8BBE\u7F6E"), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-settings-group-desc" }, "\u53D1\u9001\u8BF7\u6C42\u65F6\u7684\u8D85\u65F6\u3001\u4EE3\u7406\u4E0E\u5386\u53F2\u4FDD\u7559\u6761\u6570"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u8D85\u65F6 (ms)"), /* @__PURE__ */ (0, import_react.createElement)(
+  ), dirty ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill pp-pill-warn" }, "\u672A\u4FDD\u5B58") : null, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-primary", onClick: persist, disabled: !dirty }, "\u4FDD\u5B58\u9879\u76EE\u8BBE\u7F6E"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-overview-content" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, isMock ? "\u793A\u4F8B\u6570\u636E \u2014 api.storage \u4E0D\u53EF\u7528\uFF0C\u9879\u76EE\u8BBE\u7F6E\u9879\u4E3A\u6587\u4EF6\u5185\u9ED8\u8BA4\u503C" : "\u6570\u636E\u6765\u6E90\uFF1Aapi.storage\uFF08getProject / saveProjectSettings\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, projectId ? "\u5F53\u524D\u9879\u76EE\uFF1A" + projectId : "\u672A\u9009\u62E9\u9879\u76EE")), error ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-bad" }, error) : null, notice ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-note pp-note-ok" }, notice) : null, /* @__PURE__ */ (0, import_react.createElement)("div", null, group === "all" || group === "basic" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group-title" }, "\u57FA\u7840\u4FE1\u606F"), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-settings-group-desc" }, "\u5916\u89C2\u4E0E\u8BED\u8A00\u5B58\u5728\u672C\u673A\u8349\u7A3F\uFF08localStorage\uFF09\uFF0C\u4E0D\u968F\u9879\u76EE\u6587\u4EF6\u540C\u6B65"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u4E3B\u9898"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: theme, onChange: (e) => applyThemeChoice(e.target.value) }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "light" }, "\u6D45\u8272"), /* @__PURE__ */ (0, import_react.createElement)("option", { value: "dark" }, "\u6DF1\u8272"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u8BED\u8A00"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: locale, onChange: (e) => applyLocaleChoice(e.target.value) }, /* @__PURE__ */ (0, import_react.createElement)("option", { value: "zh-CN" }, "\u7B80\u4F53\u4E2D\u6587"), /* @__PURE__ */ (0, import_react.createElement)("option", { value: "en" }, "English"))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u9879\u76EE"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, projectId || "\uFF08\u672A\u9009\u62E9\u9879\u76EE\uFF09"))) : null, group === "all" || group === "request" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group-title" }, "\u8BF7\u6C42\u8BBE\u7F6E"), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-settings-group-desc" }, "\u53D1\u9001\u8BF7\u6C42\u65F6\u7684\u8D85\u65F6\u3001\u4EE3\u7406\u4E0E\u5386\u53F2\u4FDD\u7559\u6761\u6570"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u8D85\u65F6 (ms)"), /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
       className: "pp-input pp-input-mono",
+      inputMode: "numeric",
       value: settings.requestTimeoutMs,
+      onBlur: () => patch(normalizeSettings(settings)),
       onChange: (e) => patch({ requestTimeoutMs: e.target.value })
     }
   )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u4EE3\u7406"), /* @__PURE__ */ (0, import_react.createElement)(
@@ -11564,14 +13567,18 @@ function SettingsPage(props) {
     "input",
     {
       className: "pp-input pp-input-mono",
+      inputMode: "numeric",
       value: settings.historyLimit,
+      onBlur: () => patch(normalizeSettings(settings)),
       onChange: (e) => patch({ historyLimit: e.target.value })
     }
   ))) : null, group === "all" || group === "mock" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group-title" }, "Mock \u8BBE\u7F6E"), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-settings-group-desc" }, "\u672C\u5730 Mock \u670D\u52A1\u76D1\u542C\u7AEF\u53E3\uFF081~65535\uFF09\uFF0C\u4FDD\u5B58\u540E\u4E0B\u6B21\u542F\u52A8\u751F\u6548"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "Mock \u7AEF\u53E3"), /* @__PURE__ */ (0, import_react.createElement)(
     "input",
     {
       className: "pp-input pp-input-mono",
+      inputMode: "numeric",
       value: settings.mockPort,
+      onBlur: () => patch(normalizeSettings(settings)),
       onChange: (e) => patch({ mockPort: e.target.value })
     }
   )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "Mock \u5730\u5740"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-mono pp-ellipsis" }, "http://127.0.0.1:" + normalizeSettings(settings).mockPort + "/mock/" + (projectId || "<projectId>")))) : null, group === "all" || group === "data" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group-title" }, "\u6570\u636E\u76EE\u5F55"), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-settings-group-desc" }, "\u5B58\u50A8\u6839\u76EE\u5F55\u7531 host \u6784\u9020\u53C2\u6570\u6CE8\u5165\uFF08createStorageService(basePath)\uFF09\uFF0C\u9875\u9762\u53EA\u8BFB\u5C55\u793A"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u5B58\u50A8\u8DEF\u5F84"), /* @__PURE__ */ (0, import_react.createElement)("input", { className: "pp-input pp-input-mono", readOnly: true, value: storeRoot })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u9879\u76EE\u6587\u4EF6"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-mono pp-ellipsis" }, storeRoot + "/" + (projectId || "<projectId>") + "/project.json"))) : null, group === "all" || group === "collab" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-settings-group-title" }, "\u534F\u4F5C\uFF08\u89C4\u5212\u4E2D\uFF09"), /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-muted" }, "\u6210\u5458\u7BA1\u7406\u3001\u53D8\u66F4\u5386\u53F2\u4E0E\u5BA1\u8BA1\u65E5\u5FD7\u4E3A P2 \u5360\u4F4D\uFF1A\u672C\u63D2\u4EF6\u65E0\u670D\u52A1\u7AEF\uFF0C\u4E0D\u505A\u4E91\u7AEF\u8D26\u53F7 / \u56E2\u961F\u540C\u6B65 / \u5BA1\u8BA1\u65E5\u5FD7\u3002")) : null)))));
@@ -11609,13 +13616,13 @@ function safeEffect(ctx, label, body) {
   }, label);
 }
 function ComposerBadge() {
-  return (0, import_react21.createElement)("svg", {
+  return (0, import_react23.createElement)("svg", {
     viewBox: "0 0 64 64",
     width: 16,
     height: 16,
     "aria-hidden": true,
     style: { display: "block", pointerEvents: "none" }
-  }, (0, import_react21.createElement)("path", { d: "M6 50 L54 26 L6 8 L6 24 L36 26 L6 28 Z", fill: "currentColor" }));
+  }, (0, import_react23.createElement)("path", { d: "M6 50 L54 26 L6 8 L6 24 L36 26 L6 28 Z", fill: "currentColor" }));
 }
 function apply(ctx) {
   console.info("[dsh-postapi] client apply \u5DF2\u6267\u884C", { hasTabs: !!ctx.sidebarRightTabs, hasSlots: !!ctx.slots, hasLocale: !!ctx.locale });
