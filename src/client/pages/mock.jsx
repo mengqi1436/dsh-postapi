@@ -1,12 +1,10 @@
 // mock.jsx — Mock 页（#/mock）
-// 结构对齐 Apifox 2.8.55「Mock」模块（取证：async_http_api_case.4459d613.css 的 .container-OyFKA0 /
-// .table-xwbMrc / .headerLabel-K_bzPS 三段 + docs/apifox-visual-parity-spec.md §5 §12.3）：
-//   左 240px 接口面板（.pp-mock-layout > .pp-panel > FolderTree 三层树：模块 → 目录 → 接口，
-//     live-measure.md §7）
+// 页面结构：
+//   左 240px 接口面板（.pp-mock-layout > .pp-panel > FolderTree 三层树：模块 → 目录 → 接口）
 //   右主列：Mock 服务卡（开关 / 端口 / 状态 / 命中地址）+ 接口 Mock 配置卡（启用 / 延迟 / 规则表）
-//   规则表四列：字段 / 类型 / 规则 / 示例值（Apifox 的 mock 规则列口径），外加启用与操作列。
-// 数据：规则存进 endpoint.mock.rules，保存走 api.storage.saveEndpoint（契约 §2 endpoint.mock）；
-// 服务：api.mock.start / stop / status（契约 §4 createMockServer）；api 缺失时渲染文件内 mock 并标注「示例数据」。
+//   规则表四列：字段 / 类型 / 规则 / 示例值，外加启用与操作列。
+// 数据：规则存进 endpoint.mock.rules，保存走 api.storage.saveEndpoint（契约 endpoint.mock）；
+// 服务：api.mock.start / stop / status（契约 createMockServer）；api 缺失时渲染文件内 mock 并标注「示例数据」。
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
@@ -15,19 +13,19 @@ import { PageSidebar } from './components/PageSidebar.jsx'
 
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['mock', MockPage]) // 注册表就绪前入队，ensureGlobals 统一重放（模块求值顺序无关）
 
-/** 规则生成方式（Apifox mock 规则的 rule 取值，契约 §2 project.mocks[].rule）。 */
+/** 规则生成方式（mock 规则的 rule 取值，契约 project.mocks[].rule）。 */
 const RULES = ['fixed', 'regex', 'increment', 'random', 'template']
 const RULE_LABEL = { fixed: '固定值', regex: '正则生成', increment: '自增', random: '随机', template: '模板' }
 
 /** 字段类型（决定生成的 JSON 字面量形态）。 */
 const FIELD_TYPES = ['string', 'integer', 'number', 'boolean', 'array', 'object']
 
-// —— mock 项目（契约 §2：endpoint.mock = { enabled, delayMs, rules[] }）——
+// —— mock 项目（契约：endpoint.mock = { enabled, delayMs, rules[] }）——
 const MOCK_PROJECT = {
   id: 'proj_demo01',
   name: '订单中心（示例数据）',
   settings: { mockPort: 4010 },
-  // 三层树需要的目录层级（live-measure.md §7）：根目录 + 子目录
+  // 三层树需要的目录层级：根目录 + 子目录
   folders: [
     { id: 'fld_01', name: '订单管理', parentId: null, order: 0 },
     { id: 'fld_02', name: '支付', parentId: null, order: 1 },
@@ -62,12 +60,12 @@ function errText(err) {
   return err && err.message ? err.message : String(err)
 }
 
-/** 空规则模板（契约 §2 project.mocks[] 行结构 + 本页 type 列）。 */
+/** 空规则模板（契约：project.mocks[] 行结构 + 本页 type 列）。 */
 export function blankRule(endpointId) {
   return { id: '', endpointId: endpointId || '', field: '', type: 'string', rule: 'fixed', value: '', enabled: true }
 }
 
-/** 命中地址：契约 §4 两种形态（/mock/<projectId>/<endpointId> 与 /mock/<projectId><endpointPath>）。 */
+/** 命中地址：契约的两种形态（/mock/<projectId>/<endpointId> 与 /mock/<projectId><endpointPath>）。 */
 export function hitUrls(projectId, endpoint, port) {
   const base = 'http://127.0.0.1:' + (port || 4010)
   if (!projectId || !endpoint) return []
@@ -102,9 +100,9 @@ export function MockPage({ route, api }) {
   const [service, setService] = useState({ running: false, port: 4010 })
   const [busy, setBusy] = useState(false)
   const [pendingRemove, setPendingRemove] = useState(-1)
-  // 三层树折叠态：folderId → 是否折叠（Apifox 目录行可折叠，live-measure.md §7）
+  // 三层树折叠态：folderId → 是否折叠（目录行可折叠）
   const [collapsed, setCollapsed] = useState({})
-  // 左面板搜索（live-measure §9 搜索行 56）：只过滤接口行，目录结构保留
+  // 左面板搜索（搜索行 56）：只过滤接口行，目录结构保留
   const [treeQuery, setTreeQuery] = useState('')
 
   // 项目列表默认空（与总览页一致）；Mock 服务状态单独拉一次。
@@ -159,7 +157,7 @@ export function MockPage({ route, api }) {
   }, [apiRef])
 
   const endpoints = useMemo(() => (Array.isArray(project && project.endpoints) ? project.endpoints : []), [project])
-  // 左面板搜索：只过滤接口行，目录结构保留；不改 FolderTree 签名（live-parity / apifox-ui 有断言）。
+  // 左面板搜索：只过滤接口行，目录结构保留；不改 FolderTree 签名（测试有断言）。
   const filteredProject = useMemo(() => {
     if (!project) return project
     const kw = treeQuery.trim().toLowerCase()
@@ -309,7 +307,7 @@ export function MockPage({ route, api }) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="mock" ref={rootRef}>
-      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内 */}
       <div className="pp-split">
         <PageSidebar
           title={(project && project.name) || '默认项目'}
@@ -380,7 +378,7 @@ export function MockPage({ route, api }) {
         {/* 右列内容：Mock 服务卡 + 接口规则卡。左接口树已在 .pp-split 第一列 */}
         <div className="pp-mock-layout">
           <div className="pp-mock-side">
-            {/* Mock 服务卡：端口输入 + 状态 + 命中地址（Apifox .headerLabel-K_bzPS 段） */}
+            {/* Mock 服务卡：端口输入 + 状态 + 命中地址 */}
             <section className="pp-card">
               <div className="pp-card-title">本地 Mock 服务</div>
               <div className="pp-form-grid">

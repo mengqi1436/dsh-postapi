@@ -1,4 +1,4 @@
-// StatusPill — 响应状态胶囊（Apifox .pp-pill 三档：pp-pill-ok / pp-pill-warn / pp-pill-bad）
+// StatusPill — 响应状态胶囊（.pp-pill 三档：pp-pill-ok / pp-pill-warn / pp-pill-bad）
 // 色阶完全由 CSS 类承载（1px 同色边框 + 同色文字、无底色），组件不写任何内联颜色。
 
 /** 状态码 → token 色阶。保留旧契约：返回 var(--*) 字符串，供需要色值的调用方。 */
@@ -10,7 +10,7 @@ export function statusTone(status) {
   return 'var(--error)'
 }
 
-/** 状态码 → .pp-pill 修饰类（Apifox 三档：2xx 绿 / 3xx 橙 / 其余红）。 */
+/** 状态码 → .pp-pill 修饰类（三档：2xx 绿 / 3xx 橙 / 其余红）。 */
 export function statusToneClass(status) {
   const code = Number(status)
   if (!Number.isFinite(code) || code <= 0) return 'pp-pill-bad'

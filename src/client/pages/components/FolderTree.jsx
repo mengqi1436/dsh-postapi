@@ -1,14 +1,13 @@
-// FolderTree — Apifox 三层目录树（模块 → 目录 → 接口，目录可继续嵌套）
-// 依据：docs/apifox-research/live-measure.md §7（侧栏三层树实测）+ §8 差异 15/16。
+// FolderTree — 三层目录树（模块 → 目录 → 接口，目录可继续嵌套）
 //   层 1   项目模块名        .pp-tree-group  data-depth=1  高 35（分组行）
 //   层 2   根目录            .pp-tree-node   data-depth=2  高 29
 //   层 3+  子目录 / 接口     .pp-tree-node   data-depth=3、4…
-// 行内结构（Apifox 实测）：箭头(.pp-tree-caret 16×16) → 名称；计数不是独立元素，
+// 行内结构：箭头(.pp-tree-caret 16×16) → 名称；计数不是独立元素，
 //   而是「名称(数字)」直接拼进标题文本。接口行无箭头，改成 method 徽标 → 名称，
-//   且缩进比父目录多一个 16px 步长（Apifox 目录标题 tX 141 → 接口标题 tX 157）。
+//   且缩进比父目录多一个 16px 步长。
 // 纪律：类名只用 design-tokens.css 已定义的 .pp-*；颜色/字号/行高全部由 CSS 承载，
 //   内联样式只放缩进（layout）。不引图标库：箭头用 ▸ / ▾ 文本。
-// 注：行上保留 .pp-tree-row 作为基础行类；计数按 live-measure §7 拼进标题文本，
+// 注：行上保留 .pp-tree-row 作为基础行类；计数直接拼进标题文本，
 //   不再有独立计数元素。
 // 数据契约：folders[{ id, name, parentId, order }]，endpoints[{ id, name, method, folderId, order }]。
 // v3 追加（origin/master）：HTML5 拖拽排序（computeTreeMove 纯函数）与右键菜单（onContextMenu），
@@ -16,7 +15,7 @@
 import { useRef, useState } from 'react'
 import { EmptyState } from './EmptyState.jsx'
 
-/** 缩进步长 16px（live-measure §7「缩进步长 16px」）。 */
+/** 缩进步长 16px。 */
 const INDENT_STEP = 'var(--sp-4)'
 
 /**
@@ -101,7 +100,7 @@ export function computeTreeMove(project, move) {
     const target = folders.find((f) => f.id === targetId)
     if (!target) return []
     if (kind === 'folder') {
-      // 禁止拖进自己或自己的子孙目录（Apifox 同规则）
+      // 禁止拖进自己或自己的子孙目录
       if (target.id === node.id) return []
       if (isDescendantFolder(target.id, node.id, folders)) return []
       // 目录拖到目录行：into = 移入该目录（末尾）；before = 与目标同层重排到其前

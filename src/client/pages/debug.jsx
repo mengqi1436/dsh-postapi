@@ -1,13 +1,13 @@
 // debug.jsx — 调试发送页（#/debug/:endpointId）
-// 结构逐条对齐 Apifox 2.8.55 调试台（取证：.tmp/apifox-debug-evidence.md，新版 .container-ZbOHiC）：
-//   .pp-debug-page          = .apiCase       整页 padding 10px，无页头、无外层卡片
-//   .pp-debug-topbar        = .topBar        绝对定位右上（top 0 / right 10 / height 54 / z-index 9）：
-//                                            项目/接口/环境选择 + 保存 / 运行 / 更多（各 70px）
-//   .pp-url-row             = .main-input-bar 请求行：32px 灰底胶囊（方法+baseUrl+路径）+ 发送组
-//   .pp-debug-split         = .apiDebug      调试主体（不带卡片样式）：40px 页签条 + 页签体 + 虚线分隔 + 响应区
-//   .pp-debug-request       = 请求编辑       接口名一行 + 八页签内容
-//   .pp-debug-response      = .responseTable 响应区 → ResponsePanel
-// 项目与接口选择默认空（与总览页一致）；未选接口时 URL 可手填直接调试（Apifox 的「快捷请求」）。
+// 结构（调试台）：
+//   .pp-debug-page          整页 padding 10px，无页头、无外层卡片
+//   .pp-debug-topbar        绝对定位右上（top 0 / right 10 / height 54 / z-index 9）：
+//                           项目/接口/环境选择 + 保存 / 运行 / 更多（各 70px）
+//   .pp-url-row             请求行：32px 灰底胶囊（方法+baseUrl+路径）+ 发送组
+//   .pp-debug-split         调试主体（不带卡片样式）：40px 页签条 + 页签体 + 虚线分隔 + 响应区
+//   .pp-debug-request       请求编辑：接口名一行 + 八页签内容
+//   .pp-debug-response      响应区 → ResponsePanel
+// 项目与接口选择默认空（与总览页一致）；未选接口时 URL 可手填直接调试（「快捷请求」）。
 // 发送走 window.__postapiApi.request.send；发送成功后若当前接口有 id 可「保存响应示例」→ storage.saveResponse。
 // 未注入 api 时用文件内 mock 并标注「示例数据」。
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -26,7 +26,7 @@ const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
 const AUTH_TYPES = ['none', 'bearer', 'basic', 'apikey']
 const AUTH_LABEL = { none: '无认证', bearer: 'Bearer', basic: 'Basic', apikey: 'API Key' }
 
-// —— mock 接口（契约 §2 endpoint 结构；与 doc 页独立副本，避免跨页耦合）——
+// —— mock 接口（契约：endpoint 结构；与 doc 页独立副本，避免跨页耦合）——
 const MOCK_PROJECT = {
   id: 'proj_demo01',
   name: '订单中心（示例数据）',
@@ -62,7 +62,7 @@ const MOCK_PROJECT = {
   ],
 }
 
-/** Apifox 调试台八个页签（Params / Body / Headers / Cookies / Auth / 前置操作 / 后置操作 / 设置）。 */
+/** 调试台八个页签（Params / Body / Headers / Cookies / Auth / 前置操作 / 后置操作 / 设置）。 */
 const TABS = [
   { id: 'params', label: 'Params' },
   { id: 'body', label: 'Body' },
@@ -174,7 +174,7 @@ const REPLAY_KEY = 'postapi.debug.replay'
 /** 目标 key：doc 页「发送」写入 { projectId, endpointId }（debug 不是参数路由，拿不到 hash 参数）。 */
 const TARGET_KEY = 'postapi.debug.target'
 
-/** 暂存 key：发送区「暂存」把当前草稿写进 localStorage，不落盘到项目（Apifox「暂存」语义）。 */
+/** 暂存 key：发送区「暂存」把当前草稿写进 localStorage，不落盘到项目（「暂存」语义）。 */
 const DRAFT_KEY = 'postapi.debug.draft'
 
 function resolveApi() {
@@ -241,7 +241,7 @@ export function emptyDraft(ep) {
     },
     responses: rows(ep.responses),
     preScript: ep.preScript || '',
-    // 前后置脚本 / 断言 / 提取变量 / 发送前等待（Apifox 的「前置操作 / 后置操作」与「等待时间」）
+    // 前后置脚本 / 断言 / 提取变量 / 发送前等待（「前置操作 / 后置操作」与「等待时间」）
     assertions: Array.isArray(ep.assertions) ? ep.assertions.map((a) => ({ ...a })) : [],
     extractors: Array.isArray(ep.extractors) ? ep.extractors.map((x) => ({ ...x })) : [],
     waitMs: Number.isFinite(ep.waitMs) ? ep.waitMs : 0,
@@ -376,7 +376,7 @@ export function prettyJson(text) {
   }
 }
 
-/** 由一次响应构造「响应示例」（契约 §2 endpoint.responses 行结构）。 */
+/** 由一次响应构造「响应示例」（契约：endpoint.responses 行结构）。 */
 export function responseExample(resp, name) {
   const headers = resp && resp.headers && typeof resp.headers === 'object'
     ? Object.keys(resp.headers).map((k) => ({ key: k, value: String(resp.headers[k]) }))
@@ -441,9 +441,9 @@ export function DebugPage({ route, api }) {
   const [resp, setResp] = useState(null)
   const [sending, setSending] = useState(false)
   const [timeoutMs, setTimeoutMs] = useState(30000)
-  // 请求行聚焦态：容器边框换主色（Apifox .url-col[data-focused=true]）
+  // 请求行聚焦态：容器边框换主色
   const [urlFocused, setUrlFocused] = useState(false)
-  // 左面板（live-measure §9）：接口目录树的折叠态与搜索关键字
+  // 左面板：接口目录树的折叠态与搜索关键字
   const [collapsed, setCollapsed] = useState({})
   const [endpointFilter, setEndpointFilter] = useState('')
 
@@ -644,7 +644,7 @@ export function DebugPage({ route, api }) {
   }, [project, endpointFilter])
 
   /**
-   * 左面板三层目录树（live-measure §7：模块 → 目录 → 接口，目录可继续嵌套）。
+   * 左面板三层目录树（模块 → 目录 → 接口，目录可继续嵌套）。
    * 结构与共享目录树组件同构（data-depth + .pp-tree-caret + 「名称(N)」拼进标题），
    * 但这里内联渲染：调试页的树要按搜索关键字过滤接口，并复用页内 collapsed / openEndpoint。
    */
@@ -712,7 +712,7 @@ export function DebugPage({ route, api }) {
   /** 左面板动作：新建接口跳文档页（那里有完整的「新建接口」表单）。 */
   const gotoNewEndpoint = () => { window.location.hash = '#/doc?new=1' }
 
-  // 左面板（live-measure §9：项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
+  // 左面板（项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
   const sidePanel = (
     <nav className="pp-panel" aria-label="接口目录">
       <div className="pp-sider-title">
@@ -777,7 +777,7 @@ export function DebugPage({ route, api }) {
       return
     }
     if (!requestApi || typeof requestApi.send !== 'function') {
-      // 无 api：本地 mock 响应（结构对齐契约 §4 request.send 返回值）
+      // 无 api：本地 mock 响应（结构对齐契约 request.send 返回值）
       setResp({
         status: /DELETE|PATCH/.test(draft.method) ? 204 : 200,
         statusText: 'OK (mock)',
@@ -815,7 +815,7 @@ export function DebugPage({ route, api }) {
     setError('已取消本次发送（响应不再回填）')
   }
 
-  /** 保存响应示例：接口有 id 时走 storage.saveResponse（契约 §3）。 */
+  /** 保存响应示例：接口有 id 时走 storage.saveResponse（契约）。 */
   const saveExample = () => {
     const storage = apiRef && apiRef.storage
     if (!project || !draft.id) {
@@ -833,7 +833,7 @@ export function DebugPage({ route, api }) {
       .catch((err) => setNotice('保存失败：' + errText(err)))
   }
 
-  /** 保存草稿为接口（新建或更新，契约 §2 endpoint 结构）。 */
+  /** 保存草稿为接口（新建或更新，契约：endpoint 结构）。 */
   const saveEndpoint = () => {
     const storage = apiRef && apiRef.storage
     if (!project || !project.id) {
@@ -871,7 +871,7 @@ export function DebugPage({ route, api }) {
       .catch((err) => setNotice('保存失败：' + errText(err)))
   }
 
-  /** 暂存：只写 localStorage（key postapi.debug.draft），不落盘到项目——Apifox「暂存」的语义。 */
+  /** 暂存：只写 localStorage（key postapi.debug.draft），不落盘到项目——「暂存」的语义。 */
   const stageDraft = () => {
     const ok = writeStoredDraft(draft)
     if (ok) {
@@ -1189,8 +1189,8 @@ export function DebugPage({ route, api }) {
   const tabBody = (
     <div className="pp-debug-tabbody">
       {tab === 'params' ? (
-        // Apifox .parameters：两个 .subTitle 小节（Path 参数 / Query 参数，14px 无竖线），
-        // 各自下面跟一个 .tableWrapper 表格外框；外层 .pp-tab-pane 与其余 7 个页签共用内边距。
+        // Params 页：两个小节（Path 参数 / Query 参数，14px 无竖线），
+        // 各自下面跟一个表格外框；外层 .pp-tab-pane 与其余 7 个页签共用内边距。
         <div className="pp-tab-pane">
           <div className="pp-subtitle">Path 参数</div>
           <div className="pp-table-wrap">
@@ -1204,7 +1204,7 @@ export function DebugPage({ route, api }) {
       ) : null}
 
       {tab === 'body' ? (
-        // Apifox Body 页签没有小节标题：直接是 .requestBodyType 类型行 + .request-body-content 内容区，
+        // Body 页签没有小节标题：直接是类型行 + 内容区，
         // 两者都由 BodyEditor 自己渲染（.pp-body-head / .pp-body-content）。
         <div className="pp-tab-pane">
           <BodyEditor value={draft.body} onChange={(next) => patch('body', next)} />
@@ -1212,7 +1212,7 @@ export function DebugPage({ route, api }) {
       ) : null}
 
       {tab === 'headers' ? (
-        // Apifox .headerLabel：表格上方一行表头（1px 下边框），「+ 常用请求头」就收在这行里。
+        // Headers 页：表格上方一行表头（1px 下边框），「+ 常用请求头」就收在这行里。
         <div className="pp-tab-pane">
           <div className="pp-table-head">
             <span>请求头</span>
@@ -1239,8 +1239,8 @@ export function DebugPage({ route, api }) {
       ) : null}
 
       {tab === 'auth' ? (
-        // Apifox 认证页：.subTitle「认证类型」小节标题（无竖线）→ 类型行 → .dashLine →
-        // 按类型渲染的字段行，字段之间也用 .dashLine 分隔；无认证时给居中空态（.request-body-none-wrap）。
+        // Auth 认证页：「认证类型」小节标题（无竖线）→ 类型行 → 虚线分隔 →
+        // 按类型渲染的字段行，字段之间也用虚线分隔；无认证时给居中空态。
         <div className="pp-tab-pane">
           <div className="pp-subtitle">认证类型</div>
           <div className="pp-form-row">
@@ -1304,7 +1304,7 @@ export function DebugPage({ route, api }) {
         </div>
       ) : null}
 
-      {/* 前置操作（Apifox preProcessor）：只给前置脚本块 + 断言 + 等待时间，不要后置脚本、不要提取变量。 */}
+      {/* 前置操作（preProcessor）：只给前置脚本块 + 断言 + 等待时间，不要后置脚本、不要提取变量。 */}
       {tab === 'pre' ? (
         <div className="pp-tab-pane">
           <ScriptPanel
@@ -1316,7 +1316,7 @@ export function DebugPage({ route, api }) {
         </div>
       ) : null}
 
-      {/* 后置操作（Apifox postProcessor）：后置脚本 + 断言 + 提取变量，不要前置脚本。 */}
+      {/* 后置操作（postProcessor）：后置脚本 + 断言 + 提取变量，不要前置脚本。 */}
       {tab === 'post' ? (
         <div className="pp-tab-pane">
           <ScriptPanel
@@ -1683,14 +1683,14 @@ export function DebugPage({ route, api }) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="debug" ref={rootRef}>
-      {/* 两栏（live-measure §9）：左接口目录树 270 + 右调试台 */}
+      {/* 两栏：左接口目录树 270 + 右调试台 */}
       <div className="pp-split">
         {sidePanel}
         <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-debug-page">
-        {/* topBar（Apifox .topBar-eO3kd2）：绝对定位在右上角，top 0 / right 10 / height 54 / z-index 9。
+        {/* topBar：绝对定位在右上角，top 0 / right 10 / height 54 / z-index 9。
             里面是环境 / 项目 / 接口选择 + 保存 / 运行 / 更多 三个 70px 按钮。
-            「接口文档」「请求历史」不属于 Apifox 调试台，收进「更多」下拉，不占页头。 */}
+            「接口文档」「请求历史」不属于调试台，收进「更多」下拉，不占页头。 */}
         <div className="pp-debug-topbar">
           <input
             className="pp-input pp-debug-name"
@@ -1711,7 +1711,7 @@ export function DebugPage({ route, api }) {
         </div>
 
         {/* 上下文行：项目 / 接口 / 环境 + 接口名。
-            Apifox 把这些选择器放在绝对定位的 topBar 里，但 600px 容器里
+            这些选择器放在绝对定位的 topBar 里时，600px 容器里
             3 个下拉 + 3 个按钮同排会把每个下拉压成「暂无…」；
             拆成「topBar 只放动作按钮 + 这一行放选择器」两行，每个控件都有可读宽度。 */}
         <div className="pp-debug-meta">
@@ -1739,7 +1739,7 @@ export function DebugPage({ route, api }) {
           </select>
         </div>
 
-        {/* 请求行（Apifox .main-input-bar）：方法 + baseUrl + 路径收进一个 32px 灰底胶囊容器，
+        {/* 请求行：方法 + baseUrl + 路径收进一个 32px 灰底胶囊容器，
             发送组独立在右（主按钮 + 28px 图标按钮）。灰底把「一个请求地址」框成整体。 */}
         <div className="pp-url-row">
           <div className="pp-url-bar" data-focused={urlFocused ? 'true' : 'false'}>
@@ -1820,8 +1820,8 @@ export function DebugPage({ route, api }) {
               </span>
             ) : null}
           </div>
-          {/* 发送区（Apifox 实测：发 送 · 暂 存 · 保存为用例 三个并排文字按钮，
-              live-measure §3）：主按钮发送、次按钮暂存草稿、次按钮保存为用例。
+          {/* 发送区：发 送 · 暂 存 · 保存为用例 三个并排文字按钮，
+              主按钮发送、次按钮暂存草稿、次按钮保存为用例。
               发送中时主按钮变「取消」，原来那个 28px × 图标按钮的职责收进来。 */}
           <span className="pp-send-bar">
             <button
@@ -1856,7 +1856,7 @@ export function DebugPage({ route, api }) {
         {notice ? <p className="pp-note">{notice}</p> : null}
 
         {/* 调试主体：.pp-debug-split 语义改为「调试主体」，不再带外层卡片样式。
-            tabBar 40px → 页签体 → 虚线分隔 → 响应区，全部直接铺在 .apiCase 上。 */}
+            tabBar 40px → 页签体 → 虚线分隔 → 响应区，全部直接铺在整页容器上。 */}
         <div className="pp-debug-split">
           {/* 环境 + 实际地址 + 变量：压成一行元信息，不再各占一行 */}
           <div className="pp-debug-meta">
@@ -1989,7 +1989,7 @@ export function DebugPage({ route, api }) {
             </div>
           ) : null}
 
-          {/* 二级页签条：Apifox .httpApi_tabConfig_container 实测 48px（live-measure §2），走 .pp-tabs-lg；
+          {/* 二级页签条：48px，走 .pp-tabs-lg；
               页签集用 master 的 activeTabs（协议感知：WS/RPC 模式仅 Params/Headers）。 */}
           <div className="pp-tabs pp-tabs-lg pp-tabs-scroll">
             {activeTabs.map((t) => (

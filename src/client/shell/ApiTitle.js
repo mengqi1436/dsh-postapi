@@ -2,7 +2,7 @@
  * PostAPI 页签 chip 标题（sidebar.right.pane.tab.title 席位）。
  * 对照样板 FilesTitle.tsx：接收 { useTabInfo }，读 tab.title；不注册该席位时
  * chip 会显示 registry 打开时捕获的 title(address) 文本，注册后由本组件接管。
- * 视觉走 Apifox token：字号/字重由 .pp-topbar-title 提供，间距用 var(--sp-1)，
+ * 视觉走 design-tokens.css 的 token：字号/字重由 .pp-topbar-title 提供，间距用 var(--sp-1)，
  * 内联 style 只写 layout（display / alignItems / gap）。
  */
 export function ApiTitle({ useTabInfo }) {

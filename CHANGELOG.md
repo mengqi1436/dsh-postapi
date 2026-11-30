@@ -2,20 +2,19 @@
 
 本项目版本遵循语义化版本；发布包见 https://www.npmjs.com/package/dsh-postapi 。
 
-## 0.3.0 — Apifox 全页面同构 + 模型工具 + 宿主 inject 修复
+## 0.3.0 — 全页面重构 + 模型工具 + 宿主 inject 修复
 
 ### 新增
 
 - **模型工具 `PostAPI`**（`src/host/agent-tool.js`，经 `ctx.tools.register` 暴露）：11 个 action —— `list_projects` / `get_project` / `create_project` / `list_endpoints` / `get_endpoint` / `create_endpoint` / `update_endpoint` / `delete_endpoint` / `create_folder` / `import_openapi` / `send_request`。agent 可直接建接口落盘，返回体不含全量 endpoint body。
-- **Apifox 全页面拆解规格**（`docs/apifox-research/pages-spec.md` 1456 行 + `chunks.md` 147 行）：REA 对 Apifox 2.8.55 renderer 取证，逐页给出类名嵌套、CSS 实测值、i18n 文案、数据来源与映射建议。
 - **样式类 `design-tokens.css` 扩到 493 个 `.pp-*`**：骨架页签激活态/竖线、调试台 URL 胶囊行与发送组、文档编辑器外壳、测试工具条与状态胶囊、场景页签条与 CLI 块、设置菜单与列表、环境条目与色块等。
-- 尺寸 token `--tabbar-lg: 48px`、`--toolbar-h: 50px`（取自 Apifox 场景页签条与报告表头实测）。
+- 尺寸 token `--tabbar-lg: 48px`、`--toolbar-h: 50px`。
 
 ### 变更
 
-- **总览页按 Apifox 结构重建**：统计卡（24px 大数字 + 四块统计）、模块计数条（接口/文档/模型/单接口用例/场景用例）、右栏 6 动作、三张功能卡。
+- **总览页结构重建**：统计卡（24px 大数字 + 四块统计）、模块计数条（接口/文档/模型/单接口用例/场景用例）、右栏 6 动作、三张功能卡。
 - **当前项目默认空**：所有页面不再预填 `proj_demo01`，也不再自动打开列表首项；由用户在下拉里选择或点「打开」。
-- 接口文档 / 调试 / Mock / 环境 / 数据模型 / 历史 / 测试 / 导入导出 / 场景编排 / 搜索 / 设置 十一页按 Apifox 真实结构重排。
+- 接口文档 / 调试 / Mock / 环境 / 数据模型 / 历史 / 测试 / 导入导出 / 场景编排 / 搜索 / 设置 十一页结构重排。
 - `#/debug/:endpointId` 成为参数路由（此前只能靠 localStorage 传目标）。
 
 ### 修复
@@ -37,7 +36,7 @@
 ### 修复
 
 - **Mock 接口级规则生效**：mock 页保存的 `endpoint.mock.rules` 此前被服务端忽略（只读项目级 `project.mocks`），现规则双来源合并；`endpoint.mock.enabled=false` 时接口级规则跳过。（复测域 10 + host-runtime 新增 2 用例）
-- **前置脚本变量参与请求**：`pm.variables.set` 设置的变量现在参与本次请求的 URL/params/headers/body 模板替换（对齐 Apifox/Postman「先跑前置脚本再定稿请求」语义），脚本变量按 local 最高优先级。（request 新增用例）
+- **前置脚本变量参与请求**：`pm.variables.set` 设置的变量现在参与本次请求的 URL/params/headers/body 模板替换（先跑前置脚本再定稿请求的语义），脚本变量按 local 最高优先级。（request 新增用例）
 - **坏 JSON body → 400**：桥层非法 JSON / 非 JSON 对象 / 超 2MB 请求体由 500 INTERNAL 修正为 400 INVALID_ARGUMENT（契约 §5 参数错误）。（bridge 用例按契约更新）
 - **历史追加热路径**：`appendHistory` 不再全量 normalize 项目，`historyLimit` 轻量读取 + 进程内缓存（saveProjectSettings/deleteProject 失效）。5000 接口项目 1200 次追加 160.6s → 1.9s（83×）。（storage 新增用例）
 - **Mock 服务并发**：项目读取加 300ms TTL 缓存 + single-flight 合并并发加载（规则改动 300ms 内可见）。5000 接口项目 500 并发 mock 请求 114.7s → 6.5s（17.7×）。
@@ -62,7 +61,7 @@
 
 - 套件新增 host-grpc / host-drivers 等测试，用例 338 → 413；冒烟 30 项全过；dist/client.js 同步重建。
 
-## 0.1.0 — 核心功能对标 Apifox（WebSocket 调试 / 数据库操作 / Apifox·YApi 导入）
+## 0.1.0 — WebSocket 调试 / 数据库操作 / Apifox·YApi 导入
 
 ### 功能
 
@@ -78,7 +77,7 @@
 
 ## 0.0.1 — 首个 Demo 版本
 
-**定位**：DeepSeek Harness 插件，在官方右侧栏内复刻 Apifox 的接口工作区。数据以 JSON 落盘本地，不依赖云端账号。
+**定位**：DeepSeek Harness 插件，在官方右侧栏内提供接口工作区。数据以 JSON 落盘本地，不依赖云端账号。
 
 ### 功能
 

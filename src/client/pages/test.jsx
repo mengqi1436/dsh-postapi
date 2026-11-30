@@ -1,13 +1,10 @@
-// test.jsx — 自动化测试页（对齐 Apifox 2.8.55 async_test_scenario / async_api_test_report_list：
-//   左侧「单接口用例 / 自动化场景」两组树 + 右侧用例编辑（前置步骤 / 断言表 / 提取变量 / 运行）+ 运行结果行）
+// test.jsx — 自动化测试页（左侧「单接口用例 / 自动化场景」两组树 + 右侧用例编辑（前置步骤 / 断言表 / 提取变量 / 运行）+ 运行结果行）
 // 自注册：模块求值期入队 __postapiQueue
-// 数据：api.storage.getProject / saveProjectSettings（契约 §3 无 testCase 专用 CRUD，
+// 数据：api.storage.getProject / saveProjectSettings（契约：无 testCase 专用 CRUD，
 //       用例与场景落 project.settings.testCases / testScenarios；读取兼容 project 顶层同名键）
-//      运行：api.test.runCase / api.test.runScenario（契约 §5 POST /test/runCase | runScenario）
-// Apifox 取证（.research/apifox/app/dist/renderer/34914.d4433853.async.js + async_test_scenario.99d5f5a6.css）：
-//   场景 = 有序步骤（每步绑一个接口 + 覆盖参数 + 提取变量），用例 = 一个接口 + 一组断言；
+//      运行：api.test.runCase / api.test.runScenario（POST /test/runCase | runScenario）
+// 页面模型：场景 = 有序步骤（每步绑一个接口 + 覆盖参数 + 提取变量），用例 = 一个接口 + 一组断言；
 //   运行结果按断言/步骤逐行列出（.pp-result-row），整体结论用胶囊（.pp-pill 三档）。
-// 视觉基线：docs/apifox-visual-parity-spec.md —— .pp-tree-row / .pp-table / .pp-result-row / .pp-pill
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
@@ -352,7 +349,7 @@ export function TestPage(props) {
   const caseAssertions = normalizeAssertions(activeCase && activeCase.assertions)
   const caseExtractors = normalizeExtractors(activeCase && activeCase.extractors)
   const boundEndpoint = endpoints.find((ep) => activeCase && ep.id === activeCase.endpointId) || null
-  // 前置步骤：契约 §2 用例本身不存脚本，前置步骤取绑定接口的 preProcessors（只读展示，跳调试页编辑）
+  // 前置步骤：契约——用例本身不存脚本，前置步骤取绑定接口的 preProcessors（只读展示，跳调试页编辑）
   const preSteps = Array.isArray(boundEndpoint && boundEndpoint.preProcessors) ? boundEndpoint.preProcessors : []
 
   // 运行结果：汇总行用 .pp-pill 三档胶囊，明细行用 .pp-result-row
@@ -389,7 +386,7 @@ export function TestPage(props) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="test" ref={rootRef}>
-      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内 */}
       <div className="pp-split">
         <nav className="pp-panel" aria-label="用例与场景">
           <div className="pp-sider-title">
@@ -457,7 +454,7 @@ export function TestPage(props) {
         {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
         {notice ? <div className="pp-note pp-note-ok">{notice}</div> : null}
 
-        {/* 页内二级页签：48px（live-measure §2 .httpApi_tabConfig_container） */}
+        {/* 页内二级页签：48px */}
         <div className="pp-tabs pp-tabs-lg">
           <button className="pp-tab" data-active={tab === 'cases' ? 'true' : 'false'} onClick={() => { setTab('cases'); setResult(null) }}>测试用例</button>
           <button className="pp-tab" data-active={tab === 'scenarios' ? 'true' : 'false'} onClick={() => { setTab('scenarios'); setResult(null) }}>测试场景</button>
@@ -605,7 +602,7 @@ export function TestPage(props) {
                                 <option value="">（未绑定）</option>
                                 {endpoints.map((ep) => <option key={ep.id} value={ep.id}>{ep.method} {ep.url}</option>)}
                               </select>
-                              {/* 绑定接口的方法徽标（master 侧条件渲染）：Apifox 场景步骤行同位置 */}
+                              {/* 绑定接口的方法徽标（master 侧条件渲染）：场景步骤行同位置 */}
                               {s.endpointId ? (
                                 <span className="pp-method" data-method={(endpoints.find((ep) => ep.id === s.endpointId) || {}).method || 'GET'}>
                                   {(endpoints.find((ep) => ep.id === s.endpointId) || {}).method || 'GET'}

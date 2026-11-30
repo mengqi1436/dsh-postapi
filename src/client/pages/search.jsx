@@ -1,8 +1,7 @@
-// search.jsx — 全局搜索页（对齐 Apifox 2.8.55 全局搜索：搜索条 + 分组结果列表，命中片段高亮）
+// search.jsx — 全局搜索页（搜索条 + 分组结果列表，命中片段高亮）
 // 自注册：模块求值期入队 __postapiQueue
 // 数据：api.storage.listProjects / getProject / search(projectId, keyword) -> { endpoints, schemas, folders }
-//      环境组取 getProject 的 environments（契约 §3 search 只返回三类，环境在本地按名称过滤）
-// 视觉基线：docs/apifox-visual-parity-spec.md —— .pp-search-bar / .pp-search-group / .pp-list-row / .pp-input
+//      环境组取 getProject 的 environments（契约约定 search 只返回三类，环境在本地按名称过滤）
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
@@ -43,7 +42,7 @@ export function groupResults(res) {
   return out
 }
 
-/** 环境组本地过滤：契约 §3 search 不返回环境，按名称 / baseUrl 命中。 */
+/** 环境组本地过滤：search 不返回环境，按名称 / baseUrl 命中。 */
 export function matchEnvironments(envs, keyword) {
   const kw = String(keyword || '').trim().toLowerCase()
   if (!kw) return []
@@ -193,7 +192,7 @@ export function SearchPage(props) {
   const visibleGroups = scoped.filter((g) => groups[g.key].length > 0)
   const toggleScope = (key) => setScopes((prev) => ({ ...prev, [key]: !prev[key] }))
 
-  // 左面板（live-measure §9：项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
+  // 左面板（项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
   const currentProject = projects.find((p) => p && p.id === projectId)
   const sidePanel = (
     <nav className="pp-panel" aria-label="搜索范围">
@@ -237,7 +236,7 @@ export function SearchPage(props) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="search" ref={rootRef}>
-      {/* 两栏（live-measure §9）：左搜索范围 270 + 右结果。项目选择已收进左面板标题，搜索条不再重复。 */}
+      {/* 两栏：左搜索范围 270 + 右结果。项目选择已收进左面板标题，搜索条不再重复。 */}
       <div className="pp-split">
         {sidePanel}
         <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>

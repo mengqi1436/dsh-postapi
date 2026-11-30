@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import vm from 'node:vm'
-// Apifox 化专项用例（doc/debug 两页 + 四组件）：独立文件便于单跑，这里拼进同一套件，
+// 专项用例（doc/debug 两页 + 四组件）：独立文件便于单跑，这里拼进同一套件，
 // 使 tests/run.js 的 pages-a 收录点自动覆盖（run.js 属 lead 范围，不新增收录行）。
 import { tests as apifoxUiTests } from './apifox-ui.test.js'
 
@@ -138,7 +138,7 @@ const pagesATests = [
       for (const spec of PAGE_SPECS) {
         const src = read(PAGE_FILES[spec.name])
         // 根类必须是 pp-scope 起头，且带 pp-page 或 pp-page-flush
-        // （doc/debug 是 Apifox 三段式/调试台，用 pp-page-flush 取消外层内边距，排版交给 .pp-body-3col / .pp-debug-layout）
+        // （doc/debug 是三段式/调试台版式，用 pp-page-flush 取消外层内边距，排版交给 .pp-body-3col / .pp-debug-layout）
         assert(/className="pp-scope pp-page(-flush)?(\s[^"]*)?"/.test(src), spec.name + '.jsx 根元素缺 pp-scope pp-page(-flush)')
         assert(src.includes('data-page="' + spec.name + '"'), spec.name + '.jsx 根元素缺 data-page')
         assert(/useEffect\(\(\) => applyTheme\(rootRef\.current\)/.test(src), spec.name + '.jsx 未调用 applyTheme')
@@ -237,16 +237,16 @@ const pagesATests = [
       const respSrc = read(join(COMPONENTS_DIR, 'ResponsePanel.jsx'))
       assert(respSrc.includes('StatusPill'), 'ResponsePanel.jsx 未使用 StatusPill')
       assert(respSrc.includes('resp.tests'), 'ResponsePanel.jsx 缺断言结果列表')
-      // Apifox 调试页是单栏（.apiCase padding:10px）：接口树由左侧全局导航承担，
+      // 调试页是单栏：接口树由左侧全局导航承担，
       // 页面内不再自带树面板，所以断言单栏容器而不是旧的三栏 .pp-debug-layout。
       assert(src.includes('pp-debug-page'), 'debug.jsx 缺单栏容器 .pp-debug-page')
-      // Apifox .topBar：项目/环境/保存/运行/更多都在右上角绝对定位条里，不在正文第一行
-      assert(src.includes('pp-debug-topbar'), 'debug.jsx 缺右上角 topBar .pp-debug-topbar')
-      // Apifox .apiCase 没有页头（标题 + 动作行），调试页不得自带
-      assert(!src.includes('pp-page-head'), 'debug.jsx 不应有 .pp-page-head 页头（Apifox .apiCase 无页头）')
+      // 项目/环境/保存/运行/更多都在右上角绝对定位条里，不在正文第一行
+      assert(src.includes('pp-debug-topbar'), 'debug.jsx 缺右上角操作条 .pp-debug-topbar')
+      // 调试页没有页头（标题 + 动作行），不得自带
+      assert(!src.includes('pp-page-head'), 'debug.jsx 不应有 .pp-page-head 页头（调试页无页头）')
       assert(!src.includes('pp-debug-layout'), 'debug.jsx 不应再有自带树的三栏布局')
       assert(!src.includes('FolderTree'), 'debug.jsx 不应再自渲染接口树（树在左侧全局导航）')
-      // 历史入口保留：Apifox 把它收进 topBar 的「更多」菜单，路由仍是 #/history
+      // 历史入口保留：收进右上角操作条的「更多」菜单，路由仍是 #/history
       assert(src.includes('#/history'), 'debug.jsx 缺历史回放入口')
       for (const tab of ["'params'", "'headers'", "'body'", "'auth'"]) {
         assert(src.includes(tab), 'debug.jsx 缺页签 ' + tab)

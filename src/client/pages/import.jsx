@@ -1,16 +1,14 @@
-// import.jsx — 导入 / 导出 / 代码生成（对齐 Apifox 2.8.55「导入导出数据」：
-//   页签分区（导入 / 导出 / 代码生成）+ 左格式列表 + 右内容，导入分「解析预览 → 保存到项目」两步）
+// import.jsx — 导入 / 导出 / 代码生成（页签分区（导入 / 导出 / 代码生成）+ 左格式列表 + 右内容，导入分「解析预览 → 保存到项目」两步）
 // 自注册：模块求值期入队 __postapiQueue
 // 数据：api.import.{openapi,postman,apifox,yapi,har,curl} / api.export.{openapi,postman,har,markdown} / api.codegen.run
 //      api.storage.listProjects / getProject / importBundle
 // 失败页面内显示错误文案（不弹窗）；结果统一渲染到可复制的 pre 块
-// 视觉基线：docs/apifox-visual-parity-spec.md —— .pp-io-layout / .pp-io-side / .pp-io-main / .pp-btn / .pp-pre
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['import', ImportPage]) // 注册表就绪前入队
 
-/** 顶部页签（Apifox「导入导出数据」把导入 / 导出分成两页，代码生成单列一块） */
+/** 顶部页签（导入 / 导出 / 代码生成三分区） */
 const IO_TABS = [
   { id: 'import', label: '导入' },
   { id: 'export', label: '导出' },
@@ -112,7 +110,7 @@ export function ImportPage(props) {
   const [lang, setLang] = useState('curl')
   const [codeOut, setCodeOut] = useState('')
   const [busy, setBusy] = useState(false)
-  // 左面板搜索（live-measure §9 搜索行 56）：按格式 / 语言名过滤当前页签的列表
+  // 左面板搜索（搜索行 56）：按格式 / 语言名过滤当前页签的列表
   const [formatFilter, setFormatFilter] = useState('')
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
@@ -157,7 +155,7 @@ export function ImportPage(props) {
     setNotice('')
   }
 
-  // 文件选择：读文本进 textarea（Apifox 导入支持「粘贴」与「选文件」两种入口）
+  // 文件选择：读文本进 textarea（导入支持「粘贴」与「选文件」两种入口）
   const pickFile = (file) => {
     if (!file) return
     const reader = typeof FileReader === 'function' ? new FileReader() : null
@@ -321,7 +319,7 @@ export function ImportPage(props) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="import" ref={rootRef}>
-      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内 */}
       <div className="pp-split">
         <nav
           className="pp-panel pp-io-side"
@@ -394,7 +392,7 @@ export function ImportPage(props) {
         {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
 
         <div className="pp-io-layout">
-          {/* 三分区二级页签：48px（live-measure §2 .httpApi_tabConfig_container） */}
+          {/* 三分区二级页签：48px */}
           <div className="pp-tabs pp-tabs-lg">
             {IO_TABS.map((t) => (
               <button key={t.id} className="pp-tab" data-active={ioTab === t.id ? 'true' : 'false'}
@@ -430,7 +428,7 @@ export function ImportPage(props) {
                       title={bundle ? '' : '先点「开始导入」解析出结果后可保存'}>保存到项目</button>
                     <button className="pp-btn" onClick={() => copy(importOut, '导入结果')} disabled={!importOut}>复制结果</button>
                   </div>
-                  {/* 解析预览卡：Apifox 导入的「预览 → 保存到项目」两步中的预览块 */}
+                  {/* 解析预览卡：导入「预览 → 保存到项目」两步中的预览块 */}
                   <div className="pp-card" style={{ marginTop: 'var(--sp-3)' }}>
                     <div className="pp-card-title">解析预览</div>
                     {summary ? (

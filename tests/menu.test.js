@@ -1,5 +1,5 @@
 // menu.test.js — 新建三级菜单：数据层级 + 纯函数 + 骨架静态纪律
-// 形态照抄 shell-frame.test.js：静态读源断言 + esbuild 打包后直接调纯函数。
+// 形态同 shell-frame.test.js：静态读源断言 + esbuild 打包后直接调纯函数。
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -115,7 +115,7 @@ export const tests = [
       for (const cls of ['.pp-menu {', '.pp-menu-item {', '.pp-menu-arrow {', '.pp-menu-anchor {']) {
         assert(css.includes(cls), 'CSS 缺规则 ' + cls)
       }
-      assert(/--menu-item-h:\s*32px/.test(css), '--menu-item-h 应为 32px（Apifox 菜单项高）')
+      assert(/--menu-item-h:\s*32px/.test(css), '--menu-item-h 应为 32px（菜单项高）')
       assert(/--menu-w:\s*200px/.test(css), '--menu-w 应为 200px')
       // fixed 定位是必须的：宿主侧边栏 720px 且 overflow:hidden，absolute 级联会被裁掉
       assert(/\.pp-menu \{[^}]*position:\s*fixed/.test(css), '.pp-menu 必须用 fixed 定位（逃出宿主 overflow 裁剪）')

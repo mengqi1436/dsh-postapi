@@ -121,7 +121,7 @@ export function apply(ctx, config) {
         name: 'PostAPI',
         timeoutMs: 60000,
         description: [
-          '管理 PostAPI（Apifox 风格 API 工作台）的项目与接口，数据落在本机 ~/.dsh/postapi。',
+          '管理 PostAPI（API 工作台：文档 / 调试 / Mock / 测试 / 导入导出）的项目与接口，数据落在本机 ~/.dsh/postapi。',
           'action 枚举：',
           'list_projects 列项目；get_project 取项目摘要；create_project 建项目；',
           'list_endpoints 列接口（可 keyword 过滤）；get_endpoint 取单条接口全量；',

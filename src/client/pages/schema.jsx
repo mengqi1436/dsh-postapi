@@ -1,13 +1,11 @@
-// schema.jsx — 数据模型页（对齐 Apifox 2.8.55「数据模型」：左目录/模型树 + 右 JSON Schema 编辑器）
+// schema.jsx — 数据模型页（左目录/模型树 + 右 JSON Schema 编辑器）
 // 自注册：模块求值期入队 __postapiQueue
 // 数据：api.storage.getProject / saveSchema / deleteSchema；示例与校验优先 api.schema.*，缺失走本文件本地降级
-// Apifox 取证（.research/apifox/app/dist/renderer/22718.09ba70da.async.js + async_data_schema_folder.1310deed.css）：
-//   左侧是「目录 → 模型」两级树（.content-PEa5n_ / .content__block__title-In0EcA），
+// 页面结构：左侧是「目录 → 模型」两级树，
 //   右侧编辑区顶部是基本信息（名称 / 说明 / 描述），下面是 Schema 编辑（树 / 源码双模式），
-//   底部是示例与校验结果（async_json_schema_example_viewer 与 async_spec_json_schema）。
-//   本插件契约 §2 schemas[] 只有 { id, name, folderId, jsonSchema, description }，
+//   底部是示例与校验结果。
+//   本插件 schemas[] 只有 { id, name, folderId, jsonSchema, description }，
 //   故「目录」用 project.folders 里同名结构渲染，不新增落盘字段。
-// 视觉基线：docs/apifox-visual-parity-spec.md —— .pp-tree-row / .pp-json-editor / .pp-note-ok / .pp-note-bad
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
@@ -321,9 +319,9 @@ export function SchemaPage(props) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="schema" ref={rootRef}>
-      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内。
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内。
           与 overview / doc / debug / history / search / settings 逐字同构。
-          此前是「页头横跨全宽 + 页头下才两栏」，左面板从 y195 才开始，与 Apifox「左面板 y41 通高」不符。 */}
+          此前是「页头横跨全宽 + 页头下才两栏」，左面板从 y195 才开始。 */}
       <div className="pp-split">
         <nav className="pp-panel" aria-label="数据模型树">
           <div className="pp-sider-title">
@@ -395,7 +393,7 @@ export function SchemaPage(props) {
             <div className="pp-io-head">
               <span className="pp-io-title">{currentId ? '编辑模型' : '新建模型'}</span>
             </div>
-            {/* 编辑器二级页签：48px（live-measure §2） */}
+            {/* 编辑器二级页签：48px */}
             <div className="pp-tabs pp-tabs-lg">
               <button className="pp-tab" data-active={mode === 'tree' ? 'true' : 'false'}
                 onClick={() => setMode('tree')}>字段树</button>

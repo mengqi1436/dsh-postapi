@@ -1,5 +1,5 @@
 // context-menu.test.js — ContextMenu（右键菜单）静态纪律 + 行为断言
-// 形态照抄 tree.test.js：esbuild 打 cjs + vm 假 react 直接调组件函数取 element 树（不引 react-dom）。
+// 形态同 tree.test.js：esbuild 打 cjs + vm 假 react 直接调组件函数取 element 树（不引 react-dom）。
 // 行为断言用「捕获 useEffect 回调」的假 react：手动执行副作用，用假 document/window 验证
 // document 点击 / Escape / resize / scroll 的关闭语义与监听器清理。
 import { readFileSync, existsSync } from 'node:fs'

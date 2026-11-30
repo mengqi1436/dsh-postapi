@@ -5,7 +5,7 @@
  *   node tests/prepost.test.js          # 自带 mini runner 直跑
  *   import { tests } from './prepost.test.js'  # 供 tests/run.js 接线
  *
- * 做法照抄 apifox-ui.test.js：esbuild 现打包组件源码 → node:vm 里以假 react 求值，
+ * 做法同 apifox-ui.test.js：esbuild 现打包组件源码 → node:vm 里以假 react 求值，
  * 直接调用组件函数拿到元素树，再对元素树做结构断言（不引 react-dom、不写临时文件）。
  */
 import { existsSync, readFileSync } from 'node:fs'

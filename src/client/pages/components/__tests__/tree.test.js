@@ -1,11 +1,11 @@
-// tree.test.js — FolderTree（Apifox 三层树）静态纪律 + 行为断言
-// 结构基线：docs/apifox-research/live-measure.md §7（侧栏三层树实测）+ §8 差异 15/16。
+// tree.test.js — FolderTree（三层树）静态纪律 + 行为断言
+// 结构基线（侧栏三层树）：
 //   层 1 项目模块   .pp-tree-group  data-depth=1  高 35
 //   层 2 根目录     .pp-tree-node   data-depth=2  高 29
 //   层 3+ 子目录/接口 .pp-tree-node data-depth=3、4…
 // 行内：箭头(.pp-tree-caret 16×16) → 名称；计数拼进标题文本「名称(数字)」，无独立计数元素。
 // 缩进：16px 一步，内联 paddingLeft = calc(var(--sp-4) * (depth - 1))。
-// 形态照抄 apifox-ui.test.js：读源文本断言 + esbuild 打成 cjs 后用假 react 直接调组件函数，
+// 形态与 apifox-ui.test.js 相同：读源文本断言 + esbuild 打成 cjs 后用假 react 直接调组件函数，
 // 断言返回的 element 树（不引 react-dom、不渲染）。
 import { readFileSync, existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -224,7 +224,7 @@ export const tests = [
       assert(!HARDCODED_COLOR.test(src), 'FolderTree.jsx 出现颜色字面量（应用 var(--*) token）')
       assert(!HARDCODED_FONT.test(src), 'FolderTree.jsx 出现字号字面量（应用 var(--fs-*) token）')
       assert(/paddingLeft/.test(src), 'FolderTree.jsx 缩进应使用内联 paddingLeft')
-      assert(/var\(--sp-4\)/.test(src), 'FolderTree.jsx 缩进步长应为 var(--sp-4)（live-measure §7 缩进 16px）')
+      assert(/var\(--sp-4\)/.test(src), 'FolderTree.jsx 缩进步长应为 var(--sp-4)（16px）')
       for (const re of BANNED_APIS) assert(!re.test(src), 'FolderTree.jsx 使用了禁用 API（alert/confirm/prompt）')
     },
   },
@@ -278,7 +278,7 @@ export const tests = [
       const titles = folderRows(root).map(rowTitle)
       // 一级/二级自身无接口 → (0)；三级挂 1 个 → (1)
       assert(titles.join(',') === '▾接口根目录(0),▾二级(0),▾三级(1)', '目录标题应内联计数，实际 ' + titles.join(','))
-      assert(byClass(root, 'pp-tree-row-count').length === 0, '不应再有独立的 .pp-tree-row-count 元素（live-measure §7）')
+      assert(byClass(root, 'pp-tree-row-count').length === 0, '不应再有独立的 .pp-tree-row-count 元素')
       const src = read(FILE.tree)
       assert(!/className="[^"]*pp-tree-row-count/.test(src), 'FolderTree.jsx 仍在渲染 pp-tree-row-count 元素')
     },

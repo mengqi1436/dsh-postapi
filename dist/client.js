@@ -66,7 +66,7 @@ var zh = {
   "nav.flow": "\u6D41\u7A0B\u56FE",
   "nav.search": "\u641C\u7D22",
   "nav.settings": "\u8BBE\u7F6E",
-  // —— 顶栏（Apifox 工作台骨架 §3）——
+  // —— 顶栏 ——
   "topbar.search": "\u5168\u5C40\u641C\u7D22",
   "topbar.searchPlaceholder": "\u641C\u7D22\u63A5\u53E3 / \u76EE\u5F55 / \u6A21\u578B",
   "topbar.newEndpoint": "\u65B0\u5EFA\u63A5\u53E3",
@@ -77,7 +77,7 @@ var zh = {
   "topbar.themeLight": "\u6D45\u8272",
   "topbar.themeHint": "\u5207\u6362\u6D45\u8272 / \u6DF1\u8272\u76AE\u80A4",
   "topbar.settings": "\u8BBE\u7F6E",
-  // —— 新建三级菜单（与 Apifox 左侧「+」同构）——
+  // —— 新建三级菜单 ——
   "topbar.new": "\u65B0\u5EFA",
   "menu.new.api": "\u63A5\u53E3",
   "menu.new.apiHttp": "HTTP \u63A5\u53E3",
@@ -121,10 +121,10 @@ var zh = {
   "group.quality": "\u8D28\u91CF",
   "group.tools": "\u5DE5\u5177",
   "aside.nav": "\u5BFC\u822A",
-  // —— 左面板头部 56px：搜索 + 新建（Apifox .item1-A9VOau）——
+  // —— 左面板头部 56px：搜索 + 新建 ——
   "sider.search": "\u641C\u7D22\u63A5\u53E3 / \u76EE\u5F55",
   "sider.new": "\u65B0\u5EFA",
-  // —— 侧栏项目名行（Apifox .container-Bxjone 254×40，live-measure §7 §8#17）——
+  // —— 侧栏项目名行（254×40）——
   "sider.project": "\u9ED8\u8BA4\u9879\u76EE",
   "sider.branch": "main",
   "aside.about": "\u5F53\u524D\u9875\u9762",
@@ -173,7 +173,7 @@ var en = {
   "topbar.themeLight": "Light",
   "topbar.themeHint": "Toggle light / dark skin",
   "topbar.settings": "Settings",
-  // —— New menu (three levels, same shape as Apifox "+") ——
+  // —— New menu (three levels) ——
   "topbar.new": "New",
   "menu.new.api": "API",
   "menu.new.apiHttp": "HTTP API",
@@ -1396,20 +1396,18 @@ function ApiTitle({ useTabInfo }) {
 
 // src/client/pages/design-tokens.css
 var design_tokens_default = `/* ============================================================
-   dsh-postapi \u8BBE\u8BA1 token \u2014 Apifox 2.8.55 \u590D\u523B
-   \u4F9D\u636E docs/apifox-design-spec.md\uFF08165 \u4E2A CSS chunk \u7EDF\u8BA1\uFF09
+   dsh-postapi \u8BBE\u8BA1 token
    \u5C3A\u5BF8\u7EDF\u4E00\u5728 token \u5C42\uFF1A\u63A7\u4EF6 --ctl-h / \u8868\u884C --row-h / \u80F6\u56CA --pill-h
    \u9875\u9762\u6837\u5F0F\u6240\u6709\u9AD8\u5EA6\u58F0\u660E\u5FC5\u987B\u5F15\u7528\u4E0A\u8FF0 token\uFF08__tests__/heights.test.js \u9759\u6001\u68C0\u67E5\uFF09
-   \u5BC6\u5EA6\u57FA\u8C03\uFF1AApifox \u5DE5\u4F5C\u53F0\u2014\u20141px \u8FB9\u6846\u5206\u533A\u3001\u5361\u7247\u5316\u3001\u6D6E\u5C42\u624D\u6295\u9634\u5F71
+   \u5BC6\u5EA6\u57FA\u8C03\uFF1A\u5DE5\u4F5C\u53F0\u98CE\u683C\u2014\u20141px \u8FB9\u6846\u5206\u533A\u3001\u5361\u7247\u5316\u3001\u6D6E\u5C42\u624D\u6295\u9634\u5F71
    ============================================================ */
 
 .pp-scope {
-  /* \u2014\u2014 \u5B57\u4F53\uFF08Apifox: -apple-system,"BlinkMacSystemFont","Segoe UI",roboto,...\uFF09\u2014\u2014 */
+  /* \u2014\u2014 \u5B57\u4F53\uFF08\u7CFB\u7EDF\u5B57\u4F53\u6808\uFF09\u2014\u2014 */
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 
-  /* \u2014\u2014 \u5B57\u9636\uFF08\u5BF9\u9F50 Apifox \u5B9E\u6D4B\uFF1A12/14/15/16/17/18/20/22\uFF09\u2014\u2014
-     Apifox \u7684 --ui-font-size-* \u539F\u503C\u89C1 docs/apifox-visual-parity-spec.md \xA72\uFF1B
+  /* \u2014\u2014 \u5B57\u9636\uFF0812/14/15/16/17/18/20/22\uFF09\u2014\u2014
      13px \u4FDD\u7559\u662F\u56E0\u4E3A\u65E2\u6709\u9875\u9762\u7528\u5B83\u505A\u8F85\u52A9\u6587\u672C\uFF0C\u4E0D\u65B0\u5F15\u5165\u3002 */
   --fs-12: 12px;
   --fs-13: 13px;
@@ -1425,7 +1423,7 @@ var design_tokens_default = `/* ================================================
   --fw-medium: 500;
   --fw-semibold: 600;
 
-  /* \u2014\u2014 \u884C\u9AD8\uFF08Apifox \u56FA\u5B9A\u503C\uFF0C\u4E0D\u7528\u500D\u6570\uFF09\u2014\u2014 */
+  /* \u2014\u2014 \u884C\u9AD8\uFF08\u56FA\u5B9A\u503C\uFF0C\u4E0D\u7528\u500D\u6570\uFF09\u2014\u2014 */
   /* \u56FE\u8868\u4E13\u7528\u5B57\u9636\uFF1ASVG \u91CC\u7684\u5C0F\u5B57\uFF08\u56FE\u4F8B/\u6807\u8BB0\uFF09\u6BD4\u6B63\u6587\u66F4\u5C0F\uFF0C\u4F46\u4ECD\u8D70 token \u4E0D\u5199\u5B57\u9762\u91CF */
   --fs-chart: 10px;
   --lh-18: 18px;
@@ -1433,47 +1431,47 @@ var design_tokens_default = `/* ================================================
   --lh-22: 22px;
   --lh-24: 24px;
 
-  /* \u2014\u2014 \u5C3A\u5BF8\u7EDF\u4E00 token\uFF08\u5BF9\u9F50 Apifox \u5B9E\u6D4B\uFF0C\u89C1 docs/apifox-visual-parity-spec.md \xA71/\xA72\uFF09\u2014\u2014 */
+  /* \u2014\u2014 \u5C3A\u5BF8\u7EDF\u4E00 token \u2014\u2014 */
   /* \u2014\u2014 \u63A7\u4EF6\u5C3A\u5BF8\uFF1A\u5168\u7AD9\u552F\u4E00\u523B\u5EA6 \u2014\u2014
-     \u7528\u6237\u8981\u6C42\u300C\u8F93\u5165\u6846\u548C\u6309\u94AE\u4E00\u6837\u5927\uFF0C\u5B8C\u5168\u7EDF\u4E00\u590D\u7528\u300D\u3002Apifox \u5B9E\u6D4B\u672C\u8EAB\u5C31\u6709 24/32/40 \u4E09\u6863
+     \u7528\u6237\u8981\u6C42\u300C\u8F93\u5165\u6846\u548C\u6309\u94AE\u4E00\u6837\u5927\uFF0C\u5B8C\u5168\u7EDF\u4E00\u590D\u7528\u300D\u3002\u5E38\u89C1\u5C3A\u5BF8\u4F53\u7CFB\u6709 24/32/40 \u4E09\u6863
      \uFF08input 22 / \u56FE\u6807\u6309\u94AE 24 / \u4E0B\u62C9\u4E0E\u4E3B\u6309\u94AE 32\uFF09\uFF0C\u4F46\u540C\u4E00\u884C\u5185\u6DF7\u6392\u4F1A\u663E\u53C2\u5DEE\u3002
      \u6545\u8FD9\u91CC\u628A**\u6240\u6709\u53EF\u4EA4\u4E92\u63A7\u4EF6**\u6536\u655B\u5230 --ctl-h(32) \u4E00\u6863\uFF1A
        --ctl-h     32  \u6309\u94AE / \u8F93\u5165\u6846 / \u4E0B\u62C9 / \u56FE\u6807\u6309\u94AE / \u5206\u6BB5\u63A7\u4EF6 / \u83DC\u5355\u9879
        --ctl-h-sm  32  \u5386\u53F2\u517C\u5BB9\u522B\u540D\uFF08\u4E0D\u518D\u4EA7\u751F\u7B2C\u4E8C\u6863\u9AD8\u5EA6\uFF09
        --ctl-h-lg  40  \u4EC5\u5DE6\u9762\u677F\u9879\u76EE\u540D\u884C\uFF08\u975E\u63A7\u4EF6\uFF0C\u662F\u884C\u5BB9\u5668\uFF09
      --ctl-h-sm \u4E0E --hit \u4FDD\u6301 token \u5B58\u5728\uFF08heights/ui-audit \u767D\u540D\u5355\u4F9D\u8D56\uFF09\uFF0C\u503C\u7EDF\u4E00\u4E3A 32\u3002 */
-  --ctl-h: 32px;         /* Apifox --ui-height-base\uFF1A\u552F\u4E00\u63A7\u4EF6\u9AD8\u5EA6 */
+  --ctl-h: 32px;         /* \u552F\u4E00\u63A7\u4EF6\u9AD8\u5EA6 */
   --ctl-h-sm: 32px;      /* \u5386\u53F2\u522B\u540D\uFF0C\u503C = --ctl-h\uFF08\u4E0D\u518D\u6709 24px \u7B2C\u4E8C\u6863\uFF09 */
-  --ctl-h-lg: 40px;      /* Apifox --ui-height-lg\uFF1A\u5DE6\u9762\u677F\u9879\u76EE\u540D\u884C\u7B49\u975E\u63A7\u4EF6\u884C */
-  --row-h: 32px;         /* Apifox \u8868\u683C/\u5217\u8868\u884C 32px\uFF08\u539F 36px \u504F\u677E\uFF09 */
-  --tree-row-h: 29px;    /* Apifox .ui-tree-treenode \u666E\u901A\u884C\u5B9E\u6D4B 29px\uFF08live-measure \xA71\uFF0C\u539F 22px\uFF09 */
-  --tree-group-h: 35px;  /* Apifox .ui-tree-treenode \u5206\u7EC4\u884C\u5B9E\u6D4B 35px\uFF08live-measure \xA71\uFF0C\u539F\u4E0E\u666E\u901A\u884C\u540C\u4E3A 22px\uFF09 */
+  --ctl-h-lg: 40px;      /* \u5DE6\u9762\u677F\u9879\u76EE\u540D\u884C\u7B49\u975E\u63A7\u4EF6\u884C */
+  --row-h: 32px;         /* \u8868\u683C/\u5217\u8868\u884C 32px\uFF08\u539F 36px \u504F\u677E\uFF09 */
+  --tree-row-h: 29px;    /* \u6811\u666E\u901A\u884C 29px\uFF08\u539F 22px\uFF09 */
+  --tree-group-h: 35px;  /* \u6811\u5206\u7EC4\u884C 35px\uFF08\u539F\u4E0E\u666E\u901A\u884C\u540C\u4E3A 22px\uFF09 */
   /* \u80F6\u56CA / \u65B9\u6CD5\u5FBD\u6807\uFF1A**\u552F\u4E00\u5141\u8BB8\u5C0F\u4E8E\u63A7\u4EF6\u9AD8\u5EA6\u7684\u4E00\u6863**\u2014\u2014\u5B83\u662F\u884C\u5185\u6807\u8BB0\uFF0C
      \u5D4C\u5728 32px \u8868\u683C\u884C\u4E0E 32px \u8F93\u5165\u6846\u65C1\u8FB9\uFF0C22px \u624D\u4E0D\u663E\u5F97\u6BD4\u6587\u5B57\u91CD\u3002
      \u6240\u6709\u53EF\u4EA4\u4E92\u63A7\u4EF6\uFF08\u6309\u94AE/\u8F93\u5165\u6846/\u4E0B\u62C9/\u56FE\u6807\u6309\u94AE\uFF09\u4E00\u5F8B --ctl-h(32)\uFF0C\u4E0D\u7528\u8FD9\u4E00\u6863\u3002 */
   --pill-h: 22px;
-  /* Apifox \u573A\u666F\u9875\u7B7E\u6761\u4E25\u683C 48px\uFF08async_test_scenario: .ui-tabs-nav height 48\uFF09 */
+  /* \u573A\u666F\u9875\u7B7E\u6761\u4E25\u683C 48px */
   --tabbar-lg: 48px;
-  /* Apifox \u62A5\u544A\u8868\u5934 50px\uFF08async_api_test_report_list: .header-WI00Y3 height 50\uFF09 */
+  /* \u62A5\u544A\u8868\u5934 50px */
   --toolbar-h: 50px;
-  --topbar-h: 40px;      /* Apifox .webTitleBar \u5B9E\u6D4B\u9AD8 40px\uFF08live-measure \xA71\uFF0C\u539F 48px\uFF09 */
-  --tabbar-h: 44px;      /* Apifox --app-main-tabs-height: 44px */
-  --sider-w: 270px;      /* Apifox .panel-group-panel-wrapper \u5B9E\u6D4B\u5BBD 270px\uFF08live-measure \xA71\uFF0C\u539F 240px\uFF09 */
-  --sider-pad: 20px;     /* Apifox .sider-bxNtfB padding: 20px */
-  /* \u5DE6\u9762\u677F\u9876\u90E8\u6574\u4F53\u9AD8\u5EA6 56 = 8 padding + 40 \u9879\u76EE\u540D\u884C + 8 \u95F4\u9699\uFF08live-measure \xA77 \xA79 \u4E94\u8F6E\u4FEE\u6B63\uFF09\u3002
+  --topbar-h: 40px;      /* \u9876\u680F\u5B9E\u6D4B\u9AD8 40px\uFF08\u539F 48px\uFF09 */
+  --tabbar-h: 44px;      /* \u4E3B\u9875\u7B7E\u6761\u9AD8\u5EA6 44px */
+  --sider-w: 270px;      /* \u5DE6\u9762\u677F\u5B9E\u6D4B\u5BBD 270px\uFF08\u539F 240px\uFF09 */
+  --sider-pad: 20px;     /* \u5DE6\u9762\u677F\u5185\u8FB9\u8DDD 20px */
+  /* \u5DE6\u9762\u677F\u9876\u90E8\u6574\u4F53\u9AD8\u5EA6 56 = 8 padding + 40 \u9879\u76EE\u540D\u884C + 8 \u95F4\u9699\uFF08\u4E94\u8F6E\u4FEE\u6B63\uFF09\u3002
      \u6CE8\u610F\uFF1A\u641C\u7D22\u884C\u672C\u8EAB\u662F --ctl-h(32)\uFF0C\u9879\u76EE\u540D\u884C\u662F --ctl-h-lg(40)\uFF0C\u672C token \u53EA\u662F\u4E24\u8005\u4E4B\u548C\u7684
      \u8BED\u4E49\u5360\u4F4D\uFF0C\u4E0D\u76F4\u63A5\u7528\u4E8E\u4EFB\u4F55 height\u3002 */
   --sider-top-h: 56px;
-  --sider-item-h: 29px;  /* Apifox .ui-tree-treenode \u666E\u901A\u884C\u5B9E\u6D4B 29px\uFF08live-measure \xA71\uFF0C\u539F 32px\uFF09 */
-  --sider-group-h: 35px; /* Apifox .ui-tree-treenode \u5206\u7EC4\u884C\u5B9E\u6D4B 35px\uFF08live-measure \xA71\uFF0C\u539F 24px\uFF09 */
-  /* \u2014\u2014 \u5916\u5C42\u56FE\u6807\u8F68\uFF08\u552F\u4E00\u523B\u610F\u504F\u79BB Apifox \u7684\u4E00\u5904\uFF09\u2014\u2014
-     Apifox .container-u0LQY9 \u5B9E\u6D4B 80\uFF08\u5185\u5C42 72 + padding 4\uFF09\uFF0C\u4F46 20px \u56FE\u6807\u5728 72 \u5BBD\u7684\u9879\u91CC
+  --sider-item-h: 29px;  /* \u6811\u666E\u901A\u884C 29px\uFF08\u539F 32px\uFF09 */
+  --sider-group-h: 35px; /* \u6811\u5206\u7EC4\u884C 35px\uFF08\u539F 24px\uFF09 */
+  /* \u2014\u2014 \u5916\u5C42\u56FE\u6807\u8F68\uFF08\u523B\u610F\u6536\u7A84\u7684\u4E00\u5904\uFF09\u2014\u2014
+     \u5E38\u89C1\u7684 80 \u5BBD\uFF08\u5185\u5C42 72 + padding 4\uFF09\u5BF9 20px \u56FE\u6807\u6765\u8BF4
      \u5DE6\u53F3\u5404\u7A7A 26px\uFF0C\u6574\u6761\u8F68\u660E\u663E\u504F\u5BBD\u3002\u7528\u6237\u660E\u786E\u8981\u6C42\u6536\u7A84\uFF0C\u6545\u538B\u5230\uFF1A
        \u8F68\u5BBD 56 = \u5185\u5C42 48 + \u5DE6\u53F3 padding 4
        \u9879 48\xD748\u3001\u5706\u89D2 8\u3001\u56FE\u6807 20\uFF08\u5360\u6BD4\u4ECE 28% \u63D0\u5230 42%\uFF09
        \u6587\u5B57 12\uFF082 \u5B57\u6807\u7B7E\u5B9E\u6D4B 24px \u5BBD\uFF0C48 \u5185\u5C42\u5DE6\u53F3\u5404\u4F59 12px\uFF09
        \u9879\u95F4\u8DDD 6\u3001logo \u533A 56
-     \u5176\u4F59\u5168\u90E8\u6309 Apifox \u539F\u503C\u3002\u82E5\u8981\u56DE\u5230 80\uFF0C\u53EA\u6539\u8FD9\u516D\u4E2A token\uFF0C\u7C7B\u89C4\u5219\u65E0\u9700\u52A8\uFF1A
+     \u82E5\u8981\u56DE\u5230 80\uFF0C\u53EA\u6539\u8FD9\u516D\u4E2A token\uFF0C\u7C7B\u89C4\u5219\u65E0\u9700\u52A8\uFF1A
        --rail-w / --rail-inner-w / --rail-item-h / --rail-gap / --rail-radius / --rail-logo-h */
   --rail-w: 56px;
   --rail-inner-w: 48px;
@@ -1486,24 +1484,23 @@ var design_tokens_default = `/* ================================================
   --rail-logo-h: 56px;
   --nav-w: 240px;
   --toc-w: 240px;
-  /* \u5B9E\u4F53\u6811\u9762\u677F\u4E0E Apifox sider \u540C\u5BBD */
+  /* \u5B9E\u4F53\u6811\u9762\u677F\u4E0E\u5DE6\u9762\u677F\u540C\u5BBD */
   --panel-w: 240px;
   --panel-w-max: 320px;
-  --content-max-w: 1512px; /* Apifox .overview-header-container max-width */
-  --page-pad: 10px;        /* Apifox --app-page-layout-size */
-  --layout-pad: 8px;       /* Apifox --app-layout-padding-right/bottom */
+  --content-max-w: 1512px; /* \u6982\u89C8\u9875\u5934 max-width */
+  --page-pad: 10px;        /* \u9875\u9762\u5916\u8FB9\u8DDD */
+  --layout-pad: 8px;       /* \u5E03\u5C40\u53F3/\u4E0B\u5185\u8FB9\u8DDD */
   /* \u56FE\u6807\u6309\u94AE\u547D\u4E2D\u533A\uFF1A\u4E0E --ctl-h \u540C\u9AD8\uFF0C\u4FDD\u8BC1\u300C\u6309\u94AE\u548C\u8F93\u5165\u6846\u4E00\u6837\u5927\u300D */
   --hit: 32px;
-  /* \u2014\u2014 \u8C03\u8BD5\u53F0\uFF08Apifox .apiCase / .send-btn \u65B0\u7248\u5B9E\u6D4B\u503C\uFF09\u2014\u2014
+  /* \u2014\u2014 \u8C03\u8BD5\u53F0 \u2014\u2014
      70px \u9876\u680F\u6309\u94AE\u5BBD\u300195px \u53D1\u9001\u7EC4\u5BBD\u3001140px\u300C\u66F4\u591A\u300D\u83DC\u5355\u5BBD\u300110px \u9876\u680F\u6309\u94AE\u95F4\u8DDD\uFF1A
-     \u8FD9\u4E94\u4E2A\u6570\u5728 Apifox \u539F\u6587\u91CC\u662F\u88F8\u503C\uFF0C\u8FD9\u91CC\u843D\u6210 token\uFF0CCSS \u91CC\u4E0D\u51FA\u73B0\u5B57\u9762\u91CF\u3002 */
+     \u8FD9\u4E94\u4E2A\u6570\u539F\u6765\u662F\u88F8\u503C\uFF0C\u8FD9\u91CC\u843D\u6210 token\uFF0CCSS \u91CC\u4E0D\u51FA\u73B0\u5B57\u9762\u91CF\u3002 */
   --debug-action-w: 70px;
   --debug-send-w: 95px;
   --debug-more-w: 140px;
   --debug-gap: 10px;
-  /* \u2014\u2014 \u5F39\u5C42\u83DC\u5355\uFF08\u5BF9\u9F50 Apifox .ui-dropdown-menu / .ui-menu-item \u5B9E\u6D4B\uFF09\u2014\u2014
-     \u9879\u9AD8 32px\u3001\u9762\u677F\u6700\u5C0F\u5BBD 150px\uFF08Apifox .project-module-menu-popup .ui-menu min-width:150px\uFF09\u3001
-     \u9634\u5F71\u53D6 Apifox .keywordSearchPopover .ui-popover-inner \u539F\u6587\u7684\u4E24\u6BB5\u5F0F\u6295\u5F71\u3002 */
+  /* \u2014\u2014 \u5F39\u5C42\u83DC\u5355 \u2014\u2014
+     \u9879\u9AD8 32px\u3001\u9762\u677F\u6700\u5C0F\u5BBD 150px\u3001\u4E24\u6BB5\u5F0F\u6295\u5F71\u3002 */
   --menu-w: 200px;
   --menu-w-sm: 160px;
   --menu-item-h: 32px;
@@ -1511,7 +1508,7 @@ var design_tokens_default = `/* ================================================
   --shadow-menu: 0 8px 8px -4px rgba(16, 24, 40, 0.03), 0 20px 24px -4px rgba(16, 24, 40, 0.08);
   --z-menu: 40;
   --z-flyout: 30;
-  --z-sticky: 9;   /* \u8C03\u8BD5\u53F0\u8BF7\u6C42\u884C sticky \u5C42\u7EA7\uFF08live-measure \xA73\uFF09 */
+  --z-sticky: 9;   /* \u8C03\u8BD5\u53F0\u8BF7\u6C42\u884C sticky \u5C42\u7EA7 */
   --motion-fast: 120ms;
   --card-pad: 16px;
   --popover-w: 400px;
@@ -1540,9 +1537,9 @@ var design_tokens_default = `/* ================================================
   --sp-5: 20px;
   --sp-6: 24px;
 
-  /* \u2014\u2014 \u9875\u7B7E\uFF08Apifox .ui-tabs \u539F\u6587\uFF09\uFF1Atab \u95F4\u8DDD 6px = --ui-tabs-horizontal-gutter \u2014\u2014 */
+  /* \u2014\u2014 \u9875\u7B7E\uFF1Atab \u95F4\u8DDD 6px \u2014\u2014 */
   --tabs-gutter: 6px;
-  /* \u6307\u793A\u6761\u9AD8\u5EA6\uFF08Apifox .ui-tabs-ink-bar height: 2px\uFF09 */
+  /* \u6307\u793A\u6761\u9AD8\u5EA6 2px */
   --tabs-ink-h: 2px;
 
   /* \u2014\u2014 \u63A7\u4EF6\u5185\u8FB9\u8DDD\uFF1A\u6309\u94AE\u4E0E\u8F93\u5165\u6846\u5171\u7528\u540C\u4E00\u5957\u6A2A\u5411\u5185\u8FB9\u8DDD\uFF0C\u5BBD\u5EA6\u4E5F\u624D\u5BF9\u5F97\u4E0A \u2014\u2014 */
@@ -1550,16 +1547,16 @@ var design_tokens_default = `/* ================================================
   --ctl-pad-x-sm: 8px;   /* = --sp-2\uFF0C\u7D27\u51D1\u63A7\u4EF6\u540C\u4E00\u5185\u8FB9\u8DDD */
   --ctl-radius: 6px;     /* = --radius-ctl\uFF0C\u6309\u94AE/\u8F93\u5165\u6846/\u4E0B\u62C9\u540C\u4E00\u5706\u89D2 */
 
-  /* \u2014\u2014 \u5706\u89D2\uFF1A\u5BF9\u9F50 Apifox --ui-border-radius-sm/base/lg = 6/8/10 \u2014\u2014 */
+  /* \u2014\u2014 \u5706\u89D2\uFF1Asm/base/lg = 6/8/10 \u2014\u2014 */
   --radius-sm: 6px;
   --radius-ctl: 6px;
   --radius-card: 8px;
   --radius-lg: 10px;
   --radius-pill: 999px;
-  --radius-xs: 4px; /* Apifox .url-col-method border-radius: 4px */
+  --radius-xs: 4px; /* \u65B9\u6CD5\u5FBD\u6807\u5706\u89D2 4px */
 
-  /* \u2014\u2014 light \u76AE\u80A4\uFF08Apifox \u9AD8\u9891\u8272\uFF09\u2014\u2014 */
-  --bg-app: #f2f4f7;     /* Apifox .container-PJZkzQ \u5B9E\u6D4B\u5916\u5C42\u5E95\u8272 rgb(242,244,247)\uFF08live-measure \xA71\uFF0C\u539F #f9fafb\uFF09 */
+  /* \u2014\u2014 light \u76AE\u80A4 \u2014\u2014 */
+  --bg-app: #f2f4f7;     /* \u5916\u5C42\u5E95\u8272 rgb(242,244,247)\uFF08\u539F #f9fafb\uFF09 */
   --bg-surface: #ffffff;
   --bg-subtle: #f2f4f7;
   --bg-hover: #f2f4f7;
@@ -1638,7 +1635,7 @@ var design_tokens_default = `/* ================================================
   height: 100%;
   min-height: 0;
 }
-/* \u9876\u680F\uFF1AApifox --ui-layout-header-height: 48px / --ui-layout-header-padding: 0 50px\u3002
+/* \u9876\u680F\uFF1A\u9AD8\u5EA6 48px\u3001\u5DE6\u53F3\u5185\u8FB9\u8DDD 50px\u3002
    50px \u5DE6\u53F3\u5185\u8FB9\u8DDD\u5728\u7A84\u5BB9\u5668\u91CC\u4F1A\u628A\u4E2D\u95F4\u641C\u7D22\u6846\u538B\u6CA1\uFF0C\u6545\u7528\u5BB9\u5668\u67E5\u8BE2\u964D\u5230 0 20px\u3002 */
 .pp-topbar {
   display: flex;
@@ -1652,7 +1649,7 @@ var design_tokens_default = `/* ================================================
 @container ppmain (max-width: 900px) {
   .pp-topbar { padding: 0 var(--sp-5); }
 }
-/* \u9876\u680F\u4EA7\u54C1\u6807\u8BC6\uFF1A\u56FE\u6807 + \u540D\u79F0\uFF08Apifox \u5DE6\u4E0A\u89D2\u662F\u4EA7\u54C1\u540D\uFF0C\u4E0D\u662F\u5F53\u524D\u9875\u540D\uFF09 */
+/* \u9876\u680F\u4EA7\u54C1\u6807\u8BC6\uFF1A\u56FE\u6807 + \u540D\u79F0\uFF08\u5DE6\u4E0A\u89D2\u662F\u4EA7\u54C1\u540D\uFF0C\u4E0D\u662F\u5F53\u524D\u9875\u540D\uFF09 */
 .pp-topbar-brand {
   display: inline-flex;
   align-items: center;
@@ -1705,8 +1702,8 @@ var design_tokens_default = `/* ================================================
   background: var(--bg-surface);
 }
 
-/* \u2014\u2014 \u9875\u9762\u9AA8\u67B6\uFF08\u5BF9\u9F50 Apifox .doc-container + .overview-container\uFF09\u2014\u2014
-   Apifox \u7684\u9875\u9762\u662F\u300C\u9875\u5934\u901A\u680F + \u5185\u5BB9\u533A\u5404\u81EA padding\u300D\u4E24\u6BB5\uFF0C\u4E0D\u662F\u6574\u9875\u7EDF\u4E00 padding\u3002
+/* \u2014\u2014 \u9875\u9762\u9AA8\u67B6 \u2014\u2014
+   \u9875\u9762\u662F\u300C\u9875\u5934\u901A\u680F + \u5185\u5BB9\u533A\u5404\u81EA padding\u300D\u4E24\u6BB5\uFF0C\u4E0D\u662F\u6574\u9875\u7EDF\u4E00 padding\u3002
    \u6574\u9875 padding \u4F1A\u8BA9\u9875\u5934\u7684\u4E0B\u8FB9\u6846\u7F29\u8FDB\u3001\u8FD8\u8981\u9760\u5185\u8054\u8D1F margin \u62B5\u6D88\uFF0C10 \u4E2A\u9875\u9762\u91CD\u590D 10 \u6B21\u3002
    \u8FD9\u91CC\u6539\u6210\uFF1A.pp-page \u53EA\u8D1F\u8D23\u7EB5\u5411\u6392\u5E03\uFF0C\u5185\u8FB9\u8DDD\u4EA4\u7ED9 .pp-overview-head \u4E0E .pp-overview-content\u3002 */
 .pp-page {
@@ -1725,7 +1722,7 @@ var design_tokens_default = `/* ================================================
   display: flex;
   flex-direction: column;
 }
-/* \u5185\u5BB9\u533A\uFF1A\u9875\u5934\u4E0B\u65B9\u7684\u6EDA\u52A8\u4E3B\u4F53\uFF0C\u5185\u8FB9\u8DDD 16px\uFF08Apifox .overview-content padding:16px\uFF09 */
+/* \u5185\u5BB9\u533A\uFF1A\u9875\u5934\u4E0B\u65B9\u7684\u6EDA\u52A8\u4E3B\u4F53\uFF0C\u5185\u8FB9\u8DDD 16px */
 .pp-overview-content {
   display: flex;
   flex-direction: column;
@@ -1896,8 +1893,7 @@ var design_tokens_default = `/* ================================================
 .pp-table[data-param-table] {
   table-layout: fixed;
 }
-/* \u53C2\u6570\u8868\u65B0\u53E3\u5F84\uFF08Apifox \u5B9E\u6D4B\u8868\u5934\uFF1A\u884C\u9996\u590D\u9009\u6846 + \u53C2\u6570\u540D \xB7 \u53C2\u6570\u503C \xB7 \u7C7B\u578B \xB7 \u8BF4\u660E\uFF0C
-   live-measure \xA73\u300C\u53C2\u6570\u8868\u5217\u5934 4 \u5217\uFF08+ \u884C\u9996\u590D\u9009\u6846 + \u884C\u5C3E\u56FE\u6807\u6309\u94AE\uFF09\u300D/ \xA74#11\uFF09\uFF1A
+/* \u53C2\u6570\u8868\u65B0\u53E3\u5F84\uFF08\u8868\u5934 4 \u5217 + \u884C\u9996\u590D\u9009\u6846 + \u884C\u5C3E\u56FE\u6807\u6309\u94AE\uFF09\uFF1A
    \u5217\u5E8F = enabled / key / value / type / description\uFF08+ \u53EF\u7F16\u8F91\u65F6\u7684 op \u5217\uFF09\u3002
    \u7C7B\u578B\u5217\u5403 --col-lg\uFF0C\u5176\u4F59\u6309\u5185\u5BB9\u5206\u914D\u3002\u4ECD\u8D70 .pp-table \u57FA\u7C7B\uFF0C\u53EA\u8986\u76D6\u5E03\u5C40\uFF0C
    \u4E0D\u52A8\u5176\u5B83 9 \u4E2A\u9875\u9762\u7684\u8868\u683C\u3002 */
@@ -1910,7 +1906,7 @@ var design_tokens_default = `/* ================================================
 .pp-table.pp-table-params4 th:nth-child(4) { width: var(--col-lg); }
 .pp-table.pp-table-params4 th:nth-child(5) { width: auto; }
 .pp-table.pp-table-params4 td { overflow: hidden; }
-/* \u53C2\u6570\u8868\u300C\u53C2\u6570\u540D\u300D\u5355\u5143\u683C\u7684\u5FC5\u586B\u7EA2\u661F\uFF08Apifox \u5FC5\u586B\u53C2\u6570\u5728\u5217\u540D\u540E\u8DDF\u4E00\u4E2A *\uFF09\u3002
+/* \u53C2\u6570\u8868\u300C\u53C2\u6570\u540D\u300D\u5355\u5143\u683C\u7684\u5FC5\u586B\u7EA2\u661F\uFF08\u5FC5\u586B\u53C2\u6570\u5728\u5217\u540D\u540E\u8DDF\u4E00\u4E2A *\uFF09\u3002
    \u989C\u8272\u8D70 --error\uFF0C\u4E0E\u5168\u7AD9\u9519\u8BEF\u8272\u540C\u6E90\uFF0C\u4E0D\u5199\u5B57\u9762\u91CF\u3002 */
 .pp-required-mark {
   color: var(--error);
@@ -1948,7 +1944,7 @@ var design_tokens_default = `/* ================================================
   height: var(--row-h);
   padding: 0 var(--sp-2);
   border-bottom: 1px solid var(--border);
-  /* Apifox \u8868\u683C\u4E0D\u6298\u884C\uFF1A\u7A84\u5BB9\u5668\u91CC\u9760 .pp-table-wrap \u6A2A\u5411\u6EDA\u52A8\uFF0C\u4E2D\u6587\u9010\u5B57\u65AD\u884C\u4F1A\u628A\u300C\u67E5\u8BE2\u300D\u7AD6\u6392\u3002
+  /* \u8868\u683C\u4E0D\u6298\u884C\uFF1A\u7A84\u5BB9\u5668\u91CC\u9760 .pp-table-wrap \u6A2A\u5411\u6EDA\u52A8\uFF0C\u4E2D\u6587\u9010\u5B57\u65AD\u884C\u4F1A\u628A\u300C\u67E5\u8BE2\u300D\u7AD6\u6392\u3002
      \u6B64\u5904\u4E0D\u5F97\u518D\u5199 max-width:0 + ellipsis\u2014\u2014\u90A3\u7EC4\u662F\u7A84\u5BB9\u5668\u5217\u584C\u9677\u7684\u5143\u51F6\u3002 */
   white-space: nowrap;
 }
@@ -2003,7 +1999,7 @@ var design_tokens_default = `/* ================================================
   font-family: var(--font-mono);
   font-size: var(--fs-13);
 }
-/* \u5355\u5143\u683C\u5185\u7F16\u8F91\uFF1A\u65E0\u8FB9\u6846\u8F93\u5165\uFF0C\u805A\u7126\u624D\u663E\u8FB9\u6846\uFF08Apifox \u8868\u683C\u5185\u7F16\u8F91\u89C2\u611F\uFF09 */
+/* \u5355\u5143\u683C\u5185\u7F16\u8F91\uFF1A\u65E0\u8FB9\u6846\u8F93\u5165\uFF0C\u805A\u7126\u624D\u663E\u8FB9\u6846 */
 .pp-cell-input {
   width: 100%;
   min-width: 0;
@@ -2169,13 +2165,12 @@ var design_tokens_default = `/* ================================================
 .pp-method[data-method="OPTIONS"],
 .pp-method[data-method="TRACE"] { background: var(--method-other); }
 
-/* \u2014\u2014 \u9875\u7B7E\u6761 + \u9875\u7B7E\uFF08Apifox .ui-tabs \u539F\u6587\uFF0C\u4E24\u6863\u5171\u7528\u4E00\u5957 tab \u89C4\u683C\uFF09\u2014\u2014
-   \u5B9E\u6D4B\u4F9D\u636E\uFF08.tmp/apifox-css/index.0a9192cf.css \u539F\u6587 + \u8FD0\u884C\u65F6\u91CF\u6D4B\uFF09\uFF1A
-     .ui-tabs-tab      padding: 12px 0 / font-size: 14px / inline-flex / position: relative
-     .ui-tabs-tab+.ui-tabs-tab  margin-left: 6px  (--ui-tabs-horizontal-gutter)
-     .ui-tabs-ink-bar  height: 2px / border-radius: 99px 99px 0 0 / bottom: 0
-     .ui-tabs-tab-active .ui-tabs-tab-btn  color: highlight + text-shadow \u4F2A\u7C97\u4F53
-     nav \u5E95\u90E8 :before   border-bottom: 1px solid --ui-border-color-split
+/* \u2014\u2014 \u9875\u7B7E\u6761 + \u9875\u7B7E\uFF08\u4E24\u6863\u5171\u7528\u4E00\u5957 tab \u89C4\u683C\uFF09\u2014\u2014
+   tab \u89C4\u683C\u8981\u70B9\uFF1Apadding 12px 0\u3001\u5B57\u53F7 14px\u3001inline-flex\u3001position: relative\uFF1B
+   \u76F8\u90BB tab \u95F4\u8DDD margin-left 6px\uFF1B
+   \u6307\u793A\u6761\u9AD8 2px\u3001\u4E0A\u5706\u89D2 99px\u3001\u8D34 nav \u5E95\uFF1B
+   \u6FC0\u6D3B\u6001\u4E3B\u8272\u6587\u5B57 + text-shadow \u4F2A\u7C97\u4F53\uFF1B
+   nav \u5E95\u90E8\u7528\u4F2A\u5143\u7D20\u753B 1px \u5206\u9694\u7EBF\u3002
    \u4E24\u6863\u53EA\u6709**\u6761\u9AD8**\u4E0D\u540C\uFF0Ctab \u672C\u8EAB\u5B8C\u5168\u4E00\u81F4\uFF08\u6491\u6EE1\u6761\u9AD8\u300114px\u3001\u5DE6\u53F3 8px\u30016px \u95F4\u8DDD\u30012px \u5706\u89D2\u6307\u793A\u6761\uFF09\uFF1A
      \u4E8C\u7EA7\u9875\u7B7E\uFF08Params / Body / Headers / Cookies / Auth / \u524D\u7F6E\u64CD\u4F5C / \u540E\u7F6E\u64CD\u4F5C / \u8BBE\u7F6E\uFF09= 48px
      \u4E09\u7EA7\u9875\u7B7E\uFF08\u54CD\u5E94\u533A Body / Headers / Cookies / \u6D4B\u8BD5\u7ED3\u679C\uFF09= 40px
@@ -2184,12 +2179,12 @@ var design_tokens_default = `/* ================================================
   --tabs-h: var(--ctl-h-lg);
   display: flex;
   align-items: stretch;
-  /* \u9875\u7B7E\u95F4\u8DDD\u8D70 tab \u81EA\u8EAB\u7684 margin-left\uFF08Apifox \u540C\u6784\uFF09\uFF0C\u6761\u4E0A\u4E0D\u7559 gap */
+  /* \u9875\u7B7E\u95F4\u8DDD\u8D70 tab \u81EA\u8EAB\u7684 margin-left\uFF0C\u6761\u4E0A\u4E0D\u7559 gap */
   gap: 0;
   flex-wrap: wrap;
-  /* \u9AD8\u5EA6\u4E25\u683C\u7B49\u4E8E --tabs-h\uFF08Apifox nav \u5B9E\u6D4B 48\uFF0C\u5176\u5206\u9694\u7EBF\u7528 nav:before \u753B\u3001\u4E0D\u5360\u9AD8\u5EA6\uFF09\u3002
+  /* \u9AD8\u5EA6\u4E25\u683C\u7B49\u4E8E --tabs-h\uFF08\u5206\u9694\u7EBF\u7528 nav \u7684\u4F2A\u5143\u7D20\u753B\u3001\u4E0D\u5360\u9AD8\u5EA6\uFF09\u3002
      \u6211\u4EEC\u540C\u6837\u6539\u7528\u4F2A\u5143\u7D20\u753B 1px \u5206\u9694\u7EBF\uFF0Cnav \u4E0D\u5199 border\u2014\u2014\u5426\u5219 border-box \u4E0B
-     \u6700\u5C0F\u9AD8\u5EA6\u52A0 1px \u8FB9\u6846\u4F1A\u591A\u7B97 1px\uFF0C\u4E0E Apifox \u7684 48 \u5BF9\u4E0D\u4E0A\u3002 */
+     \u6700\u5C0F\u9AD8\u5EA6\u52A0 1px \u8FB9\u6846\u4F1A\u591A\u7B97 1px\uFF0C\u5BF9\u4E0D\u4E0A 48\u3002 */
   box-sizing: border-box;
   min-height: var(--tabs-h);
   padding: 0 var(--sp-3);
@@ -2214,7 +2209,7 @@ var design_tokens_default = `/* ================================================
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  /* \u6491\u6EE1\u9875\u7B7E\u6761\uFF1AApifox tab \u4E0E nav \u540C\u9AD8\uFF08\u5B9E\u6D4B nav 48 / tab 48 / \u5185\u90E8 btn 32\uFF09 */
+  /* \u6491\u6EE1\u9875\u7B7E\u6761\uFF1Atab \u4E0E nav \u540C\u9AD8\uFF08nav 48 / tab 48 / \u5185\u90E8 btn 32\uFF09 */
   height: var(--tabs-h);
   padding: 0 var(--sp-2);
   /* \u9875\u7B7E\u6587\u5B57\u4E0D\u6298\u884C\uFF1A\u6298\u884C\u4F1A\u628A\u300C\u67E5\u8BE2\u300D\u7AD6\u6392\u6210\u4E24\u884C */
@@ -2234,30 +2229,29 @@ var design_tokens_default = `/* ================================================
 .pp-tab:hover {
   color: var(--fg);
 }
-/* \u6307\u793A\u6761\uFF1Anav \u5E95\u90E8 2px \u5706\u89D2\u6761\uFF08Apifox .ui-tabs-ink-bar \u540C\u6784\uFF09\u3002
+/* \u6307\u793A\u6761\uFF1Anav \u5E95\u90E8 2px \u5706\u89D2\u6761\u3002
    \u7528\u4F2A\u5143\u7D20\u800C\u4E0D\u662F tab \u7684 border-bottom\u2014\u2014\u540E\u8005\u4F1A\u88AB tab \u7684 48px \u9AD8\u5EA6\u63A8\u5230\u6761\u5916\uFF0C
-   \u4E14\u65E0\u6CD5\u505A Apifox \u90A3\u4E2A 99px \u5706\u89D2\u3002 */
+   \u4E14\u65E0\u6CD5\u505A 99px \u5927\u5706\u89D2\u3002 */
 .pp-tab::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  /* Apifox .ui-tabs-ink-bar height: 2px\uFF0C\u843D\u6210 --tabs-ink-h */
+  /* \u6307\u793A\u6761\u9AD8 2px\uFF0C\u843D\u6210 --tabs-ink-h */
   height: var(--tabs-ink-h);
   border-radius: 99px 99px 0 0;
   background: transparent;
 }
 .pp-tab[data-active="true"] {
   color: var(--accent);
-  /* Apifox \u7528 text-shadow \u505A\u4F2A\u7C97\u4F53\uFF08\u907F\u514D font-weight \u6539\u5B57\u5BBD\u5BFC\u81F4\u9875\u7B7E\u6296\u52A8\uFF09 */
+  /* \u7528 text-shadow \u505A\u4F2A\u7C97\u4F53\uFF08\u907F\u514D font-weight \u6539\u5B57\u5BBD\u5BFC\u81F4\u9875\u7B7E\u6296\u52A8\uFF09 */
   text-shadow: -0.02ex 0 var(--accent), 0.02ex 0 var(--accent);
 }
 .pp-tab[data-active="true"]::after {
   background: var(--accent);
 }
-/* \u4E8C\u7EA7\u9875\u7B7E\u6761\uFF08Params / Body / Headers \u90A3\u4E00\u5C42\uFF09\uFF1AApifox .httpApi_tabConfig_container
-   \u8FD0\u884C\u65F6\u5B9E\u6D4B 48px\uFF08docs/apifox-research/live-measure.md \xA72\uFF09\u3002
+/* \u4E8C\u7EA7\u9875\u7B7E\u6761\uFF08Params / Body / Headers \u90A3\u4E00\u5C42\uFF09\uFF1A\u8FD0\u884C\u65F6\u5B9E\u6D4B 48px\u3002
    .pp-tabs \u4FDD\u6301 40px\uFF08\u4E09\u7EA7\u54CD\u5E94\u9875\u7B7E Body / Headers\uFF09\uFF0C\u4E24\u6863\u5404\u7BA1\u4E00\u5C42\u3002 */
 /* \u4E8C\u7EA7\u9875\u7B7E\u6863\uFF0848px\uFF09\uFF1A\u53EA\u6362 --tabs-h\uFF0C\u5176\u4F59\u89C4\u683C\u4E0E\u4E09\u7EA7\u9875\u7B7E\u5B8C\u5168\u5171\u7528\u3002
    \u6B64\u524D\u8FD9\u91CC\u91CD\u590D\u58F0\u660E\u4E86 display/gap/padding/background/border\uFF0C\u4E0E .pp-tabs \u5404\u5199\u4E00\u5957\uFF0C
@@ -2293,10 +2287,10 @@ var design_tokens_default = `/* ================================================
   font-weight: var(--fw-medium);
 }
 
-/* \u2014\u2014 \u5DE6\u6811\uFF08\u5BF9\u9F50 Apifox .ui-tree-treenode \u8FD0\u884C\u65F6\u5B9E\u6D4B\uFF0Cdocs/apifox-research/live-measure.md \xA71\uFF09\u2014\u2014
+/* \u2014\u2014 \u5DE6\u6811 \u2014\u2014
    \u666E\u901A\u884C 29px\uFF08--tree-row-h\uFF09\u3001\u5206\u7EC4\u884C 35px\uFF08--tree-group-h\uFF09\u3001\u5B57\u53F7 14px\u3001
    \u6587\u5B57\u8272\u53D6 --fg\u3001\u5DE6\u53F3\u5916\u8FB9\u8DDD 16px\uFF1B
-   hover \u53EA\u628A\u6587\u5B57\u8272\u63D0\u5230 --fg\uFF0C\u4E0D\u6362\u5E95\u2014\u2014\u8FD9\u662F Apifox \u6811\u6700\u5BB9\u6613\u88AB\u8BA4\u9519\u7684\u7279\u5F81\u3002 */
+   hover \u53EA\u628A\u6587\u5B57\u8272\u63D0\u5230 --fg\uFF0C\u4E0D\u6362\u5E95\u2014\u2014\u8FD9\u662F\u6811\u6700\u5BB9\u6613\u88AB\u8BA4\u9519\u7684\u7279\u5F81\u3002 */
 .pp-tree {
   padding: var(--sp-1) 0;
 }
@@ -2325,8 +2319,7 @@ var design_tokens_default = `/* ================================================
   background: var(--bg-hover);
   font-weight: var(--fw-medium);
 }
-/* \u5C55\u5F00\u7BAD\u5934\uFF1A\u5BBD 12px\uFF0C\u5DE6 12px \u53F3 4px\uFF08Apifox .tree-bK2pJT .ui-tree-switcher \u539F\u6587\uFF1A
-   width:12px; margin-left:12px; margin-right:4px\uFF09 */
+/* \u5C55\u5F00\u7BAD\u5934\uFF1A\u5BBD 12px\uFF0C\u5DE6 12px \u53F3 4px */
 .pp-tree-switcher {
   flex: none;
   width: var(--sp-3);
@@ -2690,13 +2683,12 @@ var design_tokens_default = `/* ================================================
      \u5728 .pp-pane / .pp-debug-tabbody \u91CC\u8868\u73B0\u4E3A\u6574\u9875\u6A2A\u5411\u6EA2\u51FA\u3002\u8FD9\u91CC\u663E\u5F0F\u538B\u5230 0\u3002 */
   min-width: 0;
   max-width: 100%;
-  /* Apifox .tableWrapper\uFF08async_http_api_case \u539F\u6587\uFF09\uFF1A
-     border 1px solid split / border-radius base / overflow hidden\u3002
-     \u8868\u683C\u5916\u5C42\u5305\u4E00\u5708\u7EC6\u8FB9\u6846 + \u5706\u89D2\uFF0C\u662F Params / Headers / Cookies / Body \u56DB\u9875\u7B7E\u7684\u5171\u540C\u5916\u89C2\u3002 */
+  /* \u8868\u683C\u5916\u5C42\u5305\u4E00\u5708\u7EC6\u8FB9\u6846 + \u5706\u89D2\uFF081px \u8FB9\u6846 / \u5706\u89D2 / overflow hidden\uFF09\uFF0C
+     \u662F Params / Headers / Cookies / Body \u56DB\u9875\u7B7E\u7684\u5171\u540C\u5916\u89C2\u3002 */
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
 }
-/* \u7A7A\u8868\uFF08\u53EA\u6709\u4E00\u6761\u300C+ \u6DFB\u52A0\u53C2\u6570\u300D\u865A\u7EBF\u884C\uFF09\u4E0D\u753B\u5916\u6846\uFF1AApifox \u53C2\u6570\u8868\u65E0\u6570\u636E\u65F6\u53EA\u7559\u90A3\u6761\u865A\u7EBF\u884C\uFF0C
+/* \u7A7A\u8868\uFF08\u53EA\u6709\u4E00\u6761\u300C+ \u6DFB\u52A0\u53C2\u6570\u300D\u865A\u7EBF\u884C\uFF09\u4E0D\u753B\u5916\u6846\uFF1A\u53C2\u6570\u8868\u65E0\u6570\u636E\u65F6\u53EA\u7559\u90A3\u6761\u865A\u7EBF\u884C\uFF0C
    \u6CA1\u6709\u6574\u5757\u5706\u89D2\u6846\u3002:has() \u5728 Chromium/WebKit/Firefox 119+ \u5747\u5DF2\u652F\u6301\uFF0C
    \u4E0D\u652F\u6301\u65F6\u9000\u5316\u4E3A\u300C\u5E26\u5916\u6846\u300D\uFF0C\u4E0D\u5F71\u54CD\u529F\u80FD\u3002 */
 .pp-table-wrap:has(> .pp-table) {
@@ -2718,7 +2710,7 @@ var design_tokens_default = `/* ================================================
 /* \u2014\u2014 \u7EDF\u8BA1\u5757 \u2014\u2014 */
 .pp-stats {
   display: grid;
-  /* \u4FA7\u8FB9\u680F\u53EF\u7528\u5BBD\u7EA6 500px\uFF1A96px \u8D77\u8DF3\u53EF\u7A33\u5B9A\u6392 4 \u5217\uFF08Apifox \u7EDF\u8BA1\u6761\u662F\u4E00\u884C\u56DB\u5757\uFF09 */
+  /* \u4FA7\u8FB9\u680F\u53EF\u7528\u5BBD\u7EA6 500px\uFF1A96px \u8D77\u8DF3\u53EF\u7A33\u5B9A\u6392 4 \u5217\uFF08\u7EDF\u8BA1\u6761\u662F\u4E00\u884C\u56DB\u5757\uFF09 */
   grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
   gap: var(--sp-2);
 }
@@ -2740,7 +2732,7 @@ var design_tokens_default = `/* ================================================
   border-radius: var(--radius-card);
 }
 .pp-stat-value {
-  /* \u7EDF\u8BA1\u6570\u5B57\u5728\u7A84\u680F\u91CC\u4E0D\u80FD\u7528 24px\uFF08\u4F1A\u6362\u884C\u628A\u56DB\u5757\u6491\u6210\u4E24\u884C\uFF09\uFF0C18px \u4E0E Apifox \u9762\u677F\u5185\u6570\u503C\u540C\u6863 */
+  /* \u7EDF\u8BA1\u6570\u5B57\u5728\u7A84\u680F\u91CC\u4E0D\u80FD\u7528 24px\uFF08\u4F1A\u6362\u884C\u628A\u56DB\u5757\u6491\u6210\u4E24\u884C\uFF09\uFF0C18px \u4E0E\u9762\u677F\u5185\u6570\u503C\u540C\u6863 */
   font-size: var(--fs-16);
   line-height: var(--lh-24);
   font-weight: var(--fw-semibold);
@@ -2755,28 +2747,28 @@ var design_tokens_default = `/* ================================================
   color: var(--fg-secondary);
 }
 
-/* \u2014\u2014 \u603B\u89C8\uFF1AApifox .container-LUodZ0 / .card-R2lvj9 / .container-FmdDnj \u540C\u6784 \u2014\u2014 */
-/* Apifox \u539F\u6587\uFF1A.container-LUodZ0{max-width:1200px;margin:0 auto;padding-top:20px} */
+/* \u2014\u2014 \u603B\u89C8 \u2014\u2014 */
+/* \u6982\u89C8\u6458\u8981\u533A\uFF1A\u6574\u5757\u5C45\u4E2D\u3001\u6700\u5927\u5BBD 1200\u3001\u9876\u90E8\u7559 20px */
 .pp-ov-summary {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
 }
-/* Apifox .projectSummary__num\uFF1Amin-height 34 / font-size 24 / line-height 34 */
+/* \u6982\u89C8\u7EDF\u8BA1\u6570\u5B57\uFF1A\u9AD8 34 / \u5B57\u53F7 24 / \u884C\u9AD8 34 */
 .pp-ov-summary-num {
   font-size: var(--fs-24);
   line-height: var(--lh-24);
   font-weight: 700;
   color: var(--fg-strong);
 }
-/* Apifox .projectSummary__des\uFF1A12px / 17px \u884C\u9AD8 / \u6B21\u7EA7\u6587\u5B57 */
+/* \u6982\u89C8\u63CF\u8FF0\u6587\u5B57\uFF1A12px / 17px \u884C\u9AD8 / \u6B21\u7EA7\u6587\u5B57 */
 .pp-ov-summary-desc {
   margin: 0;
   font-size: var(--fs-12);
   line-height: var(--lh-18);
   color: var(--fg-secondary);
 }
-/* Apifox .container-FmdDnj\uFF08max-width 640 / padding 20px 0\uFF09\u4E0E .counts-Q2yB8W */
+/* \u6982\u89C8\u6A21\u5757\u5206\u533A\uFF08\u6700\u5927\u5BBD 640 / \u4E0A\u4E0B 20px \u5185\u8FB9\u8DDD\uFF09\u4E0E\u8BA1\u6570\u884C */
 .pp-ov-modules {
   display: flex;
   flex-direction: column;
@@ -2795,33 +2787,33 @@ var design_tokens_default = `/* ================================================
   gap: var(--sp-1);
   min-width: 0;
 }
-/* Apifox .count-Hzqee8\uFF1A19px / 600 \u7684\u6570\u5B57 */
+/* \u8BA1\u6570\u6570\u5B57\uFF08\u52A0\u7C97\u3001\u6BD4\u6807\u7B7E\u5927\u4E00\u6863\uFF09 */
 .pp-ov-count-num {
   font-size: var(--fs-18);
   line-height: var(--lh-24);
   font-weight: 700;
   color: var(--fg-strong);
 }
-/* Apifox .label-kLwPUS\uFF1A12px \u4E09\u7EA7\u6587\u5B57 */
+/* \u8BA1\u6570\u6807\u7B7E\uFF1A12px \u4E09\u7EA7\u6587\u5B57 */
 .pp-ov-count-label {
   font-size: var(--fs-12);
   line-height: var(--lh-18);
   color: var(--fg-tertiary);
 }
-/* Apifox .line-ol7fgn\uFF1A1px \u7AD6\u5206\u9694\uFF08\u9AD8 12px\uFF0C\u5C45\u4E2D\uFF1B\u9AD8\u5EA6\u6309 sp-3 \u6D3E\u751F\uFF09 */
+/* 1px \u7AD6\u5206\u9694\uFF08\u9AD8 12px\uFF0C\u5C45\u4E2D\uFF1B\u9AD8\u5EA6\u6309 sp-3 \u6D3E\u751F\uFF09 */
 .pp-ov-divider {
   width: 1px;
   height: calc(var(--sp-3));
   background: var(--border);
 }
-/* Apifox .functions-VkPW1t\uFF1Aflex / gap 20 / margin-top 20 */
+/* \u529F\u80FD\u5165\u53E3\u533A\uFF1Aflex / gap 20 / margin-top 20 */
 .pp-ov-functions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-5);
   align-items: flex-start;
 }
-/* Apifox .left-Gj8Uxk\uFF1Aflex:1 / min-width 356 */
+/* \u5DE6\u5217\uFF1Aflex:1 / min-width 356 */
 .pp-ov-left {
   display: flex;
   flex-direction: column;
@@ -2829,7 +2821,7 @@ var design_tokens_default = `/* ================================================
   flex: 1 1 240px;
   min-width: 0;
 }
-/* Apifox .right-GH0jb9\uFF1Amin-width 240 / max-width 320 */
+/* \u53F3\u5217\uFF1Amin-width 240 / max-width 320 */
 .pp-ov-right {
   display: flex;
   flex-direction: column;
@@ -2837,7 +2829,7 @@ var design_tokens_default = `/* ================================================
   flex: 0 1 240px;
   min-width: 0;
 }
-/* Apifox .rightAction-CUSGuy\uFF1Apadding 8 / radius 8 / hover \u6362\u5E95 */
+/* \u53F3\u5217\u52A8\u4F5C\u884C\uFF1Apadding 8 / radius 8 / hover \u6362\u5E95 */
 .pp-ov-action {
   display: flex;
   align-items: center;
@@ -2868,7 +2860,7 @@ var design_tokens_default = `/* ================================================
   flex-direction: column;
   gap: var(--sp-3);
 }
-/* Apifox \u529F\u80FD\u5361\uFF08.card-WoMhzt\uFF1Aradius 10 / \u53F3\u4E0B\u89D2\u6C34\u5370\u56FE\u6807\uFF09 */
+/* \u529F\u80FD\u5361\uFF08radius 10 / \u53F3\u4E0B\u89D2\u6C34\u5370\u56FE\u6807\uFF09 */
 .pp-ov-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -2905,11 +2897,11 @@ var design_tokens_default = `/* ================================================
   grid-column: 1 / -1;
 }
 
-/* \u2014\u2014 \u8C03\u8BD5\uFF1A\u6574\u9875 padding 10px\uFF08Apifox .apiCase padding:10px\uFF09\u2014\u2014 */
-/* \u8C03\u8BD5\u9875\uFF1AApifox .apiCase \u539F\u6587\uFF08width/height 100%\u3001padding 10px\u3001overflow auto\uFF09\u3002
+/* \u2014\u2014 \u8C03\u8BD5\uFF1A\u6574\u9875 padding 10px \u2014\u2014 */
+/* \u8C03\u8BD5\u9875\uFF1Awidth/height 100%\u3001padding 10px\u3001overflow auto\u3002
    \u5355\u680F\u7ED3\u6784\u2014\u2014\u63A5\u53E3\u6811\u7531\u5DE6\u4FA7\u5168\u5C40\u5BFC\u822A\u627F\u62C5\uFF0C\u9875\u9762\u5185\u4E0D\u518D\u81EA\u5E26\u3002 */
 .pp-debug-page {
-  /* Apifox .apiCase-CnGjmI\uFF1Awidth/height 100% + padding 10px + overflow auto\u3002
+  /* \u8C03\u8BD5\u9875\u5BB9\u5668\uFF1Awidth/height 100% + padding 10px + overflow auto\u3002
      position: relative \u662F .pp-debug-topbar \u7EDD\u5BF9\u5B9A\u4F4D\u7684\u53C2\u7167\u3002
      padding-top \u989D\u5916\u52A0\u4E00\u4E2A\u9876\u680F\u9AD8\uFF1AtopBar \u662F\u7EDD\u5BF9\u5B9A\u4F4D\u300154px \u9AD8\uFF0C\u4E0D\u9884\u7559\u4F1A\u538B\u4F4F URL \u884C\u3002 */
   position: relative;
@@ -2919,12 +2911,12 @@ var design_tokens_default = `/* ================================================
   padding-top: var(--page-pad);
   overflow: auto;
 }
-/* \u8C03\u8BD5\u4E3B\u4F53\uFF08Apifox .apiCase \u91CC\u6CA1\u6709\u5361\u7247\uFF09\uFF1A\u7EB5\u5411\u6392\u5E03\u3001\u65E0\u8FB9\u6846\u65E0\u5E95\u8272\u3001gap 0\uFF0C
+/* \u8C03\u8BD5\u4E3B\u4F53\uFF08\u8C03\u8BD5\u9875\u91CC\u6CA1\u6709\u5361\u7247\u5C42\uFF09\uFF1A\u7EB5\u5411\u6392\u5E03\u3001\u65E0\u8FB9\u6846\u65E0\u5E95\u8272\u3001gap 0\uFF0C
    \u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u4E4B\u95F4\u53EA\u9760\u4E00\u6761 .pp-dashline \u865A\u7EBF\u5206\u5F00\u3002 */
 .pp-debug-split {
   display: flex;
   flex-direction: column;
-  /* gap 0\uFF08\u672C\u5730 Apifox \u5B9E\u6D4B\uFF1A\u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u53EA\u9760 .pp-dashline \u4E00\u6761\u865A\u7EBF\u5206\u5F00\uFF09 */
+  /* gap 0\uFF1A\u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u53EA\u9760 .pp-dashline \u4E00\u6761\u865A\u7EBF\u5206\u5F00 */
   gap: 0;
   /* \u9AD8\u5EA6\u94FE\uFF08origin/master\uFF09\uFF1A\u63A5\u4E0A .pp-page-flush \u7684 height:100%\uFF0C\u9875\u9AD8 = \u4E3B\u533A\u89C6\u53E3\u9AD8\uFF0C
      \u300C\u54CD\u5E94\u533A\u5360\u6EE1\u5269\u4F59\u9AD8\u5EA6\u3001\u53D1\u9001\u6309\u94AE\u5E38\u9A7B\u53EF\u8FBE\u300D\u624D\u771F\u6B63\u751F\u6548\uFF08\u6B64\u524D\u9AD8\u5EA6\u94FE\u65AD\u88C2\u6574\u9875\u6EDA\uFF09\u3002
@@ -2934,14 +2926,15 @@ var design_tokens_default = `/* ================================================
   min-height: 0;
 }
 
-/* \u2014\u2014 \u8C03\u8BD5\u53F0 topBar\uFF08Apifox .topBar-eO3kd2\uFF09\u2014\u2014
-   position absolute / top 0 / right 10px / height 54px / padding 10px 0 3px /
-   z-index 9 / display flex / gap 8px\u3002\u9879\u76EE\u3001\u63A5\u53E3\u3001\u73AF\u5883\u4E09\u4E2A\u4E0B\u62C9 + \u4FDD\u5B58 / \u8FD0\u884C / \u66F4\u591A
+/* \u2014\u2014 \u8C03\u8BD5\u53F0 topBar \u2014\u2014
+   \u539F absolute \u65B9\u6848\uFF1Aposition absolute / top 0 / right 10px / height 54px /
+   padding 10px 0 3px / z-index 9 / display flex / gap 8px\u3002
+   \u9879\u76EE\u3001\u63A5\u53E3\u3001\u73AF\u5883\u4E09\u4E2A\u4E0B\u62C9 + \u4FDD\u5B58 / \u8FD0\u884C / \u66F4\u591A
    \u4E09\u4E2A 70px \u6309\u94AE\u5168\u5728\u8FD9\u91CC\uFF0C\u4E0D\u5728\u9875\u5934\u4E5F\u4E0D\u5728\u9875\u5C3E\u3002
    align-items \u7528 flex-start \u4E0D\u7528 center\uFF1A\u300C\u66F4\u591A\u300D\u662F <details>\uFF0C\u5C55\u5F00\u540E\u9AD8\u5EA6\u53D8\u5927\uFF0C
    \u5C45\u4E2D\u4F1A\u8BA9\u6309\u94AE\u4E0A\u4E0B\u8DF3\u3002 */
-/* \u9876\u680F\uFF08\u5BF9\u5E94 Apifox .topBar\uFF09\uFF1A\u53EA\u653E\u52A8\u4F5C\u6309\u94AE\uFF0C\u53F3\u5BF9\u9F50\u3002
-   Apifox \u7528 position: absolute \u628A\u5B83\u9489\u5728\u53F3\u4E0A\u89D2\u3001\u8BA9\u8BF7\u6C42\u884C\u4E0E\u5B83\u89C6\u89C9\u91CD\u53E0\uFF1B
+/* \u9876\u680F\uFF1A\u53EA\u653E\u52A8\u4F5C\u6309\u94AE\uFF0C\u53F3\u5BF9\u9F50\u3002
+   \u7EDD\u5BF9\u5B9A\u4F4D\u65B9\u6848\u4F1A\u628A\u5B83\u9489\u5728\u53F3\u4E0A\u89D2\u3001\u8BA9\u8BF7\u6C42\u884C\u4E0E\u5B83\u89C6\u89C9\u91CD\u53E0\uFF1B
    \u6211\u4EEC\u7684\u5BB9\u5668\u53EA\u6709 455~840px\uFF0C\u91CD\u53E0\u4F1A\u6321\u4F4F\u63A7\u4EF6\uFF0C\u6545\u6539\u4E3A\u6B63\u5E38\u6587\u6863\u6D41\u7684\u4E00\u884C\uFF0C
    \u53BB\u6389\u7EDD\u5BF9\u5B9A\u4F4D\u4E0E\u4E3A\u5B83\u8BA9\u4F4D\u7684 padding-top\u3002 */
 .pp-debug-topbar {
@@ -2962,7 +2955,7 @@ var design_tokens_default = `/* ================================================
   flex: 1;
   min-width: 0;
 }
-/* \u9876\u680F\u6309\u94AE\u7EC4\uFF08Apifox .actions-wrap > .save-button/.run-button/.more-button\uFF09\uFF1A
+/* \u9876\u680F\u6309\u94AE\u7EC4\uFF08\u4FDD\u5B58 / \u8FD0\u884C / \u66F4\u591A\u4E09\u4E2A\u52A8\u4F5C\u6309\u94AE\uFF09\uFF1A
    \u6BCF\u4E2A 70px \u5BBD\u3001\u5DE6\u95F4\u8DDD 10px\u3002 */
 .pp-debug-actions,
 .pp-debug-topbar .pp-overview-actions {
@@ -2977,7 +2970,7 @@ var design_tokens_default = `/* ================================================
   width: var(--debug-action-w);
   margin-left: var(--debug-gap);
 }
-/* \u300C\u66F4\u591A\u300D\uFF08Apifox .more-button + .actions-wrap \u5F39\u51FA\u5C42\uFF09\uFF1A\u6309\u94AE\u540C\u6837 70px\uFF1B
+/* \u300C\u66F4\u591A\u300D\uFF08\u6309\u94AE + \u5F39\u51FA\u5C42\uFF09\uFF1A\u6309\u94AE\u540C\u6837 70px\uFF1B
    \u5C55\u5F00\u540E\u83DC\u5355\u9879\u7AD6\u6392\u5728\u6309\u94AE\u6B63\u4E0B\u65B9\u53F3\u5BF9\u9F50\uFF0C\u9762\u677F = surface \u5E95 + 1px \u8FB9 + \u5706\u89D2 + \u9634\u5F71\u3002 */
 .pp-debug-more {
   position: relative;
@@ -3026,16 +3019,16 @@ var design_tokens_default = `/* ================================================
 }
 /* \u5143\u4FE1\u606F\u884C\uFF1A\u73AF\u5883\u9009\u62E9 + \u5B9E\u9645\u5730\u5740 + \u53D8\u91CF + \u5386\u53F2\u5165\u53E3\uFF0C\u538B\u6210\u4E00\u884C */
 /* \u901A\u7528\u4E24\u680F\uFF08\u5DE6\u5217\u8868 + \u53F3\u8BE6\u60C5\uFF09\uFF1Aschema / test \u4E24\u9875\u5171\u7528\u3002
-   debug \u9875\u4E0D\u7528\u5B83\u2014\u2014\u8C03\u8BD5\u53F0\u662F Apifox \u5355\u680F\u7ED3\u6784\uFF1Bmock/env/flow \u6709\u81EA\u5DF1\u7684\u540C\u6784\u5E03\u5C40\u7C7B\u3002 */
+   debug \u9875\u4E0D\u7528\u5B83\u2014\u2014\u8C03\u8BD5\u53F0\u662F\u5355\u680F\u7ED3\u6784\uFF1Bmock/env/flow \u6709\u81EA\u5DF1\u7684\u540C\u6784\u5E03\u5C40\u7C7B\u3002 */
 .pp-debug-layout {
   display: grid;
-  /* \u5DE6\u5217\u4E0E\u5DE5\u4F5C\u53F0\u5DE6\u9762\u677F\u540C\u5BBD\uFF08Apifox \u5DE6\u9762\u677F\u5B9E\u6D4B 270px\uFF0Clive-measure \xA71\uFF09\u3002
+  /* \u5DE6\u5217\u4E0E\u5DE5\u4F5C\u53F0\u5DE6\u9762\u677F\u540C\u5BBD\uFF08270px\uFF09\u3002
      --panel-w \u4FDD\u6301 240px \u4F9B\u5176\u5B83\u5904\u4F7F\u7528\uFF0C\u8FD9\u91CC\u5355\u72EC\u53D6 --sider-w\u3002 */
   grid-template-columns: var(--sider-w) minmax(0, 1fr);
-  /* \u8D34\u8FB9\u6574\u5217\uFF08live-measure \xA74.1\uFF09\uFF1A\u5DE6\u53F3\u4E24\u5217\u76F4\u63A5\u76F8\u90BB\uFF0C\u65E0\u95F4\u8DDD */
+  /* \u8D34\u8FB9\u6574\u5217\uFF1A\u5DE6\u53F3\u4E24\u5217\u76F4\u63A5\u76F8\u90BB\uFF0C\u65E0\u95F4\u8DDD */
   gap: 0;
   align-items: stretch;
-  /* \u6491\u6EE1\u7236\u7EA7\u5269\u4F59\u9AD8\u5EA6\uFF1AApifox \u5DE6\u6811\u662F\u901A\u9AD8\u6574\u5217\uFF08y41\u21921214\uFF09\uFF0C\u5185\u5BB9\u4E0D\u8DB3\u65F6\u4E5F\u5230\u5E95\u3002
+  /* \u6491\u6EE1\u7236\u7EA7\u5269\u4F59\u9AD8\u5EA6\uFF1A\u5DE6\u6811\u662F\u901A\u9AD8\u6574\u5217\uFF0C\u5185\u5BB9\u4E0D\u8DB3\u65F6\u4E5F\u5230\u5E95\u3002
      \u7236\u7EA7\u662F flex column\uFF0C\u7528 flex \u800C\u4E0D\u662F height:100%\uFF08\u540E\u8005\u5728 flex item \u4E0A\u4E0D\u53EF\u9760\uFF09\u3002 */
   flex: 1 1 auto;
   min-height: 0;
@@ -3188,10 +3181,10 @@ var design_tokens_default = `/* ================================================
   background: var(--accent-tint);
   border-radius: 2px;
 }
-/* \u5BFC\u5165\u5BFC\u51FA\u9875\uFF08Apifox\u300C\u5BFC\u5165\u5BFC\u51FA\u6570\u636E\u300D\u540C\u6784\uFF09\uFF1A\u9875\u7B7E\u5206\u533A + \u5DE6\u683C\u5F0F\u5217\u8868 + \u53F3\u5185\u5BB9\u3002
+/* \u5BFC\u5165\u5BFC\u51FA\u9875\uFF08\u300C\u5BFC\u5165\u5BFC\u51FA\u6570\u636E\u300D\u9875\uFF09\uFF1A\u9875\u7B7E\u5206\u533A + \u5DE6\u683C\u5F0F\u5217\u8868 + \u53F3\u5185\u5BB9\u3002
    \u539F\u6765\u300C\u5BFC\u5165 / \u5BFC\u51FA\u300D\u4E24\u5217\u5E76\u6392\uFF0C\u5404\u53EA\u5269 240px\uFF1Atextarea \u4E0E\u6309\u94AE\u7EC4\u90FD\u6362\u884C\uFF0C
    \u4EE3\u7801\u751F\u6210\u518D\u5355\u72EC\u5360\u4E00\u6574\u5F20\u5361\uFF0C\u4E09\u5757\u9AD8\u5EA6\u53C2\u5DEE\u3002 */
-/* \u5BFC\u5165\u5BFC\u51FA\u9875\u4E09\u5206\u533A\uFF1A\u8D34\u8FB9\u6574\u5217\uFF08live-measure \xA74.1 \u540C\u4E00\u53E3\u5F84\uFF09\uFF0C
+/* \u5BFC\u5165\u5BFC\u51FA\u9875\u4E09\u5206\u533A\uFF1A\u8D34\u8FB9\u6574\u5217\uFF08\u540C\u4E00\u53E3\u5F84\uFF09\uFF0C
    \u5DE6\u683C\u5F0F\u5217\u8868 168px \u7070\u5E95\u3001\u53F3\u4E3B\u533A\u767D\u5E95\uFF0C\u4E2D\u95F4 1px \u5206\u9694\u3002 */
 .pp-io-layout {
   display: flex;
@@ -3204,7 +3197,7 @@ var design_tokens_default = `/* ================================================
   overflow: hidden;
 }
 /* \u5206\u9694\u7EBF\u5DF2\u7531 .pp-tabs::before \u7EDF\u4E00\u753B\uFF08\u4E0D\u5360\u9AD8\u5EA6\uFF09\u3002\u6B64\u5904\u4E0D\u80FD\u518D\u5199 border-bottom\uFF1A
-   border-box \u4E0B min-height:48 + 1px border \u4F1A\u7B97\u51FA 49\uFF0C\u4E0E Apifox \u7684 48 \u5DEE 1px\u3002 */
+   border-box \u4E0B min-height:48 + 1px border \u4F1A\u7B97\u51FA 49\uFF0C\u4E0E 48 \u5DEE 1px\u3002 */
 .pp-io-body {
   display: grid;
   grid-template-columns: var(--sider-w) minmax(0, 1fr);
@@ -3240,7 +3233,7 @@ var design_tokens_default = `/* ================================================
   }
 }
 /* \u5BFC\u5165\u5BFC\u51FA\u9875\u5DE6\u5217\u540C\u65F6\u6302 .pp-io-side \u4E0E .pp-panel\uFF1A\u5185\u8FB9\u8DDD/\u5E95\u8272\u4EE5 .pp-panel \u4E3A\u51C6
-   \uFF08\u767D\u5E95\u8D34\u8FB9 + \u53F3\u5206\u9694\u7EBF\uFF09\uFF0C\u4E0E\u5176\u4F59\u4E03\u9875\u5DE6\u9762\u677F\u4E00\u81F4\uFF08live-measure \xA79\uFF09\u3002
+   \uFF08\u767D\u5E95\u8D34\u8FB9 + \u53F3\u5206\u9694\u7EBF\uFF09\uFF0C\u4E0E\u5176\u4F59\u4E03\u9875\u5DE6\u9762\u677F\u4E00\u81F4\u3002
    .pp-io-side \u53EA\u4FDD\u7559\u5B83\u81EA\u5DF1\u7684\u6392\u7248\u804C\u8D23\u3002 */
 /* \u5DE6\u683C\u5F0F\u5217\u8868\uFF1A\u5DF2\u4F5C\u4E3A .pp-split \u7B2C\u4E00\u5217\uFF08\u8FB9\u6846/\u5BBD\u5EA6\u7531 .pp-panel \u63D0\u4F9B\uFF09\uFF0C
    \u8FD9\u91CC\u53EA\u4FDD\u7559\u7EB5\u5411\u6392\u5E03\u4E0E\u95F4\u8DDD\u3002 */
@@ -3349,12 +3342,12 @@ var design_tokens_default = `/* ================================================
   margin-top: var(--sp-2);
   min-width: 0;
 }
-/* \u73AF\u5883\u9875\uFF08Apifox\u300C\u73AF\u5883\u7BA1\u7406\u300D\u540C\u6784\uFF09\uFF1A\u5DE6\u73AF\u5883\u5217\u8868 + \u53F3\u7F16\u8F91\u533A\u3002
+/* \u73AF\u5883\u9875\uFF08\u73AF\u5883\u7BA1\u7406\u9875\uFF09\uFF1A\u5DE6\u73AF\u5883\u5217\u8868 + \u53F3\u7F16\u8F91\u533A\u3002
    \u5DE6\u5217\u5BBD\u4E0E\u6587\u6863\u9875\u76EE\u5F55\u6811\u5171\u7528 --panel-w\uFF0C\u53F3\u533A\u9876\u4E0A\u662F\u9875\u7B7E\uFF08\u73AF\u5883\u53D8\u91CF / \u5168\u5C40\u53D8\u91CF / \u4F18\u5148\u7EA7\uFF09\u3002
    \u539F\u6765\u7684\u4E00\u884C\u4E09\u5361\u5728 500px \u4E3B\u533A\u91CC\u6BCF\u5361\u53EA\u5269 250px\uFF0C\u53D8\u91CF\u8868\u8981\u6A2A\u5411\u6EDA\u52A8\u3001
-   \u4F18\u5148\u7EA7\u5361\u8BF4\u660E\u9010\u5B57\u6298\u884C\uFF0C\u64CD\u4F5C\u8DEF\u5F84\u4E5F\u4E0D\u5BF9\u2014\u2014\u5207\u6362\u73AF\u5883\u5728\u5DE6\u3001\u7F16\u8F91\u5728\u53F3\u624D\u5BF9\u5F97\u4E0A Apifox\u3002 */
+   \u4F18\u5148\u7EA7\u5361\u8BF4\u660E\u9010\u5B57\u6298\u884C\uFF0C\u64CD\u4F5C\u8DEF\u5F84\u4E5F\u4E0D\u5BF9\u2014\u2014\u5E94\u4E3A\u5207\u6362\u73AF\u5883\u5728\u5DE6\u3001\u7F16\u8F91\u5728\u53F3\u3002 */
 /* \u2014\u2014 \u56DB\u4E2A\u300C\u5DE6\u5217\u8868 + \u53F3\u7F16\u8F91\u300D\u9875\u7684 layout \u7C7B \u2014\u2014
-   live-measure \xA79\uFF1AApifox \u6BCF\u9875\u53EA\u6709\u300C\u5DE6\u9762\u677F 270 + \u53F3\u5185\u5BB9\u300D\u4E24\u5217\uFF0C\u5DE6\u9762\u677F\u901A\u9AD8\u6574\u5217\u3002
+   \u6BCF\u9875\u53EA\u6709\u300C\u5DE6\u9762\u677F 270 + \u53F3\u5185\u5BB9\u300D\u4E24\u5217\uFF0C\u5DE6\u9762\u677F\u901A\u9AD8\u6574\u5217\u3002
    \u4E24\u5217\u7684\u804C\u8D23\u5DF2\u4E0A\u79FB\u5230 .pp-split\uFF08\u9875\u6839\u76F4\u63A5\u7528\u5B83\uFF09\uFF0C\u8FD9\u91CC\u53EA\u627F\u62C5\u300C\u53F3\u5217\u5185\u90E8\u7EB5\u5411\u6392\u5E03\u300D\uFF0C
    \u6545\u7531\u4E24\u5217 grid \u6539\u4E3A\u5355\u5217 flex column\uFF0C\u4FDD\u7559\u7C7B\u540D\uFF08pages-b \u6709\u7C7B\u540D\u65AD\u8A00\uFF09\u3002 */
 .pp-env-layout {
@@ -3495,7 +3488,7 @@ var design_tokens_default = `/* ================================================
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* \u5C3A\u5BF8\u8D70\u672C\u5730 Apifox \u5C3A\u5BF8\u4F53\u7CFB --icon-lg\uFF08origin/master \u539F\u7528 --pill-h\uFF0C\u4E24 token \u5408\u5E76\u540E\u5747\u5728\uFF09 */
+  /* \u5C3A\u5BF8\u8D70\u672C\u5730\u5C3A\u5BF8\u4F53\u7CFB --icon-lg\uFF08origin/master \u539F\u7528 --pill-h\uFF0C\u4E24 token \u5408\u5E76\u540E\u5747\u5728\uFF09 */
   width: calc(var(--icon-lg));
   height: calc(var(--icon-lg));
   font-size: var(--fs-12);
@@ -3654,7 +3647,7 @@ var design_tokens_default = `/* ================================================
 }
 /* \u9875\u7B7E\u4F53\uFF1A\u4E0E\u9875\u7B7E\u6761\u4E4B\u95F4\u7559 8px\uFF0C\u5185\u5BB9\u533A\u81EA\u5DF1\u6EDA\u52A8 */
 /* \u9875\u7B7E\u5185\u5BB9\u4F53\uFF1A\u9876\u90E8\u95F4\u8DDD\u5DF2\u7531 .pp-tab-pane \u7684 padding-top(16) \u63D0\u4F9B\uFF0C
-   \u8FD9\u91CC\u4E0D\u518D\u53E0\u52A0 margin-top\uFF08Apifox .subTitle \u7684 margin-top:16 \u5C31\u662F\u4ECE\u9875\u7B7E\u6761\u4E0B\u6CBF\u7B97\u7684\uFF0C
+   \u8FD9\u91CC\u4E0D\u518D\u53E0\u52A0 margin-top\uFF08\u526F\u6807\u9898\u7684 margin-top:16 \u5C31\u662F\u4ECE\u9875\u7B7E\u6761\u4E0B\u6CBF\u7B97\u7684\uFF0C
    \u4E24\u5C42\u53E0\u52A0\u4F1A\u53D8\u6210 24\uFF09\u3002 */
 .pp-debug-tabbody {
   min-width: 0;
@@ -3671,19 +3664,19 @@ var design_tokens_default = `/* ================================================
   padding: var(--card-pad);
   min-width: 0;
 }
-/* \u2014\u2014 \u8C03\u8BD5\u53F0\u8BF7\u6C42\u884C\uFF08Apifox .container-ZbOHiC .main-input-bar \u65B0\u7248\u5B9E\u6D4B\uFF09\u2014\u2014
-   .main-input-bar: padding 12px 20px\uFF1B.url-col: 32px \u9AD8\u30018px \u5706\u89D2\u30014px \u5185\u8FB9\u8DDD\u30014px gap\u3001\u7070\u5E95\u3002
+/* \u2014\u2014 \u8C03\u8BD5\u53F0\u8BF7\u6C42\u884C\uFF08\u65B0\u7248\u5B9E\u6D4B\uFF09\u2014\u2014
+   \u8BF7\u6C42\u884C padding 12px 20px\uFF1BURL \u5BB9\u5668 32px \u9AD8\u30018px \u5706\u89D2\u30014px \u5185\u8FB9\u8DDD\u30014px gap\u3001\u7070\u5E95\u3002
    \u7ED3\u6784 = \u5916\u5C42\u4E00\u884C\uFF08.pp-url-row\uFF09\uFF1A\u5DE6\u4FA7\u7070\u5E95\u5BB9\u5668\uFF08.pp-url-bar\uFF09\u88C5 method/baseUrl/path\uFF0C
    \u53F3\u4FA7\u72EC\u7ACB\u53D1\u9001\u7EC4\u3002\u7070\u5E95\u628A\u300C\u4E00\u4E2A\u8BF7\u6C42\u5730\u5740\u300D\u6846\u6210\u4E00\u4E2A\u6574\u4F53\uFF0C\u6BD4\u4E09\u4E2A\u5E76\u6392\u63A7\u4EF6\u6E05\u695A\u3002 */
 .pp-url-row {
-  /* Apifox .main-input-bar \u65B0\u7248\uFF1Apadding 12px 20px\uFF0C\u672C\u8EAB\u6CA1\u6709 height\u2014\u2014
-     32px \u7531\u7070\u5E95\u80F6\u56CA .pp-url-bar\uFF08.url-col\uFF09\u627F\u62C5\u3002\u884C\u4E0A\u5199\u6B7B\u9AD8\u5EA6\u4F1A\u8BA9\u80F6\u56CA\u4E0E\u53D1\u9001\u7EC4\u9519\u4F4D\u3002 */
+  /* \u8BF7\u6C42\u884C\u65B0\u7248\uFF1Apadding 12px 20px\uFF0C\u672C\u8EAB\u6CA1\u6709 height\u2014\u2014
+     32px \u7531\u7070\u5E95\u80F6\u56CA .pp-url-bar \u627F\u62C5\u3002\u884C\u4E0A\u5199\u6B7B\u9AD8\u5EA6\u4F1A\u8BA9\u80F6\u56CA\u4E0E\u53D1\u9001\u7EC4\u9519\u4F4D\u3002 */
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
   gap: var(--sp-2);
   padding: var(--sp-3) var(--sp-5);
-  /* Apifox .main-input-bar \u5B9E\u6D4B position: sticky\uFF08live-measure \xA73\uFF09\uFF1A\u6EDA\u53C2\u6570\u8868\u65F6\u8BF7\u6C42\u884C\u5E38\u9A7B\u9876\u90E8 */
+  /* \u8BF7\u6C42\u884C\u5B9E\u6D4B position: sticky\uFF1A\u6EDA\u53C2\u6570\u8868\u65F6\u8BF7\u6C42\u884C\u5E38\u9A7B\u9876\u90E8 */
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
@@ -3715,8 +3708,8 @@ var design_tokens_default = `/* ================================================
 }
 /* \u65B9\u6CD5\u4E0B\u62C9\uFF1A\u80F6\u56CA\u5F62\u6001\uFF0C\u5BBD\u5EA6\u56FA\u5B9A\u4E0D\u6296\u52A8 */
 .pp-url-method {
-  /* Apifox .url-col-method\uFF1Apadding 1px 8px / radius 4px / \u65B9\u6CD5\u8272\u5E95 / \u5B57\u53F7 14\u3002
-     Apifox \u7528 method \u8272\u5E95\uFF0C\u8FD9\u91CC\u7528\u4E2D\u6027 --bg-hover + data-method \u4FDD\u7559\u8BED\u4E49\u8272\uFF08\u5176\u4F59\u9875\u9762\u5171\u7528\uFF09\u3002 */
+  /* \u65B9\u6CD5\u5FBD\u6807\uFF1Apadding 1px 8px / radius 4px / \u65B9\u6CD5\u8272\u5E95 / \u5B57\u53F7 14\u3002
+     \u8FD9\u91CC\u7528\u4E2D\u6027 --bg-hover + data-method \u4FDD\u7559\u8BED\u4E49\u8272\uFF08\u5176\u4F59\u9875\u9762\u5171\u7528\uFF09\u3002 */
   flex: none;
   width: var(--col-sm);
   /* \u80F6\u56CA\u5185\u5D4C\u63A7\u4EF6\uFF1A\u5BB9\u5668 --ctl-h(32) \u2212 \u4E0A\u4E0B\u5404 --sp-1(4) = 24 \u5185\u9AD8\u3002
@@ -3740,10 +3733,10 @@ var design_tokens_default = `/* ================================================
 .pp-select.pp-url-method[data-method="OPTIONS"],
 .pp-select.pp-url-method[data-method="TRACE"]   { color: var(--method-other); border-color: var(--method-other); }
 /* baseUrl \u6BB5\uFF08\u672C\u5730\uFF09\uFF1A\u53EA\u8BFB\u6587\u672C\uFF0C\u7A84\u5BB9\u5668\u76F4\u63A5\u9690\u85CF\uFF08\u5B8C\u6574\u5730\u5740\u5728 meta \u884C\uFF09\uFF1B
-   baseUrl / path \u80F6\u56CA\uFF08origin/master\uFF09\uFF1AApifox \u628A\u4E24\u8005\u62C6\u6210\u72EC\u7ACB\u7684\u5706\u89D2\u5757\uFF0C\u89C6\u89C9\u4E0A\u533A\u5206\u300C\u73AF\u5883\u57DF\u300D\u4E0E\u300C\u8DEF\u5F84\u300D */
+   baseUrl / path \u80F6\u56CA\uFF08origin/master\uFF09\uFF1A\u4E24\u8005\u62C6\u6210\u72EC\u7ACB\u7684\u5706\u89D2\u5757\uFF0C\u89C6\u89C9\u4E0A\u533A\u5206\u300C\u73AF\u5883\u57DF\u300D\u4E0E\u300C\u8DEF\u5F84\u300D */
 .pp-url-pill {
-  /* Apifox .url-col-base-url\uFF1Afont-size 14 / nowrap / ellipsis / radius sm\u3002
-     \u9AD8\u5EA6\u53D6\u5BB9\u5668\u5185\u9AD8 --ctl-h-sm\uFF0832px \u5BB9\u5668 \u2212 \u4E0A\u4E0B\u5404 4px padding\uFF09\uFF0C\u4E0E Apifox \u7684 32px
+  /* baseUrl \u80F6\u56CA\uFF1Afont-size 14 / nowrap / ellipsis / radius sm\u3002
+     \u9AD8\u5EA6\u53D6\u5BB9\u5668\u5185\u9AD8 --ctl-h-sm\uFF0832px \u5BB9\u5668 \u2212 \u4E0A\u4E0B\u5404 4px padding\uFF09\uFF0C\u4E0E 32px
      \u89C6\u89C9\u7B49\u4EF7\uFF0C\u4F46\u4E0D\u4F1A\u6491\u51FA\u80F6\u56CA\u8FB9\u6846\u3002 */
   display: inline-flex;
   align-items: center;
@@ -3763,7 +3756,7 @@ var design_tokens_default = `/* ================================================
 }
 /* \u8DEF\u5F84\u8F93\u5165\uFF1A\u5BB9\u5668\u5185\u65E0\u8FB9\u6846\u65E0\u5E95\u8272\uFF0C\u805A\u7126\u65F6\u5BB9\u5668\u81EA\u5DF1\u6362\u4E3B\u8272\u8FB9\u6846 */
 .pp-url-row > .pp-url-bar > .pp-input {
-  /* \u5BB9\u5668 32px \u2212 \u4E0A\u4E0B\u5404 4px padding = 24px \u5185\u9AD8\uFF0C\u4E0E Apifox .url-col-path \u7684 32px
+  /* \u5BB9\u5668 32px \u2212 \u4E0A\u4E0B\u5404 4px padding = 24px \u5185\u9AD8\uFF0C\u4E0E 32px
      \u884C\u76D2\u89C6\u89C9\u4E00\u81F4\uFF0C\u4F46\u4E0D\u6491\u7834\u80F6\u56CA\u8FB9\u6846 */
   flex: 1;
   /* \u8DEF\u5F84\u8F93\u5165\u4E0D\u8BBE\u4E0A\u9650\u5BBD\uFF08origin/master\uFF09\uFF1A\u5403\u6EE1\u7070\u5E95\u80F6\u56CA\u5269\u4F59\u5BBD\u5EA6 */
@@ -3788,7 +3781,7 @@ var design_tokens_default = `/* ================================================
     display: none;
   }
 }
-/* \u53D1\u9001\u533A\u4E09\u6309\u94AE\uFF08Apifox \u5B9E\u6D4B\uFF1A\u53D1 \u9001 \xB7 \u6682 \u5B58 \xB7 \u4FDD\u5B58\u4E3A\u7528\u4F8B\uFF0Clive-measure \xA73\uFF09\u2014\u2014
+/* \u53D1\u9001\u533A\u4E09\u6309\u94AE\uFF08\u53D1 \u9001 \xB7 \u6682 \u5B58 \xB7 \u4FDD\u5B58\u4E3A\u7528\u4F8B\uFF09\u2014\u2014
    \u4E09\u4E2A\u5E73\u7EA7\u6587\u5B57\u6309\u94AE\u3001\u5404 70px\uFF08--debug-action-w\uFF09\u30018px \u95F4\u8DDD\u3002
    \u672C\u5730\uFF08HEAD\uFF09\u9875\u9762\u53EA\u6709 .pp-send-bar \u4E00\u79CD\u5F62\u6001\uFF1Borigin/master \u7684 .pp-send-group
    \u662F master \u7248\u9875\u9762\u7684\u53D1\u9001\u7EC4\uFF08\u4E3B\u6309\u94AE + 28px \u4E0B\u62C9\uFF09\uFF0C\u4E24\u6761\u5F62\u6001\u5E76\u5B58\u4FDD\u7559\u3002 */
@@ -3828,14 +3821,13 @@ var design_tokens_default = `/* ================================================
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
 }
-/* \u5206\u7EC4\u6807\u9898\uFF1A\u5DE6\u8FB9 3px \u4E3B\u8272\u7AD6\u7EBF + \u5DE6\u5185\u8FB9\u8DDD 10px + 16px \u5B57
-   \uFF08Apifox .apiDebug .group-title \u539F\u6587\uFF1Aborder-left:3px; margin-left:2px; padding-left:10px; font-size:16px\uFF09 */
+/* \u5206\u7EC4\u6807\u9898\uFF1A\u5DE6\u8FB9 3px \u4E3B\u8272\u7AD6\u7EBF + \u5DE6\u5185\u8FB9\u8DDD 10px + 16px \u5B57 */
 .pp-group-title {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   margin: var(--sp-2) 0 var(--sp-1) var(--sp-1);
-  /* 10px \u4E0D\u5728 4/8/12 \u523B\u5EA6\u4E0A\uFF0C\u4F46\u8FD9\u662F Apifox \u539F\u6587\u503C\uFF0C\u5199 calc \u4FDD\u6301\u53EF\u8FFD\u6EAF */
+  /* 10px \u4E0D\u5728 4/8/12 \u523B\u5EA6\u4E0A\uFF0C\u6309\u65E2\u6709\u539F\u503C\u4FDD\u7559\uFF0C\u5199 calc \u4FDD\u6301\u53EF\u8FFD\u6EAF */
   padding-left: calc(var(--sp-2) + var(--sp-1) / 2);
   font-size: var(--fs-16);
   line-height: var(--lh-24);
@@ -3845,7 +3837,7 @@ var design_tokens_default = `/* ================================================
 }
 
 /* \u2014\u2014 \u6D41\u7A0B\u56FE\u5BB9\u5668 \u2014\u2014 */
-/* \u6D41\u7A0B\u56FE\u9875\uFF08Apifox \u6D4B\u8BD5\u573A\u666F\u540C\u6784\uFF09\uFF1A\u5DE6\u6B65\u9AA4\u5217\u8868 + \u53F3\u753B\u5E03 + \u4E0B\u65B9\u5C5E\u6027\u9762\u677F\u3002
+/* \u6D41\u7A0B\u56FE\u9875\uFF08\u6D4B\u8BD5\u573A\u666F\u9875\uFF09\uFF1A\u5DE6\u6B65\u9AA4\u5217\u8868 + \u53F3\u753B\u5E03 + \u4E0B\u65B9\u5C5E\u6027\u9762\u677F\u3002
    \u753B\u5E03\u5E38\u9A7B\uFF0C\u6539\u4EFB\u4E00\u6B65\u5373\u65F6\u91CD\u7ED8\uFF1B\u4E0D\u518D\u7528\u300C\u6574\u5BBD\u753B\u5E03 + \u6574\u5BBD\u8868\u683C\u300D\u4E0A\u4E0B\u5806\u53E0\u2014\u2014
    \u8868\u683C\u5728 500px \u4E3B\u533A\u91CC\u8981\u6A2A\u5411\u6EDA 640px\uFF0C\u6539\u4E00\u6B65\u5F97\u6765\u56DE\u6EDA\u4E24\u6B21\u3002 */
 .pp-flow-layout {
@@ -3954,7 +3946,7 @@ var design_tokens_default = `/* ================================================
   gap: var(--sp-4);
   min-width: 0;
 }
-/* \u6D41\u7A0B\u56FE\u753B\u5E03\uFF08\u672C\u5730 Apifox \u540C\u6784\uFF0Cgit \u81EA\u52A8\u5408\u5E76\u65F6\u88AB\u541E\uFF0C\u6309 ours \u8865\u56DE\uFF09\uFF1A
+/* \u6D41\u7A0B\u56FE\u753B\u5E03\uFF08\u672C\u5730\u7ED3\u6784\uFF0Cgit \u81EA\u52A8\u5408\u5E76\u65F6\u88AB\u541E\uFF0C\u6309 ours \u8865\u56DE\uFF09\uFF1A
    \u5361\u7247\u5BB9\u5668 + svg \u6A2A\u5411\u6EDA\u52A8\uFF0C\u7A84\u5BB9\u5668\u7ED9 svg 620px \u53EF\u8BFB\u4E0B\u9650 */
 .pp-flow-canvas {
   min-width: 0;
@@ -4126,19 +4118,18 @@ var design_tokens_default = `/* ================================================
 /* ============================================================
 /* ============================================================
    \u5DE5\u4F5C\u53F0\u9AA8\u67B6 v3\uFF1A\u9876\u680F 48px + \u5DE6\u4FA7 240px \u6587\u5B57\u5BFC\u822A + 44px \u9875\u7B7E\u6761
-   \u6570\u503C\u5168\u90E8\u5BF9\u9F50 Apifox 2.8.55 \u5B9E\u6D4B\uFF08docs/apifox-visual-parity-spec.md\uFF09\uFF1A
-     \u9876\u680F --ui-layout-header-height: 48px\uFF0C\u5185\u8FB9\u8DDD 0 50px
-     \u5DE6\u4FA7 .sider-bxNtfB: width 240px / padding 20px / \u83DC\u5355\u9879\u9AD8 32px / \u5206\u7EC4\u9AD8 24px
-     \u9875\u7B7E\u6761 --app-main-tabs-height: 44px
+   \u9876\u680F\u9AD8 48px\u3001\u5185\u8FB9\u8DDD 0 50px\uFF1B
+   \u5DE6\u4FA7\u5BBD 240px / \u5185\u8FB9\u8DDD 20px / \u83DC\u5355\u9879\u9AD8 32px / \u5206\u7EC4\u9AD8 24px\uFF1B
+   \u9875\u7B7E\u6761\u9AD8 44px\u3002
    \u539F 64px \u56FE\u6807\u8F68 + \u6D6E\u5C42\u4E8C\u7EA7\u83DC\u5355\u5DF2\u5E9F\u5F03\uFF1A\u56FE\u6807\u4E0B\u7684\u5C0F\u5B57\u4ECD\u4E0D\u8DB3\u4EE5\u8BA9\u4EBA\u4E00\u773C\u8BA4\u51FA\u529F\u80FD\uFF0C
-   \u4E14\u4E8C\u7EA7\u85CF\u5728\u6D6E\u5C42\u91CC\u591A\u4E00\u6B21\u70B9\u51FB\uFF1BApifox \u7528 240px \u5E38\u9A7B\u6587\u5B57\u83DC\u5355\uFF0C\u8FD9\u91CC\u7167\u505A\u3002
+   \u4E14\u4E8C\u7EA7\u85CF\u5728\u6D6E\u5C42\u91CC\u591A\u4E00\u6B21\u70B9\u51FB\uFF1B\u6539\u7528 240px \u5E38\u9A7B\u6587\u5B57\u83DC\u5355\u3002
    ============================================================ */
 
 /* \u2014\u2014 \u5DE5\u4F5C\u53F0\uFF1A\u9876\u680F + sider/\u4E3B\u533A \u4E24\u884C\u4E24\u5217 \u2014\u2014 */
 .pp-workbench-v2 {
   display: grid;
-  /* Apifox \u5B9E\u6D4B\uFF1A\u5916\u5C42 80px \u56FE\u6807\u8F68\u8D2F\u7A7F\u5168\u9AD8\uFF08x0\u219280\uFF09\uFF0C\u9876\u680F\u4E0E\u5DE5\u4F5C\u533A\u5728\u5B83\u53F3\u4FA7
-     \uFF08.webTitleBar x=80\uFF0Clive-measure \xA76 \xA78#14\uFF09\u3002\u6545\u8FD9\u91CC\u662F\u300C\u8F68 80px | \u4E3B\u4F53\u300D\u4E24\u5217\uFF0C
+  /* \u5916\u5C42\u56FE\u6807\u8F68\u8D2F\u7A7F\u5168\u9AD8\uFF0C\u9876\u680F\u4E0E\u5DE5\u4F5C\u533A\u5728\u5B83\u53F3\u4FA7\u3002
+     \u6545\u8FD9\u91CC\u662F\u300C\u56FE\u6807\u8F68 | \u4E3B\u4F53\u300D\u4E24\u5217\uFF0C
      \u4E3B\u4F53\u5185\u90E8\u518D\u662F\u300C\u9876\u680F 40px / shell\u300D\u4E24\u884C\u3002 */
   grid-template-columns: var(--rail-w) minmax(0, 1fr);
   height: 100%;
@@ -4148,7 +4139,7 @@ var design_tokens_default = `/* ================================================
   container-type: inline-size;
   container-name: ppshell;
 }
-/* \u4E3B\u4F53\u5217\uFF1A\u9876\u680F + shell\uFF08\u9876\u680F\u56E0\u6B64\u4ECE x=80 \u5F00\u59CB\uFF0C\u4E0E Apifox \u4E00\u81F4\uFF09 */
+/* \u4E3B\u4F53\u5217\uFF1A\u9876\u680F + shell */
 .pp-workbench-main {
   display: grid;
   grid-template-rows: var(--topbar-h) minmax(0, 1fr);
@@ -4156,9 +4147,9 @@ var design_tokens_default = `/* ================================================
   min-height: 0;
 }
 
-/* \u2014\u2014 \u5916\u5C42 80px \u56FE\u6807\u8F68\uFF08Apifox .container-u0LQY9 \u5B9E\u6D4B\uFF0Clive-measure \xA76\uFF09\u2014\u2014
-   \u8F68\u5E95 --bg-app\u3001\u5185\u5C42 72 \u5C45\u4E2D\u3001\u9879 72\xD764 \u5706\u89D2 10\u3001\u56FE\u6807 20 \u5728\u4E0A\u6587\u5B57 12 \u5728\u4E0B\u3002
-   \u6FC0\u6D3B\u6001\u53EA\u6362\u56FE\u6807/\u6587\u5B57\u8272\uFF0C\u4E0D\u6362\u5E95\uFF08Apifox nav-item-active \u53EA\u6539\u8272\uFF09\u3002 */
+/* \u2014\u2014 \u5916\u5C42\u56FE\u6807\u8F68 \u2014\u2014
+   \u8F68\u5E95 --bg-app\u3001\u5185\u5C42\u5C45\u4E2D\u3001\u9879\u5706\u89D2\u3001\u56FE\u6807 20 \u5728\u4E0A\u6587\u5B57 12 \u5728\u4E0B\u3002
+   \u6FC0\u6D3B\u6001\u53EA\u6362\u56FE\u6807/\u6587\u5B57\u8272\uFF0C\u4E0D\u6362\u5E95\u3002 */
 .pp-rail {
   display: flex;
   flex-direction: column;
@@ -4175,7 +4166,7 @@ var design_tokens_default = `/* ================================================
   gap: var(--rail-gap);
   min-height: 0;
   /* \u6491\u6EE1\u8F68\u9AD8\uFF0C\u8BA9 .pp-rail-foot \u7684 margin-top: auto \u80FD\u628A\u5B83\u63A8\u5230\u5E95\u90E8\u533A
-     \uFF08Apifox \u5E95\u90E8\u533A y511 \u5728 divider y486 \u4E4B\u540E\uFF0C\u4E0D\u8D34\u89C6\u53E3\u5E95\uFF0C\u6545 foot \u7528 auto \u800C\u975E fixed\uFF09 */
+     \uFF08\u5E95\u90E8\u533A\u4E0D\u8D34\u89C6\u53E3\u5E95\uFF0C\u6545 foot \u7528 auto \u800C\u975E fixed\uFF09 */
   flex: 1 1 auto;
 }
 .pp-rail-logo {
@@ -4186,8 +4177,8 @@ var design_tokens_default = `/* ================================================
   height: var(--rail-logo-h);
   color: var(--accent);
   flex: none;
-  /* Apifox logo \u533A\u662F 40\xD740 \u5706\u89D2\u56FE\u6807 + \u4E0A\u4E0B\u7559\u767D\uFF08\u5B9E\u6D4B .mb-4 x20 y0 40\xD790\uFF09\uFF0C
-     \u8FD9\u91CC\u628A\u56FE\u6807\u672C\u8EAB\u505A\u6210 40\xD740 \u4E3B\u8272\u5E95\u5757\uFF0C\u89C6\u89C9\u91CD\u91CF\u4E0E Apifox \u4E00\u81F4 */
+  /* logo \u533A\u662F 40\xD740 \u5706\u89D2\u56FE\u6807 + \u4E0A\u4E0B\u7559\u767D\uFF0C
+     \u8FD9\u91CC\u628A\u56FE\u6807\u672C\u8EAB\u505A\u6210 40\xD740 \u4E3B\u8272\u5E95\u5757\uFF0C\u89C6\u89C9\u91CD\u91CF\u76F8\u5F53 */
   border-radius: var(--rail-radius);
 }
 .pp-rail-logo > svg {
@@ -4273,7 +4264,7 @@ var design_tokens_default = `/* ================================================
   color: var(--fg);
   background: var(--bg-hover);
 }
-/* \u2014\u2014 \u4E09\u5C42\u6811\u8282\u70B9\uFF08Apifox .ui-tree-treenode \u5B9E\u6D4B\uFF0Clive-measure \xA77\uFF09\u2014\u2014
+/* \u2014\u2014 \u4E09\u5C42\u6811\u8282\u70B9 \u2014\u2014
    \u884C\u9AD8 29\uFF08\u5206\u7EC4 35\uFF09\u3001\u7F29\u8FDB\u6B65\u957F 16\u3001\u7BAD\u5934 16\xD716\u3001\u8BA1\u6570\u62FC\u5728\u6807\u9898\u6587\u672C\u91CC\u3002 */
 .pp-tree-node {
   display: flex;
@@ -4306,7 +4297,7 @@ var design_tokens_default = `/* ================================================
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* Apifox \u5C55\u5F00\u7BAD\u5934\u5B9E\u6D4B 16\xD716\uFF08live-measure \xA77\uFF09\u300210px \u7684 \u25B8/\u25BE \u5728 14px \u6B63\u6587\u65C1\u51E0\u4E4E\u770B\u4E0D\u89C1\uFF0C
+  /* \u5C55\u5F00\u7BAD\u5934\u53D6 16\xD716\u300210px \u7684 \u25B8/\u25BE \u5728 14px \u6B63\u6587\u65C1\u51E0\u4E4E\u770B\u4E0D\u89C1\uFF0C
      \u53D6 12px \u8BA9\u4E09\u89D2\u4E0E\u6587\u5B57\u57FA\u7EBF\u9F50\u5E73\uFF0C\u5C3A\u5BF8\u4ECD\u7531 16\xD716 \u76D2\u7EA6\u675F\u3002 */
   font-size: var(--fs-12);
   line-height: var(--lh-18);
@@ -4331,7 +4322,7 @@ var design_tokens_default = `/* ================================================
   accent-color: var(--accent);
   cursor: pointer;
 }
-/* \u4FA7\u680F\u9879\u76EE\u540D\u884C\uFF08Apifox .container-Bxjone 254\xD740\uFF0Clive-measure \xA77\uFF09 */
+/* \u4FA7\u680F\u9879\u76EE\u540D\u884C\uFF08254\xD740\uFF09 */
 .pp-sider-title {
   display: flex;
   align-items: center;
@@ -4360,11 +4351,11 @@ var design_tokens_default = `/* ================================================
   border-radius: var(--radius-xs);
 }
 .pp-shell {
-  /* Apifox \u5B9E\u6D4B\u53EA\u6709\u300C\u56FE\u6807\u8F68 80 + \u5DE6\u9762\u677F 270 + \u4E3B\u533A\u300D\u4E24\u5217\uFF08live-measure \xA710\uFF1A
-     /api-detail\u3001/api-test\u3001/doc\u3001/history \u56DB\u4E2A\u8DEF\u7531\u7684 .panel-group-panel-wrapper
-     \u90FD\u53EA\u6709 1 \u4E2A 270 \u5217\uFF0C\u5DE6\u9762\u677F\u5185\u5BB9\u968F rail \u4E00\u7EA7\u9879\u5207\u6362\uFF09\u3002
+  /* \u5E03\u5C40\u53EA\u6709\u300C\u56FE\u6807\u8F68 + \u5DE6\u9762\u677F 270 + \u4E3B\u533A\u300D\u4E24\u5217\uFF1A
+     /api-detail\u3001/api-test\u3001/doc\u3001/history \u56DB\u4E2A\u8DEF\u7531\u7684\u5DE6\u9762\u677F
+     \u90FD\u53EA\u6709 1 \u4E2A 270 \u5217\uFF0C\u5DE6\u9762\u677F\u5185\u5BB9\u968F rail \u4E00\u7EA7\u9879\u5207\u6362\u3002
      \u6B64\u524D\u8FD9\u91CC\u8FD8\u6709\u7B2C\u4E8C\u5217\u5E38\u9A7B\u4FA7\u680F .pp-sider\uFF0812 \u6761\u8DEF\u7531\uFF09\uFF0C\u4E24\u5217 270 \u5408\u8BA1 540px
-     \u628A\u4E3B\u533A\u538B\u5230 1090 \u2014\u2014 \u4E0E Apifox \u5B8C\u5168\u4E0D\u4E00\u81F4\u3002\u4FA7\u680F\u5DF2\u5220\u9664\uFF0C12 \u6761\u8DEF\u7531\u6539\u4E3A
+     \u628A\u4E3B\u533A\u538B\u5230 1090 \u2014\u2014 \u4E0E\u57FA\u51C6\u5E03\u5C40\u4E0D\u7B26\u3002\u4FA7\u680F\u5DF2\u5220\u9664\uFF0C12 \u6761\u8DEF\u7531\u6539\u4E3A
      rail \u9879\u70B9\u51FB\u540E\u7684\u4E8C\u7EA7\u6D6E\u5C42\uFF08.pp-menu\uFF09\uFF0C\u4E3B\u533A\u56E0\u6B64\u62FF\u56DE 270px\u3002 */
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -4372,8 +4363,8 @@ var design_tokens_default = `/* ================================================
   position: relative;
 }
 
-/* \u2014\u2014 \u4FA7\u680F\u5E38\u9A7B\u83DC\u5355\u5DF2\u5220\u9664\uFF08live-measure \xA710\uFF09\u2014\u2014
-   Apifox \u53EA\u6709\u4E00\u5217 270 \u5DE6\u9762\u677F\uFF0C12 \u6761\u8DEF\u7531\u4E0D\u518D\u662F\u5E38\u9A7B\u5217\u8868\uFF0C\u6539\u4E3A rail \u9879\u70B9\u51FB\u540E\u7684
+/* \u2014\u2014 \u4FA7\u680F\u5E38\u9A7B\u83DC\u5355\u5DF2\u5220\u9664 \u2014\u2014
+   \u5E03\u5C40\u53EA\u6709\u4E00\u5217 270 \u5DE6\u9762\u677F\uFF0C12 \u6761\u8DEF\u7531\u4E0D\u518D\u662F\u5E38\u9A7B\u5217\u8868\uFF0C\u6539\u4E3A rail \u9879\u70B9\u51FB\u540E\u7684
    \u4E8C\u7EA7\u6D6E\u5C42\u83DC\u5355\uFF08.pp-menu\uFF0C\u7531 Body.js \u7684 MenuTree \u6E32\u67D3\uFF09\u3002
    .pp-sider / .pp-sider-group / .pp-sider-item / .pp-sider-icon / .pp-sider-spacer
    \u4E94\u7EC4\u89C4\u5219\u4E00\u5E76\u5220\u9664\uFF0C\u907F\u514D\u6B7B\u4EE3\u7801\uFF1B\u4E0B\u9762\u7684 .pp-sider-title / .pp-sider-head /
@@ -4384,9 +4375,9 @@ var design_tokens_default = `/* ================================================
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* \u9875\u9762\u5DE6\u9762\u677F\u7684\u641C\u7D22\u884C\uFF1AApifox \u5B9E\u6D4B **32px**\uFF08.px-2 y97 h32 = --ctl-h\uFF09\uFF0C\u5728\u6EDA\u52A8\u533A\u5185\u9876\u90E8\u3002
+/* \u9875\u9762\u5DE6\u9762\u677F\u7684\u641C\u7D22\u884C\uFF1A\u5B9E\u6D4B **32px**\uFF08= --ctl-h\uFF09\uFF0C\u5728\u6EDA\u52A8\u533A\u5185\u9876\u90E8\u3002
    \u65E9\u524D\u8BB0\u7684\u300C\u5934\u90E8 56\u300D\u5176\u5B9E\u662F\u300C8 padding + 40 \u9879\u76EE\u540D\u884C + 8 \u95F4\u9699\u300D\u7684\u6574\u4F53\u2014\u2014
-   \u9879\u76EE\u540D\u884C\u7531 .pp-sider-title \u5355\u72EC\u627F\u62C5\uFF08live-measure \xA77 \xA79 \u4E94\u8F6E\u4FEE\u6B63\uFF09\u3002
+   \u9879\u76EE\u540D\u884C\u7531 .pp-sider-title \u5355\u72EC\u627F\u62C5\uFF08\u4E94\u8F6E\u4FEE\u6B63\uFF09\u3002
    \u6CE8\uFF1A.pp-sider-title / .pp-sider-head / .pp-sider-tree / .pp-sider-label \u56DB\u4E2A\u7C7B
    \u73B0\u5728\u53EA\u670D\u52A1\u300C\u9875\u9762\u5DE6\u9762\u677F\u300D\uFF08PageSidebar\uFF09\uFF0C\u4E0E\u5DF2\u5220\u9664\u7684\u5E38\u9A7B\u4FA7\u680F\u65E0\u5173\u3002 */
 .pp-sider-head {
@@ -4397,19 +4388,19 @@ var design_tokens_default = `/* ================================================
   padding: 0;
   flex: none;
 }
-/* \u5934\u90E8\u91CC\u7684\u641C\u7D22\u6846\u5403\u6EE1\u5269\u4F59\u5BBD\u5EA6\uFF08Apifox \u641C\u7D22\u6846 x89\u2192252\uFF09 */
+/* \u5934\u90E8\u91CC\u7684\u641C\u7D22\u6846\u5403\u6EE1\u5269\u4F59\u5BBD\u5EA6 */
 .pp-sider-head > .pp-input {
   flex: 1;
   min-width: 0;
 }
-/* \u5934\u90E8\u53F3\u4FA7\u7684\u300C+ \u65B0\u5EFA\u300D\u6309\u94AE\u9760\u53F3\uFF08Apifox \u641C\u7D22\u6846 + \u56FE\u6807\u6309\u94AE\u540C\u4E00\u884C\u4E24\u7AEF\u5BF9\u9F50\uFF09\u3002
+/* \u5934\u90E8\u53F3\u4FA7\u7684\u300C+ \u65B0\u5EFA\u300D\u6309\u94AE\u9760\u53F3\uFF08\u641C\u7D22\u6846 + \u56FE\u6807\u6309\u94AE\u540C\u4E00\u884C\u4E24\u7AEF\u5BF9\u9F50\uFF09\u3002
    \u6309\u94AE\u5728 shell \u91CC\u5305\u4E86\u4E00\u5C42 .pp-menu-anchor\uFF08\u4E09\u7EA7\u83DC\u5355\u951A\u70B9\uFF09\uFF0C\u4E24\u79CD\u5F62\u6001\u90FD\u8986\u76D6\u3002 */
 .pp-sider-head > .pp-menu-anchor,
 .pp-sider-head > .pp-btn:last-child {
   margin-left: auto;
   flex: none;
 }
-/* \u6811\u6EDA\u52A8\u533A\uFF1AApifox \u5DE6\u9762\u677F y97\u21921214 \u7684\u6EDA\u52A8\u533A\uFF08live-measure \xA71\uFF09\uFF0C\u5DE6\u5185\u8FB9\u8DDD 8px\u3002
+/* \u6811\u6EDA\u52A8\u533A\uFF1A\u5DE6\u9762\u677F\u7684\u6EDA\u52A8\u533A\uFF0C\u5DE6\u5185\u8FB9\u8DDD 8px\u3002
    \u5934\u90E8\u5185\u8FB9\u8DDD\u4E0B\u653E\u5230 .pp-sider \u4E4B\u540E\uFF0C\u6811\u533A\u81EA\u5DF1\u5E26 8/12 \u5185\u8FB9\u8DDD\u3002 */
 .pp-sider-tree {
   flex: 1;
@@ -4421,9 +4412,9 @@ var design_tokens_default = `/* ================================================
   padding: var(--sp-2) var(--sp-3);
 }
 
-/* \u2014\u2014 \u5F39\u5C42\u83DC\u5355\uFF08\u4E09\u7EA7\uFF0C\u5BF9\u9F50 Apifox .ui-dropdown-menu / .ui-menu-item\uFF09\u2014\u2014
+/* \u2014\u2014 \u5F39\u5C42\u83DC\u5355\uFF08\u4E09\u7EA7\uFF09\u2014\u2014
    \u4E00\u7EA7\u9762\u677F\u6302\u5728\u89E6\u53D1\u6309\u94AE\u4E0B\u65B9\uFF1B\u4E8C\u7EA7\u3001\u4E09\u7EA7\u5411\u53F3/\u5DE6\u6D6E\u51FA\u5E76\u5782\u76F4\u5BF9\u9F50\u5230\u89E6\u53D1\u9879\u3002
-   Apifox \u539F\u6587\uFF1A\u9879\u9AD8 32px\u3001\u5185\u8FB9\u8DDD 0 8px\u3001\u5B50\u83DC\u5355\u7BAD\u5934\u5BBD 10px \u9760\u53F3 16px\u3001
+   \u89C4\u683C\uFF1A\u9879\u9AD8 32px\u3001\u5185\u8FB9\u8DDD 0 8px\u3001\u5B50\u83DC\u5355\u7BAD\u5934\u5BBD 10px \u9760\u53F3 16px\u3001
    \u5206\u7EC4\u6807\u9898 12px/500 \u5185\u8FB9\u8DDD 0 16px\u3001\u9762\u677F\u5706\u89D2 8px + \u4E24\u6BB5\u5F0F\u6295\u5F71\u3002 */
 .pp-menu-anchor {
   position: relative;
@@ -4455,7 +4446,7 @@ var design_tokens_default = `/* ================================================
   overflow: auto;
 }
 /* \u4E8C\u7EA7 / \u4E09\u7EA7\u9762\u677F\uFF1A\u76F8\u5BF9\u7236\u9879\u6D6E\u51FA\u3002\u56E0\u4E3A\u89E6\u53D1\u6309\u94AE\u5728\u4E3B\u533A\u53F3\u7F18\uFF0C
-   \u5B50\u9762\u677F\u7EDF\u4E00\u5411\u5DE6\u5F00\uFF08Apifox \u9760\u8FB9\u65F6\u540C\u6837\u7FFB\u8F6C\u65B9\u5411\uFF09\u3002 */
+   \u5B50\u9762\u677F\u7EDF\u4E00\u5411\u5DE6\u5F00\uFF08\u9760\u8FB9\u65F6\u540C\u6837\u7FFB\u8F6C\u65B9\u5411\uFF09\u3002 */
 /* \u5B50\u9762\u677F\u5C42\u7EA7\uFF1A\u9010\u5C42 +1\uFF0C\u907F\u514D\u6D45\u5C42\u76D6\u4F4F\u5DF2\u5C55\u5F00\u7684\u6DF1\u5C42\u5185\u5BB9 */
 .pp-menu[data-depth="2"] { z-index: calc(var(--z-menu) + 1); }
 .pp-menu[data-depth="3"] { z-index: calc(var(--z-menu) + 2); }
@@ -4508,7 +4499,7 @@ var design_tokens_default = `/* ================================================
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* \u5B50\u83DC\u5355\u7BAD\u5934\uFF1A10px \u5BBD\uFF0C\u4E24\u6761 1.5px \u659C\u7EBF\uFF08Apifox .ui-menu-submenu-arrow\uFF09 */
+/* \u5B50\u83DC\u5355\u7BAD\u5934\uFF1A10px \u5BBD\uFF0C\u4E24\u6761 1.5px \u659C\u7EBF */
 .pp-menu-arrow {
   flex: none;
   width: var(--sp-3);
@@ -4540,7 +4531,7 @@ var design_tokens_default = `/* ================================================
   background: var(--border);
 }
 
-/* \u2014\u2014 \u9875\u7B7E\u6761\uFF08Apifox .layoutTabBar\uFF0C44px \u5361\u7247\u5F0F\uFF09\u2014\u2014 */
+/* \u2014\u2014 \u9875\u7B7E\u6761\uFF0844px \u5361\u7247\u5F0F\uFF09\u2014\u2014 */
 .pp-tabbar {
   display: flex;
   align-items: flex-end;
@@ -4577,7 +4568,7 @@ var design_tokens_default = `/* ================================================
 .pp-tabbar-item:hover {
   color: var(--fg);
 }
-/* \u6FC0\u6D3B\uFF1A\u767D\u5E95 + \u5DE6\u53F3 1px \u8FB9\u6846 + \u6DF1\u8272\u6587\u5B57\uFF08Apifox tabs-tab-active\uFF09 */
+/* \u6FC0\u6D3B\uFF1A\u767D\u5E95 + \u5DE6\u53F3 1px \u8FB9\u6846 + \u6DF1\u8272\u6587\u5B57 */
 .pp-tabbar-item[data-active="true"] {
   color: var(--fg-strong);
   background: var(--bg-surface);
@@ -4618,7 +4609,7 @@ var design_tokens_default = `/* ================================================
 }
 
 /* \u2014\u2014 \u9875\u5934 \u2014\u2014 */
-/* \u9875\u5934\uFF1A\u5BF9\u9F50 Apifox .overview-header-container\uFF08\u4E0B\u8FB9\u6846 1px / padding 16px 20px 16px 14px / \u6700\u5927\u5BBD 1512px\uFF09 */
+/* \u9875\u5934\uFF1A\u4E0B\u8FB9\u6846 1px / padding 16px 20px 16px 14px / \u6700\u5927\u5BBD 1512px */
 .pp-page-head {
   display: flex;
   align-items: center;
@@ -4628,13 +4619,12 @@ var design_tokens_default = `/* ================================================
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
 }
-/* \u6982\u89C8\u9875\u5934\uFF1A\u6807\u9898 18px / 700\uFF08Apifox .overview-header__title\uFF09 */
-/* \u9875\u5934\uFF1AApifox .overview-header-container \u539F\u6587
-   \uFF08border-bottom:1px split; max-width:1512px; padding:16px 20px 16px 14px\uFF09\u3002
+/* \u6982\u89C8\u9875\u5934\uFF1A\u6807\u9898 18px / 700 */
+/* \u9875\u5934\u89C4\u683C\uFF1A\u4E0B\u8FB9\u6846 1px\u3001\u6700\u5927\u5BBD 1512px\u3001padding 16px 20px 16px 14px\u3002
    \u7A84\u5BB9\u5668\uFF08\u4FA7\u8FB9\u680F\u91CC\u53EA\u6709 455px\uFF09\u65F6\u52A8\u4F5C\u533A\u5FC5\u987B\u6362\u884C\uFF0C\u5426\u5219\u4F1A\u628A\u9875\u9762\u9876\u51FA 111~693px \u6A2A\u5411\u6EA2\u51FA\u3002 */
 /* \u9875\u5934\uFF1A\u5168\u7AD9 11 \u4E2A\u9875\u9762\u5171\u7528\u540C\u4E00\u5957\u89C4\u683C\uFF08\u539F\u7C7B\u540D .pp-overview-head \u8BED\u4E49\u9519\u4F4D\uFF0C
    .pp-page-head \u662F\u89C4\u8303\u540D\uFF0C\u4E24\u8005\u5171\u7528\u540C\u4E00\u7EC4\u89C4\u5219\uFF1Bdoc \u9875\u7684 .pp-doc-head \u540C\u7406\uFF09\u3002
-   \u6570\u503C = Apifox .overview-header-container\uFF1Apadding 16 20 16 14 + \u4E0B\u8FB9\u6846 + max-width 1512\u3002 */
+   \u6570\u503C = padding 16 20 16 14 + \u4E0B\u8FB9\u6846 + max-width 1512\u3002 */
 .pp-page-head,
 .pp-overview-head {
   display: flex;
@@ -4695,7 +4685,7 @@ var design_tokens_default = `/* ================================================
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* \u52A8\u4F5C\u533A\uFF1AApifox .overview-header-actions\uFF08inline-flex / \u9AD8 32px\uFF09\u3002
+/* \u52A8\u4F5C\u533A\uFF08inline-flex / \u9AD8 32px\uFF09\u3002
    \u52A0 flex-wrap \u4E0E min-width:0\uFF1A\u52A8\u4F5C\u533A\u91CC\u585E 4 \u4E2A\u63A7\u4EF6\u65F6\uFF08\u603B\u89C8\u9875\uFF09\u5728 455px \u5BB9\u5668\u91CC\u5FC5\u7136\u6EA2\u51FA\uFF0C
    \u5141\u8BB8\u6362\u884C\u662F\u552F\u4E00\u4E0D\u6539\u8BED\u4E49\u7684\u89E3\u6CD5\uFF1B\u5B50\u63A7\u4EF6\u7528 flex:0 1 auto \u5141\u8BB8\u6536\u7F29\u3002 */
 .pp-overview-actions {
@@ -4741,7 +4731,7 @@ var design_tokens_default = `/* ================================================
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* \u6A2A\u5411\u8868\u5355\u6805\u683C\uFF1AApifox .gridForm.ui-form-horizontal\uFF08fit-content(360px) 1fr / gap 16px\uFF09 */
+/* \u6A2A\u5411\u8868\u5355\u6805\u683C\uFF08fit-content(360px) 1fr / gap 16px\uFF09 */
 .pp-form-grid {
   display: grid;
   grid-template-columns: fit-content(360px) minmax(0, 1fr);
@@ -4783,8 +4773,8 @@ var design_tokens_default = `/* ================================================
   flex: none;
 }
 
-/* \u2014\u2014 \u5168\u7AD9\u5DE6\u9762\u677F\u7EDF\u4E00\u5916\u58F3\uFF08PageSidebar\uFF0Clive-measure \xA79\uFF09\u2014\u2014
-   Apifox \u4E94\u4E2A\u4E00\u7EA7\u8DEF\u7531\u7684\u5DE6\u9762\u677F\u51E0\u4F55\u5B8C\u5168\u76F8\u540C\uFF1A\u9879\u76EE\u540D\u884C 40 + \u6EDA\u52A8\u533A\uFF08\u641C\u7D22 56 \u5438\u9876 + \u5185\u5BB9\uFF09\u3002
+/* \u2014\u2014 \u5168\u7AD9\u5DE6\u9762\u677F\u7EDF\u4E00\u5916\u58F3\uFF08PageSidebar\uFF09\u2014\u2014
+   \u4E94\u4E2A\u4E00\u7EA7\u8DEF\u7531\u7684\u5DE6\u9762\u677F\u51E0\u4F55\u5B8C\u5168\u76F8\u540C\uFF1A\u9879\u76EE\u540D\u884C 40 + \u6EDA\u52A8\u533A\uFF08\u641C\u7D22 56 \u5438\u9876 + \u5185\u5BB9\uFF09\u3002
    \u8FD9\u91CC\u628A\u4E09\u6BB5\u7684\u5173\u7CFB\u56FA\u5B9A\u4E0B\u6765\uFF0C12 \u9875\u5171\u7528\u4E00\u5957\uFF0C\u907F\u514D\u6BCF\u9875\u5404\u5199\u4E00\u904D\u3002 */
 .pp-panel {
   display: flex;
@@ -4801,7 +4791,7 @@ var design_tokens_default = `/* ================================================
   overflow-y: auto;
   padding: var(--sp-2) var(--sp-3);
 }
-/* \u641C\u7D22\u884C\u5728\u6EDA\u52A8\u533A\u5185\u5438\u9876\uFF08Apifox \u641C\u7D22\u884C 32 \u5728\u6EDA\u52A8\u533A\u9876\u90E8\uFF09 */
+/* \u641C\u7D22\u884C\u5728\u6EDA\u52A8\u533A\u5185\u5438\u9876 */
 .pp-sider-tree > .pp-sider-head {
   position: sticky;
   top: 0;
@@ -4812,10 +4802,9 @@ var design_tokens_default = `/* ================================================
 }
 
 /* \u2014\u2014 \u9762\u677F\u5316\u5B9E\u4F53\u6811\uFF08\u66FF\u4EE3\u901A\u680F .pp-col-left\uFF09\u2014\u2014 */
-/* Apifox \u5DE6\u6811\u662F\u300C\u8D34\u7740\u4FA7\u680F\u7684\u6574\u5217\u767D\u5E95\u300D\uFF0C\u4E0D\u662F\u5361\u7247\uFF08live-measure \xA74.1 \u4E8C\u6B21\u5B9E\u6D4B\uFF1A
-   .panel-group-panel-wrapper 270\xD71173 / bg \u900F\u660E / border 0 / radius 0 / padding 0\uFF0C
-   \u5B50\u5C42\u7EAF\u767D\u6574\u5217\uFF0C\u53F3\u4FA7\u76F8\u90BB\u662F 1px \u5206\u9694\uFF09\u3002\u6545\u8FD9\u91CC\u53BB\u6389\u8FB9\u6846/\u5706\u89D2/\u5185\u8FB9\u8DDD\uFF0C
-   \u53EA\u7559\u53F3\u5206\u9694\u7EBF\uFF1B\u5185\u8FB9\u8DDD\u4E0B\u653E\u5230 .pp-sider-head / .pp-tree\u3002 */
+/* \u5DE6\u6811\u662F\u300C\u8D34\u7740\u4FA7\u680F\u7684\u6574\u5217\u767D\u5E95\u300D\uFF0C\u4E0D\u662F\u5361\u7247\uFF08\u4E8C\u6B21\u5B9E\u6D4B\uFF1A270\xD71173 / bg \u900F\u660E /
+   border 0 / radius 0 / padding 0\uFF0C\u5B50\u5C42\u7EAF\u767D\u6574\u5217\uFF0C\u53F3\u4FA7\u76F8\u90BB\u662F 1px \u5206\u9694\uFF09\u3002
+   \u6545\u8FD9\u91CC\u53BB\u6389\u8FB9\u6846/\u5706\u89D2/\u5185\u8FB9\u8DDD\uFF0C\u53EA\u7559\u53F3\u5206\u9694\u7EBF\uFF1B\u5185\u8FB9\u8DDD\u4E0B\u653E\u5230 .pp-sider-head / .pp-tree\u3002 */
 .pp-panel {
   width: var(--panel-w);
   flex: none;
@@ -4827,14 +4816,14 @@ var design_tokens_default = `/* ================================================
   border-right: 1px solid var(--border);
   border-radius: 0;
 }
-/* \u6811\u884C\u5728\u6241\u5E73\u9762\u677F\u91CC\u5DE6\u7F29\u8FDB 8px\uFF08live-measure \xA71\u300C\u6811\u533A\u5DE6\u5185\u8FB9\u8DDD 8px\u300D\uFF0C
+/* \u6811\u884C\u5728\u6241\u5E73\u9762\u677F\u91CC\u5DE6\u7F29\u8FDB 8px\uFF08\u6811\u533A\u5DE6\u5185\u8FB9\u8DDD 8px\uFF0C
    \u539F margin 16px \u662F\u7ED9\u5361\u7247\u5185\u8FB9\u8DDD\u7559\u7684\u4F59\u91CF\uFF09 */
 .pp-panel .pp-tree-row {
   margin: 0 var(--sp-2);
 }
 /* \u4E09\u5C42\u6811\u8282\u70B9\uFF08.pp-tree-node\uFF09\u4E0E .pp-tree-row \u5E38\u540C\u884C\u53CC\u6302\uFF1A\u8FD9\u91CC\u8865\u4E00\u6761\u540C\u6743\u91CD\u3001
    \u4F4D\u7F6E\u5728\u540E\u7684\u89C4\u5219\uFF0C\u4FDD\u8BC1\u9762\u677F\u5185\u4E09\u5C42\u6811\u7684 margin \u4E0D\u88AB\u4E0A\u9762\u7684 .pp-panel .pp-tree-row \u6539\u56DE
-   \uFF08live-measure \xA77\uFF1A\u6811\u533A\u5DE6\u5185\u8FB9\u8DDD 8px\uFF0C\u884C\u5BBD 254\uFF09\u3002 */
+   \uFF08\u6811\u533A\u5DE6\u5185\u8FB9\u8DDD 8px\uFF0C\u884C\u5BBD 254\uFF09\u3002 */
 .pp-panel .pp-tree-node {
   margin: 0 var(--sp-2);
   height: var(--tree-row-h);
@@ -4843,11 +4832,11 @@ var design_tokens_default = `/* ================================================
 }
 .pp-split {
   display: grid;
-  /* \u5DE6\u5217\u56FA\u5B9A --sider-w\uFF08Apifox \u5B9E\u6D4B 270\uFF09\uFF0C\u53F3\u5217\u5403\u6EE1\u5269\u4F59\u5BBD\u5EA6\u3002
+  /* \u5DE6\u5217\u56FA\u5B9A --sider-w\uFF08\u5B9E\u6D4B 270\uFF09\uFF0C\u53F3\u5217\u5403\u6EE1\u5269\u4F59\u5BBD\u5EA6\u3002
      \u539F clamp(--panel-w, 32%, --panel-w-max) \u5728\u5BBD\u7A97\u53E3\u91CC\u4F1A\u628A\u5DE6\u6811\u62C9\u5230 300px+\uFF0C
-     \u4E0E Apifox\u300C\u56FA\u5B9A 270\u300D\u4E0D\u7B26\u3002 */
+     \u4E0E\u300C\u56FA\u5B9A 270\u300D\u4E0D\u7B26\u3002 */
   grid-template-columns: var(--sider-w) minmax(0, 1fr);
-  /* \u8D34\u8FB9\u6574\u5217\uFF1A\u65E0\u95F4\u8DDD\u3001\u65E0\u5916\u5C42\u5185\u8FB9\u8DDD\uFF08live-measure \xA74.1\uFF09 */
+  /* \u8D34\u8FB9\u6574\u5217\uFF1A\u65E0\u95F4\u8DDD\u3001\u65E0\u5916\u5C42\u5185\u8FB9\u8DDD */
   gap: 0;
   align-items: stretch;
   padding: 0;
@@ -4875,8 +4864,8 @@ var design_tokens_default = `/* ================================================
   }
 }
 /* \u6587\u6863\u9875\u4E3B\u5217\uFF1A\u951A\u70B9\u6761 sticky \u5728\u9876\u90E8\uFF0C\u6B63\u6587\u5728\u4E0B\u65B9\u72EC\u7ACB\u6EDA\u52A8 */
-/* \u4E24\u680F\u9875\uFF08\u5DE6\u6811 + \u53F3\u5185\u5BB9\uFF09\u7684\u5916\u5C42\u5185\u5BB9\u533A\u5FC5\u987B\u8D34\u8FB9\uFF1AApifox \u7684\u300C\u5DE6\u6811 + \u53F3\u5185\u5BB9\u300D\u662F\u6574\u5757\u8D34\u8FB9\u7684\uFF0C
-   16px \u5185\u8FB9\u8DDD\u53EA\u52A0\u5728\u53F3\u5217\u5185\u5BB9\u81EA\u5DF1\u8EAB\u4E0A\uFF08live-measure \xA74.1\uFF09\u3002
+/* \u4E24\u680F\u9875\uFF08\u5DE6\u6811 + \u53F3\u5185\u5BB9\uFF09\u7684\u5916\u5C42\u5185\u5BB9\u533A\u5FC5\u987B\u8D34\u8FB9\uFF1A\u300C\u5DE6\u6811 + \u53F3\u5185\u5BB9\u300D\u662F\u6574\u5757\u8D34\u8FB9\u7684\uFF0C
+   16px \u5185\u8FB9\u8DDD\u53EA\u52A0\u5728\u53F3\u5217\u5185\u5BB9\u81EA\u5DF1\u8EAB\u4E0A\u3002
    \u5355\u680F\u9875\uFF08\u603B\u89C8 / \u5386\u53F2 / \u5BFC\u5165 / \u641C\u7D22\uFF09\u4FDD\u7559 16px\u3002 */
 .pp-overview-content:has(> .pp-split),
 .pp-overview-content:has(> .pp-env-layout),
@@ -4885,12 +4874,12 @@ var design_tokens_default = `/* ================================================
 .pp-overview-content:has(> .pp-mock-layout),
 .pp-overview-content:has(> .pp-io-layout) {
   padding: 0;
-  /* \u4E24\u680F\u9875\u6491\u6EE1\u5269\u4F59\u9AD8\u5EA6\uFF1AApifox \u5DE6\u6811\u662F\u901A\u9AD8\u6574\u5217\uFF08y41\u21921214\uFF09\uFF0C\u5185\u5BB9\u4E0D\u8DB3\u65F6\u4E5F\u5230\u5E95 */
+  /* \u4E24\u680F\u9875\u6491\u6EE1\u5269\u4F59\u9AD8\u5EA6\uFF1A\u5DE6\u6811\u662F\u901A\u9AD8\u6574\u5217\uFF0C\u5185\u5BB9\u4E0D\u8DB3\u65F6\u4E5F\u5230\u5E95 */
   flex: 1;
   min-height: 0;
 }
 /* \u53F3\u5217\u5185\u5BB9\uFF1A\u5916\u6846\u8D34\u8FB9\uFF08margin 0\uFF09\uFF0C\u7559\u767D\u7531\u53F3\u5217\u81EA\u8EAB padding \u63D0\u4F9B\u2014\u2014
-   Apifox \u7684\u53F3\u5217\u662F\u767D\u5E95\u6574\u5217\u3001\u5185\u5BB9\u81EA\u5E26\u5185\u8FB9\u8DDD\uFF08live-measure \xA74.1\uFF09\u3002
+   \u53F3\u5217\u662F\u767D\u5E95\u6574\u5217\u3001\u5185\u5BB9\u81EA\u5E26\u5185\u8FB9\u8DDD\u3002
    \u8FD9\u6837\u5DE6\u6811\u53F3\u8FB9\u7F18\u7684 1px \u5206\u9694\u7EBF\u5C31\u662F\u4E24\u5217\u552F\u4E00\u5206\u754C\uFF0C\u540C\u65F6\u5185\u5BB9\u4E0D\u4F1A\u8D34\u7740\u7EBF\u3002 */
 .pp-split > .pp-pane,
 .pp-split > .pp-doc-main,
@@ -4899,12 +4888,12 @@ var design_tokens_default = `/* ================================================
   margin: 0;
   padding: var(--sp-4) var(--sp-5);
   /* \u53F3\u5217\u4E5F\u662F\u8D34\u8FB9\u767D\u5E95\u6574\u5217\uFF1A\u53BB\u6389 .pp-pane \u81EA\u5E26\u7684\u5361\u7247\u8FB9\u6846/\u5706\u89D2\uFF0C
-     \u5426\u5219\u4E24\u680F\u4E4B\u95F4\u4F1A\u591A\u51FA\u4E00\u6761\u4E0E\u5206\u9694\u7EBF\u5E76\u884C\u7684\u7EBF\uFF08live-measure \xA74.1\uFF09 */
+     \u5426\u5219\u4E24\u680F\u4E4B\u95F4\u4F1A\u591A\u51FA\u4E00\u6761\u4E0E\u5206\u9694\u7EBF\u5E76\u884C\u7684\u7EBF */
   border: 0;
   border-radius: 0;
   background: var(--bg-surface);
 }
-/* \u53F3\u4E3B\u5217\u540C\u6837\u662F\u8D34\u8FB9\u6574\u5217\u767D\u5E95\uFF08Apifox .main-yRSs0l\uFF1Abg \u767D / border 0 / radius 0\uFF09 */
+/* \u53F3\u4E3B\u5217\u540C\u6837\u662F\u8D34\u8FB9\u6574\u5217\u767D\u5E95\uFF08bg \u767D / border 0 / radius 0\uFF09 */
 .pp-doc-main {
   min-width: 0;
   min-height: 0;
@@ -4914,7 +4903,7 @@ var design_tokens_default = `/* ================================================
   overflow: auto;
 }
 /* \u7A7A\u6001\u65F6\u4E3B\u5217\u72EC\u5360\u4E00\u884C\uFF08\u65E0\u5DE6\u6811\uFF09\uFF0C\u81EA\u5DF1\u6491\u6EE1\u9AD8\u5EA6\uFF1B\u8D34\u8FB9\u6574\u5217\uFF0C\u4E0D\u518D\u7559\u5916\u8FB9\u8DDD
-   \uFF08live-measure \xA74.1\uFF1AApifox \u5DE6\u6811\u4E0E\u53F3\u4E3B\u5217\u90FD\u8D34\u5230\u5BB9\u5668\u8FB9\u7F18\uFF09 */
+   \uFF08\u5DE6\u6811\u4E0E\u53F3\u4E3B\u5217\u90FD\u8D34\u5230\u5BB9\u5668\u8FB9\u7F18\uFF09 */
 .pp-page-flush > .pp-doc-main {
   display: flex;
   flex-direction: column;
@@ -4922,7 +4911,7 @@ var design_tokens_default = `/* ================================================
   margin: 0;
 }
 .pp-doc-main .pp-page {
-  /* Apifox \u6587\u6863\u9875\u5185\u5BB9\u533A padding 16\uFF08pages-spec \xA715.4#4 \u5B9E\u6D4B\uFF09 */
+  /* \u6587\u6863\u9875\u5185\u5BB9\u533A padding 16 */
   padding: var(--sp-4);
 }
 /* \u5361\u5185\u9875\u5934\u4E0E\u5361\u5185\u6B63\u6587\u5DE6\u7F18\u5BF9\u9F50\uFF1A\u6B63\u6587 padding \u662F --sp-5\uFF0C\u901A\u680F\u9875\u5934\u7684 --sp-3 \u5728\u5361\u5185\u4F1A\u9519\u4F4D 8px */
@@ -5066,31 +5055,31 @@ var design_tokens_default = `/* ================================================
 /* \u8C03\u8BD5\u53F0\u53C2\u6570\u533A\uFF08\u5982 Headers \u7EC4\uFF09\u7528\u5B83\u5728\u5206\u7EC4\u6807\u9898\u53F3\u4FA7\u6302\u300C\u5E38\u7528\u8BF7\u6C42\u5934\u300D\u6309\u94AE\uFF1B
    .pp-group-title \u81EA\u5E26 3px \u4E3B\u8272\u7AD6\u7EBF\uFF0C\u8FD9\u91CC\u53EA\u8D1F\u8D23\u884C\u5185\u5DE6\u53F3\u5206\u680F\u3002 */
 /* \u2014\u2014 \u8C03\u8BD5\u53F0 8 \u4E2A\u9875\u7B7E\u7684\u5185\u5BB9\u533A\uFF08\u7EDF\u4E00\u5916\u58F3\uFF09\u2014\u2014
-   Apifox \u5404\u9875\u7B7E\u5185\u5BB9\u533A\u90FD\u6709\u4E00\u81F4\u7684\u5916\u5185\u8FB9\u8DDD\uFF1B\u6B64\u524D dsh \u5404\u9875\u7B7E\u81EA\u5DF1\u5199 margin\uFF0C
+   \u5404\u9875\u7B7E\u5185\u5BB9\u533A\u90FD\u6709\u4E00\u81F4\u7684\u5916\u5185\u8FB9\u8DDD\uFF1B\u6B64\u524D dsh \u5404\u9875\u7B7E\u81EA\u5DF1\u5199 margin\uFF0C
    \u5BFC\u81F4 Params / Body / Auth / \u8BBE\u7F6E \u7684\u7559\u767D\u5404\u4E0D\u76F8\u540C\u3002\u62BD\u6210 .pp-tab-pane \u540E 8 \u4E2A\u9875\u7B7E\u5B8C\u5168\u4E00\u81F4\u3002 */
 .pp-tab-pane {
   padding: var(--sp-4) 0;
   min-width: 0;
 }
 /* \u9875\u7B7E\u5185\u5BB9\u533A\u7684\u9996\u4E2A\u6807\u9898\u7C7B\u5143\u7D20\u4E0D\u80FD\u518D\u5E26\u4E0A\u8FB9\u8DDD\uFF1A.pp-tab-pane \u5DF2\u6709 padding-top 16\uFF0C
-   .pp-subtitle \u81EA\u5E26 margin-top 16\uFF08Apifox .subTitle \u539F\u6587\uFF09\u3001.pp-group-title \u81EA\u5E26 margin-top 8\uFF0C
-   \u53E0\u52A0\u540E\u4F1A\u53D8\u6210 32 / 24\uFF0C\u800C Apifox \u91CC\u90A3\u4E2A margin \u5C31\u662F\u4ECE\u5185\u5BB9\u533A\u9876\u90E8\u7B97\u8D77\u3001\u53EA\u6709 16\u3002
-   \u53EA\u53BB\u9996\u5143\u7D20\u7684 margin-top\uFF0C\u5176\u4F59\u6807\u9898\u4E4B\u95F4\u7684\u95F4\u8DDD\u7167 Apifox \u539F\u503C\u4FDD\u7559\u3002 */
+   .pp-subtitle \u81EA\u5E26 margin-top 16\u3001.pp-group-title \u81EA\u5E26 margin-top 8\uFF0C
+   \u53E0\u52A0\u540E\u4F1A\u53D8\u6210 32 / 24\uFF0C\u800C\u90A3\u4E2A margin \u5C31\u662F\u4ECE\u5185\u5BB9\u533A\u9876\u90E8\u7B97\u8D77\u3001\u53EA\u6709 16\u3002
+   \u53EA\u53BB\u9996\u5143\u7D20\u7684 margin-top\uFF0C\u5176\u4F59\u6807\u9898\u4E4B\u95F4\u7684\u95F4\u8DDD\u7167\u539F\u503C\u4FDD\u7559\u3002 */
 .pp-tab-pane > .pp-subtitle:first-child,
 .pp-tab-pane > .pp-group-title:first-child,
 .pp-tab-pane > .pp-group-head:first-child,
 .pp-tab-pane > .pp-table-head:first-child {
   margin-top: 0;
 }
-/* Body \u5185\u5BB9\u533A\uFF1AApifox .request-body-content { padding-top:8px; padding-bottom:12px } */
+/* Body \u5185\u5BB9\u533A\uFF1A\u4E0A 8 / \u4E0B 12 \u5185\u8FB9\u8DDD */
 .pp-body-content {
   padding-top: var(--sp-2);
   padding-bottom: var(--sp-3);
   min-width: 0;
 }
-/* \u8BF7\u6C42\u4F53 / \u8BA4\u8BC1\u7684\u300C\u65E0\u5185\u5BB9\u300D\u6001\uFF1AApifox .request-body-none-wrap { text-align:center; padding:24px } */
+/* \u8BF7\u6C42\u4F53 / \u8BA4\u8BC1\u7684\u300C\u65E0\u5185\u5BB9\u300D\u6001\uFF1A\u5C45\u4E2D + 24px \u5185\u8FB9\u8DDD */
 .pp-request-none {
-  /* Apifox .request-body-none-wrap { text-align:center; padding:24px } \u2014\u2014 \u53D6\u539F\u503C\u3002
+  /* \u5C45\u4E2D + 24px \u5185\u8FB9\u8DDD\uFF0C\u53D6\u65E2\u6709\u539F\u503C\u3002
      \u8BE5\u7A7A\u6001\u5728 JSX \u91CC\u662F .pp-form-row \u7684\u5144\u5F1F\u8282\u70B9\uFF08\u4E0D\u662F\u5B50\u8282\u70B9\uFF09\uFF0C\u4E0D\u5B58\u5728\u53E0\u52A0 margin\uFF0C
      \u6545\u6309\u5B9E\u6D4B 24 \u5199\u6B7B\uFF0C\u4E0D\u505A\u8865\u507F\u3002 */
   padding: var(--sp-6);
@@ -5099,8 +5088,8 @@ var design_tokens_default = `/* ================================================
   line-height: var(--lh-22);
   color: var(--fg-tertiary);
 }
-/* \u8868\u683C\u4E0A\u65B9\u7684\u8868\u5934\u884C\uFF1AApifox .headerLabel { border-bottom:1px solid split; padding:7px 12px }
-   7px \u4E0D\u5728 4/8/12 \u523B\u5EA6\u4E0A\uFF0C\u4F46\u8FD9\u662F Apifox \u539F\u6587\u503C\uFF0C\u7528 calc \u4FDD\u6301\u53EF\u8FFD\u6EAF\uFF088 - 1 = 7\uFF09\u3002 */
+/* \u8868\u683C\u4E0A\u65B9\u7684\u8868\u5934\u884C\uFF1A\u4E0B\u8FB9\u6846 1px + padding 7px 12px\u3002
+   7px \u4E0D\u5728 4/8/12 \u523B\u5EA6\u4E0A\uFF0C\u6309\u65E2\u6709\u539F\u503C\u4FDD\u7559\uFF0C\u7528 calc \u4FDD\u6301\u53EF\u8FFD\u6EAF\uFF088 - 1 = 7\uFF09\u3002 */
 .pp-table-head {
   display: flex;
   align-items: center;
@@ -5109,11 +5098,11 @@ var design_tokens_default = `/* ================================================
   border-bottom: 1px solid var(--border);
 }
 
-/* Apifox .parameters .subTitle\uFF08\u539F\u6587\uFF09\uFF1A\u9AD8 20 / 14px / margin-top 16 / margin-bottom 8\u3002
+/* \u5C0F\u8282\u6807\u9898\uFF08.pp-subtitle\uFF09\uFF1A\u9AD8 20 / 14px / margin-top 16 / margin-bottom 8\u3002
    \u8FD9\u662F Params \u91CC\u300CPath \u53C2\u6570 / Query \u53C2\u6570\u300D\u8FD9\u7C7B\u5C0F\u8282\u6807\u9898\u7684\u89C4\u683C\uFF0C\u4E0E .pp-group-title
-   \uFF08\u5E26 3px \u4E3B\u8272\u7AD6\u7EBF\u7684\u5206\u7EC4\u6807\u9898\uFF09\u662F\u4E24\u4E2A\u5C42\u7EA7\uFF1A\u5206\u7EC4\u6807\u9898\u7528\u4E8E\u9875\u7B7E\u5185\u7684\u5757\uFF0CsubTitle \u7528\u4E8E\u5757\u5185\u5C0F\u8282\u3002 */
+   \uFF08\u5E26 3px \u4E3B\u8272\u7AD6\u7EBF\u7684\u5206\u7EC4\u6807\u9898\uFF09\u662F\u4E24\u4E2A\u5C42\u7EA7\uFF1A\u5206\u7EC4\u6807\u9898\u7528\u4E8E\u9875\u7B7E\u5185\u7684\u5757\uFF0C\u5C0F\u8282\u6807\u9898\u7528\u4E8E\u5757\u5185\u3002 */
 .pp-subtitle {
-  /* Apifox .subTitle height:20px \u2014\u2014 20 \u662F\u884C\u9AD8\u4E0D\u662F\u63A7\u4EF6\u9AD8\uFF0C\u6545\u7528 line-height \u6491\u8D77\uFF0C
+  /* \u9AD8 20 \u662F\u884C\u9AD8\u4E0D\u662F\u63A7\u4EF6\u9AD8\uFF0C\u6545\u7528 line-height \u6491\u8D77\uFF0C
      \u4E0D\u5199 height\uFF08heights.test \u53EA\u5141\u8BB8\u63A7\u4EF6\u9AD8\u5EA6\u7528\u5C3A\u5BF8 token\uFF09\u3002 */
   line-height: var(--lh-20);
   margin-top: var(--sp-4);
@@ -5164,11 +5153,11 @@ var design_tokens_default = `/* ================================================
 }
 
 /* \u2014\u2014 \u8C03\u8BD5\u53F0\u4E0A\u4E0B\u5206\u680F\uFF1A\u8BF7\u6C42\u533A\u5728\u4E0A\u3001\u54CD\u5E94\u533A\u5728\u4E0B \u2014\u2014 */
-/* \u5355\u680F\u7ED3\u6784\uFF08Apifox .apiCase \u6574\u9875\u7EB5\u5411\u6392\u5E03\uFF09\uFF1A\u4E24\u533A\u90FD\u53EF\u6536\u7F29\uFF0Cgap 0\u2014\u2014
-   \u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u4E4B\u95F4\u53EA\u7559 .pp-dashline \u4E00\u6761\u865A\u7EBF\uFF08Apifox .dashLine\uFF09\u3002
+/* \u5355\u680F\u7ED3\u6784\uFF08\u6574\u9875\u7EB5\u5411\u6392\u5E03\uFF09\uFF1A\u4E24\u533A\u90FD\u53EF\u6536\u7F29\uFF0Cgap 0\u2014\u2014
+   \u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u4E4B\u95F4\u53EA\u7559 .pp-dashline \u4E00\u6761\u865A\u7EBF\u3002
    \u9AD8\u5EA6\u94FE\uFF08origin/master\uFF09= .pp-debug-page(height:100%)
    \u2192 \u672C\u5BB9\u5668(flex column, min-height:0) \u2192 \u8BF7\u6C42\u533A\u53EF\u6536\u7F29 / \u54CD\u5E94\u533A\u5360\u6EE1\u5269\u4F59\u3002
-   \u6CE8\u610F\uFF1A\u672C\u7C7B\u4E0E .pp-debug-page \u5728 debug.jsx \u540C\u5143\u7D20\u53E0\u52A0\uFF08apifox-ui \u6D4B\u8BD5\u9489\u4F4F\uFF09\uFF0C
+   \u6CE8\u610F\uFF1A\u672C\u7C7B\u4E0E .pp-debug-page \u5728 debug.jsx \u540C\u5143\u7D20\u53E0\u52A0\uFF08\u6D4B\u8BD5\u9489\u4F4F\uFF09\uFF0C
    gap \u4E24\u5904\u58F0\u660E\u540C\u503C\uFF080\uFF09\uFF0C\u4EE5\u540E\u53EA\u6539\u8FD9\u91CC\u5373\u53EF\u3002 */
 .pp-debug-split {
   display: flex;
@@ -5176,8 +5165,8 @@ var design_tokens_default = `/* ================================================
   gap: 0;
   min-height: 0;
 }
-/* \u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u90FD\u4E0D\u5957\u5361\u7247\uFF08Apifox .apiCase \u4E0B\u6CA1\u6709\u5361\u7247\u5C42\uFF09\uFF1A\u5185\u8FB9\u8DDD 0\u3001\u65E0\u8FB9\u6846\u3001\u900F\u660E\u5E95\uFF0C
-   \u4E24\u533A\u4E4B\u95F4\u7531 .pp-dashline \u865A\u7EBF\u5206\u5F00\uFF08Apifox .dashLine \u539F\u6587\uFF1Aborder-top 1px dashed / margin 8px 0\uFF09\u3002 */
+/* \u8BF7\u6C42\u533A\u4E0E\u54CD\u5E94\u533A\u90FD\u4E0D\u5957\u5361\u7247\uFF08\u8C03\u8BD5\u9875\u6CA1\u6709\u5361\u7247\u5C42\uFF09\uFF1A\u5185\u8FB9\u8DDD 0\u3001\u65E0\u8FB9\u6846\u3001\u900F\u660E\u5E95\uFF0C
+   \u4E24\u533A\u4E4B\u95F4\u7531 .pp-dashline \u865A\u7EBF\u5206\u5F00\uFF08\u4E0A\u8FB9\u6846 1px dashed\u3001\u4E0A\u4E0B margin 8px\uFF09\u3002 */
 .pp-debug-split > .pp-pane {
   padding: 0;
   border: none;
@@ -5195,7 +5184,7 @@ var design_tokens_default = `/* ================================================
 /* \u54CD\u5E94\u533A\uFF08origin/master \u9AD8\u5EA6\u94FE\uFF0C0.2.1 \u5DF2\u53D1\u5E03\u9A8C\u8BC1\uFF09\uFF1A\u4FDD\u5E95 8 \u884C\u9AD8\u3001\u5360\u6EE1\u5269\u4F59\u9AD8\u5EA6\uFF1B
    \u72B6\u6001\u6761/\u9875\u7B7E\u6761\u5E38\u9A7B\uFF0C\u9875\u7B7E\u4F53\u5185\u90E8\u6EDA\u3002\u672C\u5730\uFF08HEAD\uFF09\u66FE\u7528 flex 0 0 auto \u56FA\u5B9A\u4E0B\u9650\u4E0D\u6491\u6EE1
    \uFF08\u7A7A\u6001\u8D34\u8BF7\u6C42\u533A\u3001\u6574\u9875\u6EDA\u52A8\uFF09\uFF0C\u4E3A\u4FDD\u8BC1 master \u5360\u6EE1 + \u5185\u90E8\u6EDA\u884C\u4E3A\u53D6 master \u7B56\u7565\uFF1B
-   \u672A\u53D1\u9001\u7A7A\u6001\u6837\u5F0F\u4E09\u6761\uFF08\u672C\u5730 Apifox \u5B9E\u6D4B\u5F62\u6001\uFF09\u7EE7\u7EED\u4FDD\u7559\u3002 */
+   \u672A\u53D1\u9001\u7A7A\u6001\u6837\u5F0F\u4E09\u6761\uFF08\u672C\u5730\u5B9E\u6D4B\u5F62\u6001\uFF09\u7EE7\u7EED\u4FDD\u7559\u3002 */
 .pp-debug-request .pp-debug-tabbody {
   flex: 1 1 auto;
   min-height: 0;
@@ -5224,7 +5213,7 @@ var design_tokens_default = `/* ================================================
 .pp-debug-response .pp-resp-tabs {
   flex: none;
 }
-/* \u672A\u53D1\u9001\u6001\uFF08Apifox .responseTable-bC3Mop + .no-response-wrap\uFF0C\u672C\u5730\u5B9E\u6D4B\u5F62\u6001\uFF09\uFF1A
+/* \u672A\u53D1\u9001\u6001\uFF08\u672C\u5730\u5B9E\u6D4B\u5F62\u6001\uFF09\uFF1A
    \u7A7A\u6001\u56FE display none\u3001\u6587\u6848 margin 10px 0\u3001\u5916\u5C42 padding 20px\u3002
    \u9009\u62E9\u5668\u5E26\u4E0A .pp-debug-split \u63D0\u9AD8\u6743\u91CD\uFF0C\u538B\u8FC7 .pp-debug-split > .pp-pane \u7684 padding: 0\u3002 */
 .pp-debug-split > .pp-debug-response .pp-empty {
@@ -5243,7 +5232,7 @@ var design_tokens_default = `/* ================================================
 }
 
 /* \u2014\u2014 BodyEditor \u9876\u90E8\u7C7B\u578B\u884C\uFF1A\u7C7B\u578B\u9009\u62E9\u5728\u5DE6\u3001\u52A8\u4F5C\u6309\u94AE\u5728\u53F3\uFF0C\u4E0E\u7F16\u8F91\u5668\u7528\u5206\u9694\u7EBF\u9694\u5F00 \u2014\u2014
-   Apifox .requestBodyType { padding: 12px 8px }\uFF1A\u4E0A\u4E0B 12 / \u5DE6\u53F3 8\u3002 */
+   \u7C7B\u578B\u884C padding\uFF1A\u4E0A\u4E0B 12 / \u5DE6\u53F3 8\u3002 */
 .pp-body-head {
   display: flex;
   align-items: center;
@@ -5276,8 +5265,8 @@ var design_tokens_default = `/* ================================================
   font-size: var(--fs-13);
 }
 
-/* \u2014\u2014 \u54CD\u5E94\u533A\u6807\u9898\u884C\uFF08Apifox \u5B9E\u6D4B\uFF1A\u5DE6\u300C\u8FD4\u56DE\u54CD\u5E94\u300D\u6807\u9898 + \u53F3\u300C\u6821\u9A8C\u54CD\u5E94 \u6210\u529F (200)\u300D\u4E0B\u62C9\uFF0C
-   live-measure \xA73\uFF09\uFF1A\u4E24\u7AEF\u5BF9\u9F50\uFF0C\u6807\u9898 16px \u534A\u7C97 \u2014\u2014 */
+/* \u2014\u2014 \u54CD\u5E94\u533A\u6807\u9898\u884C\uFF08\u5DE6\u300C\u8FD4\u56DE\u54CD\u5E94\u300D\u6807\u9898 + \u53F3\u300C\u6821\u9A8C\u54CD\u5E94 \u6210\u529F (200)\u300D\u4E0B\u62C9\uFF09\uFF1A
+   \u4E24\u7AEF\u5BF9\u9F50\uFF0C\u6807\u9898 16px \u534A\u7C97 \u2014\u2014 */
 .pp-resp-head {
   display: flex;
   align-items: center;
@@ -5381,7 +5370,7 @@ var design_tokens_default = `/* ================================================
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* \u8BBE\u7F6E\u9875\u5206\u7EC4\u5361\uFF08\u5BF9\u9F50 Apifox .formItem 16px \u884C\u8DDD\uFF09 */
+/* \u8BBE\u7F6E\u9875\u5206\u7EC4\u5361\uFF0816px \u884C\u8DDD\uFF09 */
 .pp-settings-group {
   display: flex;
   flex-direction: column;
@@ -5413,11 +5402,11 @@ var design_tokens_default = `/* ================================================
 }
 
 /* \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
-   pages-spec.md \xA715.1 \u6536\u5C3E\u7C7B\uFF08\u6309\u9875\u5F52\u5C5E\uFF1B\u989C\u8272\u5B57\u53F7\u4E00\u5F8B\u8D70 token\uFF0C
+   \u6536\u5C3E\u7C7B\uFF08\u6309\u9875\u5F52\u5C5E\uFF1B\u989C\u8272\u5B57\u53F7\u4E00\u5F8B\u8D70 token\uFF0C
    height \u4E00\u5F8B calc(token) \u6216 token\uFF0Cheights.test \u9010\u884C\u626B\u63CF\uFF09
    \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 */
 
-/* \u2014\u2014 \u9AA8\u67B6\uFF1A\u9875\u7B7E\u6761\u6FC0\u6D3B\u6001\u4E0E\u672A\u6FC0\u6D3B\u7AD6\u7EBF\uFF08Apifox .layoutTabBar\uFF09\u2014\u2014 */
+/* \u2014\u2014 \u9AA8\u67B6\uFF1A\u9875\u7B7E\u6761\u6FC0\u6D3B\u6001\u4E0E\u672A\u6FC0\u6D3B\u7AD6\u7EBF \u2014\u2014 */
 .pp-tabbar-item {
   position: relative;
 }
@@ -5498,8 +5487,8 @@ var design_tokens_default = `/* ================================================
   border-top: 1px solid var(--border);
 }
 
-/* \u2014\u2014 debug\uFF1AURL \u80F6\u56CA\u884C\uFF08Apifox .main-input-bar .url-col \u65B0\u7248\u5B9E\u6D4B\uFF09\u2014\u2014
-   height 32 / padding 4 / gap 4 / radius 8 / bg --ui-fill-3\uFF08\u6211\u4EEC --bg-subtle\uFF09/ border 1px /
+/* \u2014\u2014 debug\uFF1AURL \u80F6\u56CA\u884C\uFF08\u65B0\u7248\u5B9E\u6D4B\uFF09\u2014\u2014
+   height 32 / padding 4 / gap 4 / radius 8 / bg --bg-subtle / border 1px /
    transition border-color .2s\uFF1Bhover \u8FB9\u6846\u6362 --border-strong\uFF1B\u805A\u7126\u6362 --accent \u4E14\u5E95\u8272\u8F6C\u767D\u3002 */
 .pp-url-bar {
   display: flex;
@@ -6022,7 +6011,7 @@ var design_tokens_default = `/* ================================================
 
 /* ===== \u7A84\u5BB9\u5668\u964D\u7EA7\uFF08\u653E\u5728\u6587\u4EF6\u672B\u5C3E\uFF0C\u4FDD\u8BC1\u8986\u76D6\u524D\u9762\u7684\u57FA\u7840\u89C4\u5219\uFF09=====
    \u7528\u5BB9\u5668\u67E5\u8BE2\u800C\u975E\u89C6\u53E3\u67E5\u8BE2\u2014\u2014DSH \u5BBF\u4E3B\u4FA7\u680F\u5BBD\u5EA6\u4E0E\u6D4F\u89C8\u5668\u89C6\u53E3\u65E0\u5173\u3002
-   \u7A84\u5BB9\u5668\u964D\u7EA7\uFF1A\u5E38\u9A7B\u4FA7\u680F\u5217\u5DF2\u5220\u9664\uFF08live-measure \xA710\uFF09\uFF0C\u53EA\u5269\u300C\u56FE\u6807\u8F68 80 + \u9875\u9762\u5DE6\u9762\u677F 270 + \u4E3B\u533A\u300D\u3002
+   \u7A84\u5BB9\u5668\u964D\u7EA7\uFF1A\u5E38\u9A7B\u4FA7\u680F\u5217\u5DF2\u5220\u9664\uFF0C\u53EA\u5269\u300C\u56FE\u6807\u8F68 + \u9875\u9762\u5DE6\u9762\u677F 270 + \u4E3B\u533A\u300D\u3002
    \u5BBF\u4E3B\u4FA7\u680F\u7EA6 720px \u65F6\uFF0C270 \u7684\u9875\u9762\u5DE6\u9762\u677F\u4ECD\u5360 37%\uFF0C\u6545\u5728 <820px \u65F6\u628A\u5B83\u6536\u6210 200px\uFF0C
    \u4E3B\u533A\u62FF\u56DE 70px\uFF1B12 \u6761\u8DEF\u7531\u8D70 rail \u6D6E\u5C42\uFF0C\u4E0D\u53D7\u5F71\u54CD\u3002 */
 @container ppshell (max-width: 820px) {
@@ -8816,7 +8805,7 @@ function emptyDraft(ep) {
     },
     responses: rows(ep.responses),
     preScript: ep.preScript || "",
-    // 前后置脚本 / 断言 / 提取变量 / 发送前等待（Apifox 的「前置操作 / 后置操作」与「等待时间」）
+    // 前后置脚本 / 断言 / 提取变量 / 发送前等待（「前置操作 / 后置操作」与「等待时间」）
     assertions: Array.isArray(ep.assertions) ? ep.assertions.map((a) => ({ ...a })) : [],
     extractors: Array.isArray(ep.extractors) ? ep.extractors.map((x) => ({ ...x })) : [],
     waitMs: Number.isFinite(ep.waitMs) ? ep.waitMs : 0,
@@ -9587,15 +9576,15 @@ function DebugPage({ route, api }) {
   const wsPanel = /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-pane pp-debug-response", "data-ws": "1" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-group-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-group-title" }, "\u6D88\u606F\u65E5\u5FD7"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-pill " + (wsState.status === "open" ? "pp-pill-ok" : wsState.status === "connecting" ? "pp-pill-warn" : "") }, wsState.status === "idle" ? "\u672A\u8FDE\u63A5" : wsState.status === "connecting" ? "\u8FDE\u63A5\u4E2D" : wsState.status === "open" ? "\u5DF2\u8FDE\u63A5" : wsState.status === "closed" ? "\u5DF2\u65AD\u5F00" : wsState.status), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-link", onClick: pollWsMessages, disabled: !wsState.id }, "\u5237\u65B0")), wsState.error ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-note pp-note-bad" }, wsState.error.message) : null, wsState.url ? /* @__PURE__ */ (0, import_react.createElement)("p", { className: "pp-meta pp-ellipsis", title: wsState.url }, wsState.url) : null, wsState.messages.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { title: "\u6682\u65E0\u6D88\u606F", hint: "\u8FDE\u63A5\u5EFA\u7ACB\u540E\uFF0C\u6536\u53D1\u7684\u6D88\u606F\u4F1A\u6309\u65F6\u95F4\u987A\u5E8F\u663E\u793A\u5728\u8FD9\u91CC\u3002" }) : /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-pre", style: { maxHeight: 360, overflowY: "auto" } }, wsState.messages.map((m, i) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: i, className: "pp-form-row", style: { alignItems: "baseline" } }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta" }, wsTime(m.at), " ", WS_DIR_LABEL[m.direction] || "\xB7"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-mono", style: { whiteSpace: "pre-wrap", wordBreak: "break-all" } }, m.event ? String(m.event) + (m.code != null ? ` (${m.code}${m.reason ? " " + m.reason : ""})` : "") : (m.binary ? "[\u4E8C\u8FDB\u5236 base64] " : "") + String(m.data == null ? "" : m.data))))));
   const responsePanel = /* @__PURE__ */ (0, import_react.createElement)("section", { className: "pp-pane pp-debug-response" }, /* @__PURE__ */ (0, import_react.createElement)(ResponsePanel, { resp, sending, onCancel: cancel }));
   const tabBody = /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-debug-tabbody" }, tab === "params" ? (
-    // Apifox .parameters：两个 .subTitle 小节（Path 参数 / Query 参数，14px 无竖线），
-    // 各自下面跟一个 .tableWrapper 表格外框；外层 .pp-tab-pane 与其余 7 个页签共用内边距。
+    // Params 页：两个小节（Path 参数 / Query 参数，14px 无竖线），
+    // 各自下面跟一个表格外框；外层 .pp-tab-pane 与其余 7 个页签共用内边距。
     /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tab-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-subtitle" }, "Path \u53C2\u6570"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: draft.pathParams, onChange: (rows) => patch("pathParams", rows), emptyText: "\u65E0 Path \u53C2\u6570" })), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-subtitle" }, "Query \u53C2\u6570"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: draft.params, onChange: (rows) => patch("params", rows), emptyText: "\u65E0 Query \u53C2\u6570" })))
   ) : null, tab === "body" ? (
-    // Apifox Body 页签没有小节标题：直接是 .requestBodyType 类型行 + .request-body-content 内容区，
+    // Body 页签没有小节标题：直接是类型行 + 内容区，
     // 两者都由 BodyEditor 自己渲染（.pp-body-head / .pp-body-content）。
     /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tab-pane" }, /* @__PURE__ */ (0, import_react.createElement)(BodyEditor, { value: draft.body, onChange: (next) => patch("body", next) }))
   ) : null, tab === "headers" ? (
-    // Apifox .headerLabel：表格上方一行表头（1px 下边框），「+ 常用请求头」就收在这行里。
+    // Headers 页：表格上方一行表头（1px 下边框），「+ 常用请求头」就收在这行里。
     /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tab-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-head" }, /* @__PURE__ */ (0, import_react.createElement)("span", null, "\u8BF7\u6C42\u5934"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-link", onClick: addCommonHeaders, title: "\u8FFD\u52A0 3 \u6761\u5E38\u7528\u8BF7\u6C42\u5934" }, "+ \u5E38\u7528\u8BF7\u6C42\u5934")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(
       ParamTable,
       {
@@ -9606,8 +9595,8 @@ function DebugPage({ route, api }) {
       }
     )))
   ) : null, tab === "cookies" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tab-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-subtitle" }, "Cookies"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)(ParamTable, { rows: draft.cookies, onChange: (rows) => patch("cookies", rows), emptyText: "\u65E0 Cookies" }))) : null, tab === "auth" ? (
-    // Apifox 认证页：.subTitle「认证类型」小节标题（无竖线）→ 类型行 → .dashLine →
-    // 按类型渲染的字段行，字段之间也用 .dashLine 分隔；无认证时给居中空态（.request-body-none-wrap）。
+    // Auth 认证页：「认证类型」小节标题（无竖线）→ 类型行 → 虚线分隔 →
+    // 按类型渲染的字段行，字段之间也用虚线分隔；无认证时给居中空态。
     /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-tab-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-subtitle" }, "\u8BA4\u8BC1\u7C7B\u578B"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "\u7C7B\u578B"), /* @__PURE__ */ (0, import_react.createElement)("select", { className: "pp-select", value: draft.auth.type, onChange: (e) => patchAuth("type", e.target.value) }, AUTH_TYPES.map((t) => /* @__PURE__ */ (0, import_react.createElement)("option", { key: t, value: t }, AUTH_LABEL2[t] || t)))), draft.auth.type === "none" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-request-none" }, "\u65E0\u9700\u8BA4\u8BC1") : /* @__PURE__ */ (0, import_react.createElement)("div", null, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-dashline" }), draft.auth.type === "bearer" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-form-row" }, /* @__PURE__ */ (0, import_react.createElement)("label", { className: "pp-form-label" }, "Token"), /* @__PURE__ */ (0, import_react.createElement)(
       "input",
       {
@@ -10090,7 +10079,7 @@ var MOCK_PROJECT4 = {
   id: "proj_demo01",
   name: "\u8BA2\u5355\u4E2D\u5FC3\uFF08\u793A\u4F8B\u6570\u636E\uFF09",
   settings: { mockPort: 4010 },
-  // 三层树需要的目录层级（live-measure.md §7）：根目录 + 子目录
+  // 三层树需要的目录层级：根目录 + 子目录
   folders: [
     { id: "fld_01", name: "\u8BA2\u5355\u7BA1\u7406", parentId: null, order: 0 },
     { id: "fld_02", name: "\u652F\u4ED8", parentId: null, order: 1 }
@@ -11206,7 +11195,7 @@ function EnvPage(props) {
       }
     },
     pendingDelete && draft && pendingDelete === draft.id ? "\u786E\u8BA4\u5220\u9664\u73AF\u5883" : "\u5220\u9664\u73AF\u5883"
-  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u4EC5\u542F\u7528\u7684\u53D8\u91CF\u53C2\u4E0E ", "{{key}}", " \u66FF\u6362\uFF1B\u5BC6\u94A5\u53D8\u91CF\u4EE5\u5BC6\u7801\u663E\u793A\u3002\u300C\u7C7B\u578B\u300D\u6309\u503C\u63A8\u65AD\u53EA\u8BFB\u5C55\u793A\uFF0C Apifox \u7684\u300C\u521D\u59CB\u503C / \u5F53\u524D\u503C\u300D\u5728\u672C\u63D2\u4EF6\u5951\u7EA6\u91CC\u5408\u5E76\u4E3A\u300C\u503C\u300D\u4E00\u5217\uFF08\u5355\u4E00\u5B58\u50A8\u503C\uFF09\u3002")) : null, envTab === "globals" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-env-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u5168\u5C40\u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, varTable2(globals, setGlobalAt, removeGlobal)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: addGlobal }, "+ \u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-primary", onClick: saveGlobals }, "\u4FDD\u5B58\u5168\u5C40")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u8DE8\u73AF\u5883\u5171\u7528\uFF1B\u4E0E\u540C\u540D\u73AF\u5883\u53D8\u91CF\u5E76\u5B58\u65F6\u73AF\u5883\u4F18\u5148")) : null, envTab === "priority" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-env-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u53D8\u91CF\u4F18\u5148\u7EA7"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-priority-list" }, priorityRows().map((r, i) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: r.level, className: "pp-priority-item" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-priority-level" }, i + 1), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-priority-body" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-priority-scope" }, r.scope), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-priority-note" }, r.note))))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-3)" } }, "\u540C\u540D\u53D8\u91CF\u6309\u6B64\u987A\u5E8F\u53D6\u7B2C\u4E00\u4E2A\u547D\u4E2D\u7684\u503C\uFF1B\u8D8A\u9760\u4E0A\u4F18\u5148\u7EA7\u8D8A\u9AD8")) : null))))));
+  )), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u4EC5\u542F\u7528\u7684\u53D8\u91CF\u53C2\u4E0E ", "{{key}}", " \u66FF\u6362\uFF1B\u5BC6\u94A5\u53D8\u91CF\u4EE5\u5BC6\u7801\u663E\u793A\u3002\u300C\u7C7B\u578B\u300D\u6309\u503C\u63A8\u65AD\u53EA\u8BFB\u5C55\u793A\uFF0C \u300C\u521D\u59CB\u503C / \u5F53\u524D\u503C\u300D\u5728\u672C\u63D2\u4EF6\u5951\u7EA6\u91CC\u5408\u5E76\u4E3A\u300C\u503C\u300D\u4E00\u5217\uFF08\u5355\u4E00\u5B58\u50A8\u503C\uFF09\u3002")) : null, envTab === "globals" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-env-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u5168\u5C40\u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, varTable2(globals, setGlobalAt, removeGlobal)), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm", onClick: addGlobal }, "+ \u53D8\u91CF"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-sm pp-btn-primary", onClick: saveGlobals }, "\u4FDD\u5B58\u5168\u5C40")), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-2)" } }, "\u8DE8\u73AF\u5883\u5171\u7528\uFF1B\u4E0E\u540C\u540D\u73AF\u5883\u53D8\u91CF\u5E76\u5B58\u65F6\u73AF\u5883\u4F18\u5148")) : null, envTab === "priority" ? /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-env-pane" }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u53D8\u91CF\u4F18\u5148\u7EA7"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-priority-list" }, priorityRows().map((r, i) => /* @__PURE__ */ (0, import_react.createElement)("div", { key: r.level, className: "pp-priority-item" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-priority-level" }, i + 1), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-priority-body" }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-priority-scope" }, r.scope), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-priority-note" }, r.note))))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-meta", style: { marginTop: "var(--sp-3)" } }, "\u540C\u540D\u53D8\u91CF\u6309\u6B64\u987A\u5E8F\u53D6\u7B2C\u4E00\u4E2A\u547D\u4E2D\u7684\u503C\uFF1B\u8D8A\u9760\u4E0A\u4F18\u5148\u7EA7\u8D8A\u9AD8")) : null))))));
 }
 
 // src/client/pages/history.jsx

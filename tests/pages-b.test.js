@@ -45,12 +45,11 @@ const esbuild = loadEsbuild()
 const PAGE_NAMES = ['overview', 'env', 'schema', 'history', 'test', 'import', 'flow', 'settings', 'search']
 
 /**
- * Apifox 外观硬指标：每页必须出现的 .pp-* 类（docs/apifox-design-spec.md 的组件规格）。
- * 缺任一即视为外观未复刻，用例直接失败。
+ * 外观硬指标：每页必须出现的 .pp-* 类（组件规格基线）。
+ * 缺任一即视为外观未达标，用例直接失败。
  */
-// 依据 docs/apifox-research/live-measure.md 实测补充：左面板头部 56（.pp-sider-head）、
-// 二级页签 48（.pp-tabs-lg）。这两类是 live-measure §1/§2 的实测结构，缺任一即视为未对齐。
-// 依据 docs/apifox-research/live-measure.md §9 追加：Apifox 每个页面的左面板恒为
+// 实测基线补充：左面板头部 56（.pp-sider-head）、二级页签 48（.pp-tabs-lg），缺任一即视为未对齐。
+// 追加：每个页面的左面板恒为
 // 「项目名行 40（.pp-sider-title）+ 滚动区（搜索行 56 + 内容）」，故每页都必须有 .pp-sider-title。
 // 原左列类（.pp-env-side / .pp-flow-side / .pp-io-side 等）本轮改为共用 PageSidebar 结构后
 // 若仍保留，两类都要在，缺任一即视为左面板未统一。
@@ -99,16 +98,20 @@ function staticChecks(name, src) {
     const err = checkHeightValue(m[2])
     if (err) fails.push('内联 ' + m[1] + ': ' + m[2] + ' — ' + err)
   }
-  // Apifox 外观：每页必需的 .pp-* 类必须出现（缺任一 = 外观未复刻）
-  // live-measure.md §9：项目名行 .pp-sider-title 由共用组件 PageSidebar 提供，
-  // 页面只需引用 PageSidebar 即视为具备，不要求把组件内部类名复制到每页。
+  // 外观基线：每页必需的 .pp-* 类必须出现（缺任一 = 外观未达标）
+  // 左面板类与 .pp-json-editor 由共用组件（PageSidebar / JsonEditor）提供，
+  // 页面引用对应组件即视为具备，不要求把组件内部类名复制到每页。
   const sidebarOk = /PageSidebar/.test(src) || src.includes('pp-sider-title')
   for (const cls of PAGE_CLASSES[name] || []) {
-    if (cls === 'pp-sider-title') {
-      if (!sidebarOk) fails.push('缺少左面板项目名行 .pp-sider-title（页面未引用 PageSidebar）')
+    if (cls === 'pp-sider-title' || cls === 'pp-sider-head') {
+      if (!sidebarOk) fails.push('缺少左面板 .' + cls + '（页面未引用 PageSidebar）')
       continue
     }
-    if (!src.includes(cls)) fails.push('缺少 Apifox 类 .' + cls)
+    if (cls === 'pp-json-editor') {
+      if (!/JsonEditor/.test(src) && !src.includes('pp-json-editor')) fails.push('缺少 .pp-json-editor（页面未引用 JsonEditor）')
+      continue
+    }
+    if (!src.includes(cls)) fails.push('缺少基线类 .' + cls)
   }
   // 类名一律 .pp- 前缀（禁止引入未在 design-tokens.css 定义的私有类名）
   const classAttrs = src.match(/className="([^"]*)"/g) || []
@@ -382,7 +385,7 @@ async function pageOf(name) {
   return loaded[name]
 }
 
-t('Apifox 纪律：九页类名全部 pp- 前缀且无内联颜色/字号（design-tokens 唯一视觉基线）', () => {
+t('九页纪律：类名全部 pp- 前缀且无内联颜色/字号（design-tokens 唯一视觉基线）', () => {
   const fails = []
   for (const name of PAGE_NAMES) {
     const src = readFileSync(path.join(PAGES, name + '.jsx'), 'utf8')
@@ -412,11 +415,11 @@ t('九页文件齐全', () => {
 })
 
 /** 12 条工作台路由（与 shell/Body.js 的 NAV_ROUTES 一致；sequence 不在导航里）。
- *  docs/apifox-research/live-measure.md §9：Apifox 五个一级路由实测左面板几何完全相同，
- *  结论是「每个页面都是图标轨 80 + 左面板 270 + 右内容」，故 12 页都必须有左面板。 */
+ *  五个一级路由实测左面板几何完全相同，
+ *  结论是「每个页面都是图标轨 + 左面板 270 + 右内容」，故 12 页都必须有左面板。 */
 const ALL_PAGES = ['overview', 'doc', 'debug', 'mock', 'schema', 'env', 'history', 'test', 'import', 'flow', 'search', 'settings']
 
-t('12 页左面板：overview / history / search / debug 本轮新增，全部引用 PageSidebar 或含 .pp-sider-title（live-measure.md §9）', () => {
+t('12 页左面板：overview / history / search / debug 本轮新增，全部引用 PageSidebar 或含 .pp-sider-title', () => {
   const missing = []
   for (const name of ALL_PAGES) {
     const file = path.join(PAGES, name + '.jsx')
@@ -829,7 +832,7 @@ t('flow 渲染：左步骤列表 .pp-flow-side + 时序画布 .pp-seq-wrap + 属
   } })
   const nodes = collectNodes(r.tree)
   const has = (cls) => nodes.some((n) => String(n.props.className || '').split(/\s+/).includes(cls))
-  // 左步骤列表 + 右画布 + 属性面板（Apifox 测试场景同构）
+  // 左步骤列表 + 右画布 + 属性面板（测试场景同构）
   for (const cls of ['pp-flow-layout', 'pp-flow-side', 'pp-flow-steps', 'pp-seq-wrap', 'pp-flow-props']) {
     if (!has(cls)) throw new Error('缺 .' + cls)
   }
@@ -916,7 +919,7 @@ t('overview 有项目时不自动打开：当前项目仍为空，需用户点�
   if (opened.length > 0) throw new Error('不应自动调用 getProject：' + JSON.stringify(opened))
 })
 
-t('overview Apifox 同构：统计卡 / 模块计数条 / 功能卡 / 右栏动作全部就位', async () => {
+t('overview 同构布局：统计卡 / 模块计数条 / 功能卡 / 右栏动作全部就位', async () => {
   const a = okStorage()
   const r = await drive('overview', { storage: a.storage })
   const nodes = collectNodes(r.tree)
@@ -924,9 +927,9 @@ t('overview Apifox 同构：统计卡 / 模块计数条 / 功能卡 / 右栏动�
   for (const cls of ['pp-ov-summary', 'pp-ov-summary-num', 'pp-ov-summary-desc', 'pp-ov-modules',
     'pp-ov-counts', 'pp-ov-count', 'pp-ov-divider', 'pp-ov-functions', 'pp-ov-left', 'pp-ov-right',
     'pp-ov-action', 'pp-ov-cards', 'pp-ov-card', 'pp-ov-current']) {
-    if (!has(cls)) throw new Error('缺 Apifox 同构类 .' + cls)
+    if (!has(cls)) throw new Error('缺同构类 .' + cls)
   }
-  // 右栏动作 6 项（Apifox projectModule.action.*）
+  // 右栏动作 6 项
   const actions = nodes.filter((n) => String(n.props.className || '').split(/\s+/).includes('pp-ov-action'))
   if (actions.length !== 6) throw new Error('右栏动作应为 6 项，实际 ' + actions.length)
   // 功能卡 3 张（分享列表 / 自动导入 / 代码生成）

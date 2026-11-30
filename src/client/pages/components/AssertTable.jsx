@@ -3,7 +3,7 @@
 // 组件是纯受控渲染，任何增删改都把「完整新数组」回传给 onChange（不传 patch）。
 // 常量与选项放在本文件，由 ScriptPanel 再导出，避免两个组件互相 import 形成环。
 
-/** 断言来源：与 Apifox 的断言目标一致（状态码 / 响应体 / 响应头 / 耗时）。 */
+/** 断言来源：状态码 / 响应体 / 响应头 / 耗时。 */
 export const ASSERT_SOURCES = ['status', 'body', 'header', 'time']
 
 /** 断言操作符：eq / neq / gt / lt / contains / notContains / exists / notExists / regex。 */

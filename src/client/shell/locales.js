@@ -21,7 +21,7 @@ export const zh = {
   'nav.flow': '流程图',
   'nav.search': '搜索',
   'nav.settings': '设置',
-  // —— 顶栏（Apifox 工作台骨架 §3）——
+  // —— 顶栏 ——
   'topbar.search': '全局搜索',
   'topbar.searchPlaceholder': '搜索接口 / 目录 / 模型',
   'topbar.newEndpoint': '新建接口',
@@ -32,7 +32,7 @@ export const zh = {
   'topbar.themeLight': '浅色',
   'topbar.themeHint': '切换浅色 / 深色皮肤',
   'topbar.settings': '设置',
-  // —— 新建三级菜单（与 Apifox 左侧「+」同构）——
+  // —— 新建三级菜单 ——
   'topbar.new': '新建',
   'menu.new.api': '接口',
   'menu.new.apiHttp': 'HTTP 接口',
@@ -76,10 +76,10 @@ export const zh = {
   'group.quality': '质量',
   'group.tools': '工具',
   'aside.nav': '导航',
-  // —— 左面板头部 56px：搜索 + 新建（Apifox .item1-A9VOau）——
+  // —— 左面板头部 56px：搜索 + 新建 ——
   'sider.search': '搜索接口 / 目录',
   'sider.new': '新建',
-  // —— 侧栏项目名行（Apifox .container-Bxjone 254×40，live-measure §7 §8#17）——
+  // —— 侧栏项目名行（254×40）——
   'sider.project': '默认项目',
   'sider.branch': 'main',
   'aside.about': '当前页面',
@@ -130,7 +130,7 @@ export const en = {
   'topbar.themeLight': 'Light',
   'topbar.themeHint': 'Toggle light / dark skin',
   'topbar.settings': 'Settings',
-  // —— New menu (three levels, same shape as Apifox "+") ——
+  // —— New menu (three levels) ——
   'topbar.new': 'New',
   'menu.new.api': 'API',
   'menu.new.apiHttp': 'HTTP API',

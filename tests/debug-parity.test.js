@@ -1,18 +1,18 @@
 /**
- * tests/debug-parity.test.js — 调试台与 Apifox 2.8.55 结构对齐断言
+ * tests/debug-parity.test.js — 调试台结构与实测基线对齐断言
  *
  * 独立运行：node tests/debug-parity.test.js
  * lead 接线：tests/run.js 里 optionalSuite('debug-parity.test.js', 'tests') 后逐条 await t.fn()。
  *
- * 期望值全部来自 .tmp/apifox-debug-evidence.md（Apifox 2.8.55 原文实测，新版 .container-ZbOHiC）：
- *   .apiCase           width/height 100% / padding 10px / 无页头 / 无外层卡片
- *   .main-input-bar    position sticky / top 0 / z-index 9 / padding 12px 20px
- *   .url-col           32px 高 / padding 4 / gap 4 / radius 8 / 灰底 / 聚焦换主色
- *   .action-col        min-width 75 / margin-left 8；.send-btn 主按钮 calc(100% - 28px) + 28px
- *   .topBar            绝对定位右上 / height 54 / top 0 / right 10 / z-index 9
- *   .tabBar            高 40 / border-bottom 1px
- *   .group-title       border-left 3px 主色 / margin-left 2 / padding-left 10 / font-size 16
- *   .responseTable     未发送态 .ui-empty-image display none（我们的做法是 icon={null}）
+ * 期望值全部来自实测基线（调试台结构）：
+ *   调试页容器        width/height 100% / padding 10px / 无页头 / 无外层卡片
+ *   请求行容器        position sticky / top 0 / z-index 9 / padding 12px 20px
+ *   地址胶囊          32px 高 / padding 4 / gap 4 / radius 8 / 灰底 / 聚焦换主色
+ *   操作列            min-width 75 / margin-left 8；发送主按钮 calc(100% - 28px) + 28px
+ *   右上工具条        绝对定位右上 / height 54 / top 0 / right 10 / z-index 9
+ *   页签条            高 40 / border-bottom 1px
+ *   分组标题          border-left 3px 主色 / margin-left 2 / padding-left 10 / font-size 16
+ *   响应表格          未发送态空态图 display none（我们的做法是 icon={null}）
  *
  * 依赖：仅 node 内置模块 + esbuild（与 build.mjs 同款解析：工作区 node_modules 优先，
  * 回落 .research/sidebar），不新增依赖；临时产物写仓库内 .tmp/。
@@ -44,7 +44,7 @@ const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
  * 返回 [{ sel, body }]，sel 已折叠连续空白。
  */
 function allRules(source) {
-  // 注释里出现选择器文字（如「Apifox .url-col」）会把 sel 粘成一段注释，
+  // 注释里出现选择器文字会把 sel 粘成一段注释，
   // 精确选择器匹配就会全部落空，所以先剥掉注释再扫规则。
   const css = String(source).replace(/\/\*[\s\S]*?\*\//g, '')
   const out = []
@@ -273,15 +273,15 @@ async function renderDebugWithoutApi() {
 export const tests = []
 const t = (name, fn) => tests.push({ name: 'debug-parity: ' + name, fn })
 
-t('无页头：debug.jsx 不含 .pp-page-head（Apifox .apiCase 没有页头）', () => {
+t('无页头：debug.jsx 不含 .pp-page-head（调试台没有页头）', () => {
   const src = read(DEBUG_FILE)
   assert(src.length > 0, 'debug.jsx 不存在')
-  assert(!src.includes('pp-page-head'), 'debug.jsx 仍有 .pp-page-head 页头（Apifox 调试台整页就是 .apiCase，无页头）')
+  assert(!src.includes('pp-page-head'), 'debug.jsx 仍有 .pp-page-head 页头（调试台整页无页头）')
 })
 
-t('topBar 存在：debug.jsx 含 .pp-debug-topbar（Apifox .topBar 右上角绝对定位）', () => {
+t('右上工具条存在：debug.jsx 含 .pp-debug-topbar（右上角绝对定位）', () => {
   const src = read(DEBUG_FILE)
-  assert(src.includes('pp-debug-topbar'), 'debug.jsx 缺 .pp-debug-topbar（Apifox .topBar：top 0 / right 10 / height 54 / z-index 9）')
+  assert(src.includes('pp-debug-topbar'), 'debug.jsx 缺 .pp-debug-topbar（右上工具条：top 0 / right 10 / height 54 / z-index 9）')
 })
 
 t('请求行无固定高度：CSS .pp-url-row 不含 height 声明（32px 由胶囊承担）', () => {
@@ -291,18 +291,18 @@ t('请求行无固定高度：CSS .pp-url-row 不含 height 声明（32px 由胶
   const bodies = ruleBodies(rules, '.pp-url-row')
   assert(bodies.length > 0, '.pp-url-row 规则缺失')
   for (const body of bodies) {
-    assert(!/(?:^|;)\s*height\s*:/.test(body), '.pp-url-row 不应有固定 height（Apifox .main-input-bar 无高度，32px 由 .url-col 承担）：' + body.trim().slice(0, 120))
+    assert(!/(?:^|;)\s*height\s*:/.test(body), '.pp-url-row 不应有固定 height（32px 由胶囊承担）：' + body.trim().slice(0, 120))
   }
 })
 
-t('请求行 sticky：.pp-url-row 含 position: sticky + top: 0（live-measure.md §3 .main-input-bar sticky）', () => {
+t('请求行 sticky：.pp-url-row 含 position: sticky + top: 0', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const rules = allRules(css)
   const bodies = ruleBodies(rules, '.pp-url-row')
   assert(bodies.length > 0, '.pp-url-row 规则缺失')
   const joined = bodies.join('\n')
-  assert(/position\s*:\s*sticky/.test(joined), '.pp-url-row 缺 position: sticky（live-measure.md §3：.main-input-bar 实测 position sticky）')
+  assert(/position\s*:\s*sticky/.test(joined), '.pp-url-row 缺 position: sticky')
   assert(/(?:^|;)\s*top\s*:\s*0/.test(joined), '.pp-url-row 缺 top: 0（sticky 无 top 不生效）')
 })
 
@@ -310,26 +310,26 @@ t('url-bar 是 32px 灰底容器：height: var(--ctl-h) + background + border-ra
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const body = ruleBody(rules, '.pp-url-bar')
-  assert(body !== null, '.pp-url-bar 规则缺失（Apifox .url-col）')
-  assert(/height\s*:\s*var\(--ctl-h\)/.test(body), '.pp-url-bar 缺 height: var(--ctl-h)（Apifox .url-col height 32）')
-  assert(/(?:^|;)\s*background\s*:/.test(body), '.pp-url-bar 缺 background（Apifox .url-col bg --ui-fill-3 灰底）')
-  assert(/border-radius\s*:/.test(body), '.pp-url-bar 缺 border-radius（Apifox .url-col radius 8）')
+  assert(body !== null, '.pp-url-bar 规则缺失')
+  assert(/height\s*:\s*var\(--ctl-h\)/.test(body), '.pp-url-bar 缺 height: var(--ctl-h)（高 32）')
+  assert(/(?:^|;)\s*background\s*:/.test(body), '.pp-url-bar 缺 background（灰底）')
+  assert(/border-radius\s*:/.test(body), '.pp-url-bar 缺 border-radius（radius 8）')
 })
 
 t('聚焦态：.pp-url-bar[data-focused="true"] 换主色边框', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const bodies = ruleBodies(rules, '.pp-url-bar[data-focused="true"]')
-  assert(bodies.length > 0, '.pp-url-bar[data-focused="true"] 规则缺失（Apifox 聚焦时 border 换主色 + bg 换白）')
+  assert(bodies.length > 0, '.pp-url-bar[data-focused="true"] 规则缺失（聚焦时 border 换主色 + bg 换白）')
   const joined = bodies.join('\n')
   assert(joined.includes('var(--accent)'), '.pp-url-bar[data-focused="true"] 未引用 var(--accent)：' + joined.trim().slice(0, 160))
 })
 
-t('发送区唯一形态：.pp-send-bar 三文字按钮，旧 .pp-send-group 已删除（live-measure §3 / 用户要求完全统一复用）', () => {
+t('发送区唯一形态：.pp-send-bar 三文字按钮，旧 .pp-send-group 已删除（用户要求完全统一复用）', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const bar = ruleBodies(rules, '.pp-send-bar')
-  assert(bar.length > 0, '.pp-send-bar 规则缺失（Apifox 实测：发送 · 暂存 · 保存为用例 三文字按钮）')
+  assert(bar.length > 0, '.pp-send-bar 规则缺失（发送 · 暂存 · 保存为用例 三文字按钮）')
   const btn = ruleBodies(rules, '.pp-send-bar > .pp-btn')
   assert(btn.length > 0, '.pp-send-bar > .pp-btn 规则缺失（三按钮等宽 --debug-action-w）')
   assert(btn.join('\n').includes('min-width'), '.pp-send-bar > .pp-btn 缺 min-width（三按钮应等宽）')
@@ -338,7 +338,7 @@ t('发送区唯一形态：.pp-send-bar 三文字按钮，旧 .pp-send-group 已
   assert(legacy.length === 0, '.pp-send-group 应已删除（已无页面使用），实际仍有 ' + legacy.length + ' 条规则')
 })
 
-t('apiCase padding 10：.pp-debug-page 用 --page-pad（=10px）或 10px', () => {
+t('调试页 padding 10：.pp-debug-page 用 --page-pad（=10px）或 10px', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const body = ruleBody(rules, '.pp-debug-page')
@@ -346,30 +346,30 @@ t('apiCase padding 10：.pp-debug-page 用 --page-pad（=10px）或 10px', () =>
   const pad = /(?:^|;)\s*padding\s*:\s*([^;]+)/.exec(body)
   assert(pad !== null, '.pp-debug-page 缺 padding')
   const actual = resolveLen(css, pad[1])
-  assert(actual === '10px', '.pp-debug-page padding 应为 10px（Apifox .apiCase padding 10px），实际 ' + actual)
+  assert(actual === '10px', '.pp-debug-page padding 应为 10px，实际 ' + actual)
 })
 
-t('无外层卡片：.pp-debug-split 不含 border 声明（Apifox 整页没有卡片）', () => {
+t('无外层卡片：.pp-debug-split 不含 border 声明（调试台整页没有卡片）', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const bodies = ruleBodies(rules, '.pp-debug-split')
   assert(bodies.length > 0, '.pp-debug-split 规则缺失')
   for (const body of bodies) {
-    assert(!/(?:^|;)\s*border\s*:/.test(body), '.pp-debug-split 出现 border（Apifox 调试台无外层卡片）：' + body.trim().slice(0, 120))
+    assert(!/(?:^|;)\s*border\s*:/.test(body), '.pp-debug-split 出现 border（调试台无外层卡片）：' + body.trim().slice(0, 120))
   }
 })
 
 t('页签分档：两档共用 --tabs-h 单变量，三级 40（--ctl-h-lg）/ 二级 48（--tabbar-lg）', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
-  // live-measure.md §2：二级页签（Params/Body/Headers）48，三级页签（响应区 Body/Headers）40。
+  // 二级页签（Params/Body/Headers）48，三级页签（响应区 Body/Headers）40。
   // 两档只换 --tabs-h，tab 规格（撑满条高 / 14px / 左右 8px / 6px 间距 / 2px 圆角指示条）完全共用。
   const body = ruleBody(rules, '.pp-tabs')
   assert(body !== null, '.pp-tabs 规则缺失')
   assert(/--tabs-h\s*:\s*var\(--ctl-h-lg\)/.test(body), '.pp-tabs 缺 --tabs-h: var(--ctl-h-lg)（三级 40 档）')
   assert(/min-height\s*:\s*var\(--tabs-h\)/.test(body), '.pp-tabs 缺 min-height: var(--tabs-h)（高度由单变量驱动）')
   const lg = ruleBody(rules, '.pp-tabs-lg')
-  assert(lg !== null, '.pp-tabs-lg 规则缺失（请求页签 48 档，live-measure.md §2）')
+  assert(lg !== null, '.pp-tabs-lg 规则缺失（请求页签 48 档）')
   assert(/--tabs-h\s*:\s*var\(--tabbar-lg\)/.test(lg), '.pp-tabs-lg 应只覆盖 --tabs-h: var(--tabbar-lg)（48px 档），不得另写一套 display/padding')
   // tab 必须撑满条高，否则两档会各长一样（这正是此前「页签不一致」的根因）
   const tab = ruleBody(rules, '.pp-tab')
@@ -382,8 +382,8 @@ t('group-title 规格：border-left 3px 主色 + font-size 16px', () => {
   const rules = allRules(css)
   const body = ruleBody(rules, '.pp-group-title')
   assert(body !== null, '.pp-group-title 规则缺失')
-  assert(/border-left\s*:\s*3px\s+solid\s+var\(--accent\)/.test(body), '.pp-group-title 缺 border-left: 3px solid var(--accent)（Apifox .group-title border-left 3px 主色）')
-  assert(/font-size\s*:\s*var\(--fs-16\)/.test(body), '.pp-group-title 缺 font-size: var(--fs-16)（Apifox .group-title font-size 16px）')
+  assert(/border-left\s*:\s*3px\s+solid\s+var\(--accent\)/.test(body), '.pp-group-title 缺 border-left: 3px solid var(--accent)（border-left 3px 主色）')
+  assert(/font-size\s*:\s*var\(--fs-16\)/.test(body), '.pp-group-title 缺 font-size: var(--fs-16)（font-size 16px）')
 })
 
 t('响应空态无图标：ResponsePanel 未发送态 icon={null} 或 CSS 隐藏 .pp-empty-icon', () => {
@@ -393,7 +393,7 @@ t('响应空态无图标：ResponsePanel 未发送态 icon={null} 或 CSS 隐藏
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const hidden = ruleBodies(rules, '.pp-debug-response .pp-empty-icon').some((b) => /display\s*:\s*none/.test(b))
-  assert(noIcon || hidden, '未发送态仍带大图标（Apifox .responseTable 的 .ui-empty-image 是 display:none）')
+  assert(noIcon || hidden, '未发送态仍带大图标（空态图应 display:none）')
 })
 
 t('渲染冒烟：无 api 时 debug 页不崩，根 data-page="debug" 且含 .pp-debug-topbar', async () => {
@@ -406,7 +406,7 @@ t('渲染冒烟：无 api 时 debug 页不崩，根 data-page="debug" 且含 .pp
   const hasTopbar = nodes.some((n) => classSet(n).includes('pp-debug-topbar'))
   assert(hasTopbar, '渲染结果缺 .pp-debug-topbar')
   const hasUrlBar = nodes.some((n) => classSet(n).includes('pp-url-bar'))
-  assert(hasUrlBar, '渲染结果缺 .pp-url-bar（Apifox .url-col）')
+  assert(hasUrlBar, '渲染结果缺 .pp-url-bar')
 })
 
 /* ---------------- mini runner ---------------- */

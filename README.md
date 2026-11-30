@@ -1,6 +1,6 @@
 # dsh-postapi
 
-DeepSeek Harness 插件：在官方右侧栏内提供一套 Apifox 风格的接口工作区 —— 接口文档、调试发送、Mock、数据模型、环境变量、请求历史、自动化测试、导入导出、流程图、全局搜索，共 12 个页面。数据以 JSON 落盘本地，不需要云端账号。
+DeepSeek Harness 插件：在官方右侧栏内提供一套接口工作区 —— 接口文档、调试发送、Mock、数据模型、环境变量、请求历史、自动化测试、导入导出、流程图、全局搜索，共 12 个页面。数据以 JSON 落盘本地，不需要云端账号。
 
 [![npm](https://img.shields.io/npm/v/dsh-postapi.svg)](https://www.npmjs.com/package/dsh-postapi)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
@@ -47,13 +47,13 @@ profile 的 `package.json` 里 `dsh.profile.bundles` 必须同时含：
 
 | 路由 | 页面 | 能力 |
 |---|---|---|
-| `#/overview` | 项目总览 | Apifox 同构：统计卡（大数字 + 四块统计）、模块计数条、右栏 6 动作、三张功能卡、项目卡片网格（**右键菜单：重命名/删除，两段式确认**）、最近接口表；当前项目**默认空**由用户选择 |
-| `#/doc/:endpointId` | 接口文档 | Apifox 同构：240px 目录面板 + 页签「文档/运行/用例/Mock/设置」+ sticky 锚点条 + 10 分区（Path/Query/请求头/Cookies/请求体/认证/响应定义/响应示例/状态码/代码生成）；**目录树拖拽排序/跨目录移动（`moveNode` 落库）+ 右键菜单（新建/重命名/删除/调试打开/复制 URL）**；Markdown 描述、多响应页签、复制 cURL |
-| `#/debug/:endpointId` | 调试发送 | Apifox `.main-input-bar` 结构（URL 胶囊行 + 发送组）+ 八页签（Params/Body/Headers/Cookies/Auth/前置/后置/设置）；**四协议切换 HTTP / WebSocket / gRPC / Dubbo 真调用**（proto 解析 + HTTP/2 unary；Dubbo 泛化 + hessian-lite）；**数据库页签八类型官方驱动**（SQLite/MySQL/PostgreSQL/GaussDB·openGauss/SQL Server/Oracle/MongoDB/Redis）；**项目设置页签**（全局参数/认证/前置后置脚本真实并入发送管线）；响应面板（状态/耗时/大小/Body/Headers/Cookies/实际请求/控制台）；保存为接口 |
-| `#/mock` | Mock | Apifox 同构：本地 Mock 服务卡（端口/状态/命中地址）+ 接口 Mock 配置卡（启用/延迟/规则表六列：启用·字段·类型·规则·示例值·操作）；**接口级规则与项目级双来源合并** |
+| `#/overview` | 项目总览 | 统计卡（大数字 + 四块统计）、模块计数条、右栏 6 动作、三张功能卡、项目卡片网格（**右键菜单：重命名/删除，两段式确认**）、最近接口表；当前项目**默认空**由用户选择 |
+| `#/doc/:endpointId` | 接口文档 | 240px 目录面板 + 页签「文档/运行/用例/Mock/设置」+ sticky 锚点条 + 10 分区（Path/Query/请求头/Cookies/请求体/认证/响应定义/响应示例/状态码/代码生成）；**目录树拖拽排序/跨目录移动（`moveNode` 落库）+ 右键菜单（新建/重命名/删除/调试打开/复制 URL）**；Markdown 描述、多响应页签、复制 cURL |
+| `#/debug/:endpointId` | 调试发送 | URL 胶囊行 + 发送组 + 八页签（Params/Body/Headers/Cookies/Auth/前置/后置/设置）；**四协议切换 HTTP / WebSocket / gRPC / Dubbo 真调用**（proto 解析 + HTTP/2 unary；Dubbo 泛化 + hessian-lite）；**数据库页签八类型官方驱动**（SQLite/MySQL/PostgreSQL/GaussDB·openGauss/SQL Server/Oracle/MongoDB/Redis）；**项目设置页签**（全局参数/认证/前置后置脚本真实并入发送管线）；响应面板（状态/耗时/大小/Body/Headers/Cookies/实际请求/控制台）；保存为接口 |
+| `#/mock` | Mock | 本地 Mock 服务卡（端口/状态/命中地址）+ 接口 Mock 配置卡（启用/延迟/规则表六列：启用·字段·类型·规则·示例值·操作）；**接口级规则与项目级双来源合并** |
 | `#/schema` | 数据模型 | 左「目录 → 模型」两级树、右基本信息 + 树模式/源码模式、JSON Schema 校验、生成示例、保存/删除 |
 | `#/env` | 环境与变量 | 左环境列表（+ 新建）+ 右页签「环境变量/全局变量/优先级」、变量表（变量名·值·密钥·启用·类型·操作）、Base URL、前置 URL |
-| `#/history` | 请求历史 | Apifox 同构表列（时间/方法/URL/状态/耗时/大小/操作）+ 方法筛选、详情面板（request/response）、回填调试页、清空（两段式确认） |
+| `#/history` | 请求历史 | 表列（时间/方法/URL/状态/耗时/大小/操作）+ 方法筛选、详情面板（request/response）、回填调试页、清空（两段式确认） |
 | `#/test` | 自动化测试 | 左「单接口用例 / 自动化场景」双组树、右用例编辑（基本信息/前置步骤/断言表/提取变量/运行）、场景步骤编排带方法徽标、步骤间变量传递 |
 | `#/import` | 导入导出 | 导入 OpenAPI / Postman / **Apifox JSON / YApi** / HAR / cURL（文本框 + 文件选择 + 解析预览卡 + 保存到项目）；导出 OpenAPI / Postman / HAR / Markdown；代码生成 8 语言 |
 | `#/flow` | 场景编排 | 左步骤列表（序号/起止方/消息/动作）+ 右时序画布（双向选中联动、SVG 导出）+ 属性面板；>9 步给拆分提示 |
@@ -126,7 +126,7 @@ npm run verify       # 上面三步串跑
 - 自动化测试运行器在宿主侧串行执行，无并发/重试策略。
 - 只支持 `platform: web`（桌面端与 web 端共用右侧栏组件）；无原生客户端实现。
 - `src/client/pages/__tests__/heights.test.js` 是设计纪律静态检查（150 checks，当前全 PASS），未纳入 `npm test`。
-- Apifox 深色主题未逐页比对，目前只有浅色字面量取自实测。
+- 深色主题未逐页比对，目前只有浅色主题。
 - agent 的 `send_request` 不写请求历史（写历史在 bridge 的 `/request/send` 路由里）。
 
 ## 开发约定
@@ -140,12 +140,8 @@ npm run verify       # 上面三步串跑
 
 ## 文档
 
-- [功能矩阵](docs/feature-matrix.md)：Apifox 功能全表 → 本插件实现矩阵
+- [功能矩阵](docs/feature-matrix.md)：功能对照矩阵
 - [v2 契约](docs/interface-contract-v2.md)：schema / host face / 桥路由 / 页面约定 / 测试要求
-- [Apifox 视觉规格](docs/apifox-visual-parity-spec.md)：从 Apifox 2.8.55 渲染器 CSS 实测的尺寸与色板
-- [Apifox 全页面拆解规格](docs/apifox-research/pages-spec.md)：12 条路由 + 骨架的类名嵌套、CSS 实测值、i18n 文案、数据来源与映射建议（REA 取证）
-- [Apifox chunk 映射](docs/apifox-research/chunks.md)：38 个工作台 chunk + 121 项名→id 反查 + 复现命令
-- [总览页重建记录](docs/apifox-research/overview-rebuild.md)：解包链、REA 证据与类名映射范式
 - [侧边栏消失根因](docs/rootcause-sidebar-vanish.md)：`ctx.effect` 返回值形态的一次真实事故复盘
 
 ## 许可

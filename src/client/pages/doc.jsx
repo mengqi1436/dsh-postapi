@@ -1,11 +1,10 @@
 // doc.jsx — 接口文档页（#/doc/:endpointId）
-// 结构对齐 Apifox 2.8.55 接口详情（取证：.research/apifox/app/dist/renderer/async_http_api_case.4459d613.css
-// 类名序列 + docs/apifox-visual-parity-spec.md §5 §12.5）：
+// 结构（接口详情）：
 //   左 240px 目录面板：项目下拉（默认空）+「新建接口」+ 多级目录树（FolderTree）
 //   右主列：页头（18px/700 标题 + 动作区：复制 cURL / 发送 / 删除）
 //          → 页签「文档 / 运行 / 用例 / Mock / 设置」→ 正文
 //     · 文档：主区顶部 sticky 锚点条 + Path / Query / 请求头 / Cookies / 请求体 / 认证 / 响应定义 / 响应示例 / 状态码 / 代码生成
-//     · 运行：完整 URL + 在调试页发送（Apifox 的「运行」即调试）
+//     · 运行：完整 URL + 在调试页发送（「运行」即调试）
 //     · 用例：该接口的单接口用例（project.testCases 过滤 endpointId）
 //     · Mock：endpoint.mock 摘要（启用 / 延迟 / 规则数）
 //     · 设置：名称 / 方法 / 路径 / 目录 / 状态 / 描述，保存走 storage.saveEndpoint（有 id 即更新）
@@ -25,7 +24,7 @@ import { StatusPill } from './components/StatusPill.jsx'
 
 const FENCE = '\x60\x60\x60' // 三个反引号：Markdown 代码围栏
 
-// —— mock 项目（契约 §2 project.json v2 结构，仅页面展示用）——
+// —— mock 项目（契约：project.json v2 结构，仅页面展示用）——
 const MOCK_PROJECT = {
   id: 'proj_demo01',
   name: '订单中心（示例数据）',
@@ -116,7 +115,7 @@ const ANCHORS = [
   { id: 'sec-code', label: '代码生成' },
 ]
 
-/** Apifox 接口详情五个页签。 */
+/** 接口详情五个页签。 */
 const VIEWS = [
   { id: 'doc', label: '文档' },
   { id: 'run', label: '运行' },
@@ -140,7 +139,7 @@ const AUTH_LABEL = {
   digest: 'Digest（规划中：仅保留类型位）',
 }
 
-/** 接口状态胶囊文案（Apifox 文档页头右侧状态位）。 */
+/** 接口状态胶囊文案（文档页头右侧状态位）。 */
 const STATUS_LABEL = { developing: '开发中', testing: '测试中', done: '已完成', deprecated: '已废弃' }
 /* 状态胶囊三档：沿用 .pp-pill-ok/warn/bad（响应码 StatusPill 同体系），不再四种状态一律主色 */
 const STATUS_TONE = { developing: 'pp-pill-accent', testing: 'pp-pill-warn', done: 'pp-pill-ok', deprecated: 'pp-pill-bad' }
@@ -220,7 +219,7 @@ function gotoDebug(projectId, endpointId) {
   if (typeof window !== 'undefined') window.location.hash = '#/debug'
 }
 
-/** 新建接口的空模板（契约 §2 endpoint 结构，缺字段按默认值补齐）。 */
+/** 新建接口的空模板（契约：endpoint 结构，缺字段按默认值补齐）。 */
 export function blankEndpoint(folderId) {
   return {
     id: '', name: '', folderId: folderId || null, order: 0, protocol: 'http',
@@ -363,7 +362,7 @@ export function DocPage({ route, api }) {
   const [responseId, setResponseId] = useState('')
   const [copied, setCopied] = useState('')
   const [formOpen, setFormOpen] = useState(false)
-  // 左面板搜索（Apifox 左面板第 2 行搜索框，live-measure §9）：只过滤接口行，目录结构保留
+  // 左面板搜索（左面板第 2 行搜索框）：只过滤接口行，目录结构保留
   const [treeQuery, setTreeQuery] = useState('')
   const [form, setForm] = useState({ name: '', method: 'GET', url: '', folderId: '' })
   const [editDraft, setEditDraft] = useState(null)
@@ -442,7 +441,7 @@ export function DocPage({ route, api }) {
   const endpoints = useMemo(() => (Array.isArray(project && project.endpoints) ? project.endpoints : []), [project])
   const folders = useMemo(() => (Array.isArray(project && project.folders) ? project.folders : []), [project])
   // 左面板搜索：只在传给 FolderTree 的 project 副本上过滤接口行（目录结构原样保留），
-  // 不改 FolderTree 的签名与语义（live-parity / apifox-ui 对它有断言）。
+  // 不改 FolderTree 的签名与语义（测试对它有断言）。
   const filteredProject = useMemo(() => {
     if (!project) return project
     const kw = treeQuery.trim().toLowerCase()
@@ -602,7 +601,7 @@ export function DocPage({ route, api }) {
 
   /**
    * 暂存：把当前接口写成调试草稿存进 localStorage（key postapi.debug.draft，与 debug 页同 key），
-   * 不落盘到项目——Apifox「暂存」的语义。隐私模式下 localStorage 抛错时给页内提示。
+   * 不落盘到项目——「暂存」的语义。隐私模式下 localStorage 抛错时给页内提示。
    */
   const stageDraft = () => {
     if (!ep) return
@@ -867,7 +866,7 @@ export function DocPage({ route, api }) {
   }, [ctxMenu, project, ep])
 
 
-  // 目录树：递归渲染 parentId 多级层级（Apifox 左树观感），折叠态由本页持有。
+  // 目录树：递归渲染 parentId 多级层级，折叠态由本页持有。
   // v3：行可拖拽重排（onMove 逐条落库）+ 行右键菜单（onContextMenu）。
   const tree = (
     <FolderTree
@@ -976,8 +975,8 @@ export function DocPage({ route, api }) {
     </div>
   )
 
-  // 左面板：与 PageSidebar 逐字同构（项目名行 40 + 滚动区（搜索行 56 + 目录树），live-measure §9）。
-  // 保留 <nav className="pp-panel"> 外壳而不是直接用 PageSidebar：apifox-ui 的「doc 页 v2 骨架」
+  // 左面板：与 PageSidebar 逐字同构（项目名行 40 + 滚动区（搜索行 56 + 目录树））。
+  // 保留 <nav className="pp-panel"> 外壳而不是直接用 PageSidebar：页面骨架测试
   // 断言要求 doc.jsx 源码含 pp-panel 字面量，而 PageSidebar 不接受 className，故按同一结构手写。
   const sidePanel = (
     <nav className="pp-panel" aria-label="接口目录">
@@ -1042,7 +1041,7 @@ export function DocPage({ route, api }) {
         ) : null}
         {statusLabel ? <span className={'pp-pill ' + (STATUS_TONE[ep.status] || 'pp-pill-accent')}>{statusLabel}</span> : null}
         {ep ? <button className="pp-btn pp-btn-sm" onClick={copyCurl}>复制为 cURL</button> : null}
-        {/* 页头动作区与调试台发送区同一套三按钮语义（live-measure §3）：
+        {/* 页头动作区与调试台发送区同一套三按钮语义：
             发送（跳调试页并发）/ 暂存（只写本地草稿）/ 保存为用例（落盘为接口）。 */}
         {ep ? (
           <span className="pp-send-bar">
@@ -1065,8 +1064,7 @@ export function DocPage({ route, api }) {
     </div>
   )
 
-  // 二级页签（文档 / 编辑 / 调试 / 测试用例 / Mock）：Apifox 实测 48px
-  // （live-measure §2 .httpApi_tabConfig_container），与调试台 Params 那一层同档。
+  // 二级页签（文档 / 编辑 / 调试 / 测试用例 / Mock）：48px，与调试台 Params 那一层同档。
   const viewTabs = (
     <div className="pp-tabs pp-tabs-lg">
       {VIEWS.map((v) => (
