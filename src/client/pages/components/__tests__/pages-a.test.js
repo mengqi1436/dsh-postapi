@@ -240,8 +240,13 @@ const pagesATests = [
       // Apifox 调试页是单栏（.apiCase padding:10px）：接口树由左侧全局导航承担，
       // 页面内不再自带树面板，所以断言单栏容器而不是旧的三栏 .pp-debug-layout。
       assert(src.includes('pp-debug-page'), 'debug.jsx 缺单栏容器 .pp-debug-page')
+      // Apifox .topBar：项目/环境/保存/运行/更多都在右上角绝对定位条里，不在正文第一行
+      assert(src.includes('pp-debug-topbar'), 'debug.jsx 缺右上角 topBar .pp-debug-topbar')
+      // Apifox .apiCase 没有页头（标题 + 动作行），调试页不得自带
+      assert(!src.includes('pp-page-head'), 'debug.jsx 不应有 .pp-page-head 页头（Apifox .apiCase 无页头）')
       assert(!src.includes('pp-debug-layout'), 'debug.jsx 不应再有自带树的三栏布局')
       assert(!src.includes('FolderTree'), 'debug.jsx 不应再自渲染接口树（树在左侧全局导航）')
+      // 历史入口保留：Apifox 把它收进 topBar 的「更多」菜单，路由仍是 #/history
       assert(src.includes('#/history'), 'debug.jsx 缺历史回放入口')
       for (const tab of ["'params'", "'headers'", "'body'", "'auth'"]) {
         assert(src.includes(tab), 'debug.jsx 缺页签 ' + tab)

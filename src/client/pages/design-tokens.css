@@ -37,22 +37,56 @@
   --lh-24: 24px;
 
   /* —— 尺寸统一 token（对齐 Apifox 实测，见 docs/apifox-visual-parity-spec.md §1/§2）—— */
-  --ctl-h: 32px;         /* Apifox --ui-height-base */
-  --ctl-h-sm: 24px;      /* Apifox --ui-height-sm */
-  --ctl-h-lg: 40px;      /* Apifox --ui-height-lg */
+  /* —— 控件尺寸：全站唯一刻度 ——
+     用户要求「输入框和按钮一样大，完全统一复用」。Apifox 实测本身就有 24/32/40 三档
+     （input 22 / 图标按钮 24 / 下拉与主按钮 32），但同一行内混排会显参差。
+     故这里把**所有可交互控件**收敛到 --ctl-h(32) 一档：
+       --ctl-h     32  按钮 / 输入框 / 下拉 / 图标按钮 / 分段控件 / 菜单项
+       --ctl-h-sm  32  历史兼容别名（不再产生第二档高度）
+       --ctl-h-lg  40  仅左面板项目名行（非控件，是行容器）
+     --ctl-h-sm 与 --hit 保持 token 存在（heights/ui-audit 白名单依赖），值统一为 32。 */
+  --ctl-h: 32px;         /* Apifox --ui-height-base：唯一控件高度 */
+  --ctl-h-sm: 32px;      /* 历史别名，值 = --ctl-h（不再有 24px 第二档） */
+  --ctl-h-lg: 40px;      /* Apifox --ui-height-lg：左面板项目名行等非控件行 */
   --row-h: 32px;         /* Apifox 表格/列表行 32px（原 36px 偏松） */
-  --tree-row-h: 22px;    /* Apifox --ui-tree-title-height: 22px */
+  --tree-row-h: 29px;    /* Apifox .ui-tree-treenode 普通行实测 29px（live-measure §1，原 22px） */
+  --tree-group-h: 35px;  /* Apifox .ui-tree-treenode 分组行实测 35px（live-measure §1，原与普通行同为 22px） */
+  /* 胶囊 / 方法徽标：**唯一允许小于控件高度的一档**——它是行内标记，
+     嵌在 32px 表格行与 32px 输入框旁边，22px 才不显得比文字重。
+     所有可交互控件（按钮/输入框/下拉/图标按钮）一律 --ctl-h(32)，不用这一档。 */
   --pill-h: 22px;
   /* Apifox 场景页签条严格 48px（async_test_scenario: .ui-tabs-nav height 48） */
   --tabbar-lg: 48px;
   /* Apifox 报告表头 50px（async_api_test_report_list: .header-WI00Y3 height 50） */
   --toolbar-h: 50px;
-  --topbar-h: 48px;      /* Apifox --ui-layout-header-height: 48px */
+  --topbar-h: 40px;      /* Apifox .webTitleBar 实测高 40px（live-measure §1，原 48px） */
   --tabbar-h: 44px;      /* Apifox --app-main-tabs-height: 44px */
-  --sider-w: 240px;      /* Apifox .sider-bxNtfB width: 240px */
+  --sider-w: 270px;      /* Apifox .panel-group-panel-wrapper 实测宽 270px（live-measure §1，原 240px） */
   --sider-pad: 20px;     /* Apifox .sider-bxNtfB padding: 20px */
-  --sider-item-h: 32px;  /* Apifox --ui-menu-item-height: 32px */
-  --sider-group-h: 24px; /* Apifox --ui-menu-item-group-height: 24px */
+  /* 左面板顶部整体高度 56 = 8 padding + 40 项目名行 + 8 间隙（live-measure §7 §9 五轮修正）。
+     注意：搜索行本身是 --ctl-h(32)，项目名行是 --ctl-h-lg(40)，本 token 只是两者之和的
+     语义占位，不直接用于任何 height。 */
+  --sider-top-h: 56px;
+  --sider-item-h: 29px;  /* Apifox .ui-tree-treenode 普通行实测 29px（live-measure §1，原 32px） */
+  --sider-group-h: 35px; /* Apifox .ui-tree-treenode 分组行实测 35px（live-measure §1，原 24px） */
+  /* —— 外层图标轨（唯一刻意偏离 Apifox 的一处）——
+     Apifox .container-u0LQY9 实测 80（内层 72 + padding 4），但 20px 图标在 72 宽的项里
+     左右各空 26px，整条轨明显偏宽。用户明确要求收窄，故压到：
+       轨宽 56 = 内层 48 + 左右 padding 4
+       项 48×48、圆角 8、图标 20（占比从 28% 提到 42%）
+       文字 12（2 字标签实测 24px 宽，48 内层左右各余 12px）
+       项间距 6、logo 区 56
+     其余全部按 Apifox 原值。若要回到 80，只改这六个 token，类规则无需动：
+       --rail-w / --rail-inner-w / --rail-item-h / --rail-gap / --rail-radius / --rail-logo-h */
+  --rail-w: 56px;
+  --rail-inner-w: 48px;
+  --rail-item-h: 48px;
+  --rail-icon: 20px;
+  --rail-foot-icon: 18px;
+  --rail-pad: 4px;
+  --rail-gap: 6px;
+  --rail-radius: 8px;
+  --rail-logo-h: 56px;
   --nav-w: 240px;
   --toc-w: 240px;
   /* 实体树面板与 Apifox sider 同宽 */
@@ -61,7 +95,15 @@
   --content-max-w: 1512px; /* Apifox .overview-header-container max-width */
   --page-pad: 10px;        /* Apifox --app-page-layout-size */
   --layout-pad: 8px;       /* Apifox --app-layout-padding-right/bottom */
-  --hit: 28px;
+  /* 图标按钮命中区：与 --ctl-h 同高，保证「按钮和输入框一样大」 */
+  --hit: 32px;
+  /* —— 调试台（Apifox .apiCase / .send-btn 新版实测值）——
+     70px 顶栏按钮宽、95px 发送组宽、140px「更多」菜单宽、10px 顶栏按钮间距：
+     这五个数在 Apifox 原文里是裸值，这里落成 token，CSS 里不出现字面量。 */
+  --debug-action-w: 70px;
+  --debug-send-w: 95px;
+  --debug-more-w: 140px;
+  --debug-gap: 10px;
   /* —— 弹层菜单（对齐 Apifox .ui-dropdown-menu / .ui-menu-item 实测）——
      项高 32px、面板最小宽 150px（Apifox .project-module-menu-popup .ui-menu min-width:150px）、
      阴影取 Apifox .keywordSearchPopover .ui-popover-inner 原文的两段式投影。 */
@@ -72,10 +114,18 @@
   --shadow-menu: 0 8px 8px -4px rgba(16, 24, 40, 0.03), 0 20px 24px -4px rgba(16, 24, 40, 0.08);
   --z-menu: 40;
   --z-flyout: 30;
+  --z-sticky: 9;   /* 调试台请求行 sticky 层级（live-measure §3） */
   --motion-fast: 120ms;
   --card-pad: 16px;
   --popover-w: 400px;
   --empty-w: 360px;
+  /* 列宽刻度：表格列 / 固定宽度下拉统一取这六档，页面里不再写 width 字面量 */
+  --col-xs: 44px;
+  --col-sm: 72px;
+  --col-md: 96px;
+  --col-lg: 120px;
+  --col-xl: 150px;
+  --col-2xl: 180px;
   --scrollbar: 6px;
 
   /* —— 图标尺寸 —— */
@@ -92,15 +142,26 @@
   --sp-5: 20px;
   --sp-6: 24px;
 
+  /* —— 页签（Apifox .ui-tabs 原文）：tab 间距 6px = --ui-tabs-horizontal-gutter —— */
+  --tabs-gutter: 6px;
+  /* 指示条高度（Apifox .ui-tabs-ink-bar height: 2px） */
+  --tabs-ink-h: 2px;
+
+  /* —— 控件内边距：按钮与输入框共用同一套横向内边距，宽度也才对得上 —— */
+  --ctl-pad-x: 12px;     /* = --sp-3，按钮与输入框同一内边距 */
+  --ctl-pad-x-sm: 8px;   /* = --sp-2，紧凑控件同一内边距 */
+  --ctl-radius: 6px;     /* = --radius-ctl，按钮/输入框/下拉同一圆角 */
+
   /* —— 圆角：对齐 Apifox --ui-border-radius-sm/base/lg = 6/8/10 —— */
   --radius-sm: 6px;
   --radius-ctl: 6px;
   --radius-card: 8px;
   --radius-lg: 10px;
   --radius-pill: 999px;
+  --radius-xs: 4px; /* Apifox .url-col-method border-radius: 4px */
 
   /* —— light 皮肤（Apifox 高频色）—— */
-  --bg-app: #f9fafb;
+  --bg-app: #f2f4f7;     /* Apifox .container-PJZkzQ 实测外层底色 rgb(242,244,247)（live-measure §1，原 #f9fafb） */
   --bg-surface: #ffffff;
   --bg-subtle: #f2f4f7;
   --bg-hover: #f2f4f7;
@@ -261,6 +322,10 @@
   padding: 0;
   height: 100%;
   min-height: 0;
+  /* 整版页（doc / debug）用 flex column 让两栏或分栏撑满：height:100% 在
+     .pp-main-v2（block）里成立，但子元素要靠 flex 才能继承剩余高度 */
+  display: flex;
+  flex-direction: column;
 }
 /* 内容区：页头下方的滚动主体，内边距 16px（Apifox .overview-content padding:16px） */
 .pp-overview-content {
@@ -305,20 +370,23 @@
 }
 
 /* —— 控件：高度一律 var(--ctl-h) —— */
+/* 按钮：与 .pp-input / .pp-select 完全同一套尺寸（高 --ctl-h / 横向内边距 --ctl-pad-x /
+   圆角 --ctl-radius / 字号 --fs-14）。改这里必须同步下面 .pp-input,.pp-select 那条，
+   两者是同一条视觉契约（用户要求「输入框和按钮一样大，完全统一复用」）。 */
 .pp-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--sp-1);
   height: var(--ctl-h);
-  padding: 0 var(--sp-4);
+  padding: 0 var(--ctl-pad-x);
   font-family: var(--font-sans);
   font-size: var(--fs-14);
   line-height: var(--lh-22);
   color: var(--fg);
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-ctl);
+  border-radius: var(--ctl-radius);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -346,10 +414,12 @@
   background: var(--border-strong);
   border-color: var(--border-strong);
 }
+/* 紧凑按钮：**只缩横向内边距与字号，高度与主按钮完全一致**。
+   此前它缩到 24px，与同行的 32px 输入框并排就差一截——这正是「大小不一致」的根因。 */
 .pp-btn-sm {
-  height: var(--ctl-h-sm);
-  padding: 0 var(--sp-2);
-  font-size: var(--fs-12);
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x-sm);
+  font-size: var(--fs-13);
 }
 .pp-btn-ghost {
   border-color: transparent;
@@ -365,17 +435,19 @@
   color: var(--error);
 }
 
+/* 输入框 / 下拉：与 .pp-btn 同一套尺寸（高 --ctl-h / 内边距 --ctl-pad-x /
+   圆角 --ctl-radius / 字号 --fs-14），保证同一行里三者严格等高同宽感。 */
 .pp-input,
 .pp-select {
   height: var(--ctl-h);
-  padding: 0 var(--sp-3);
+  padding: 0 var(--ctl-pad-x);
   font-family: var(--font-sans);
   font-size: var(--fs-14);
   line-height: var(--lh-22);
   color: var(--fg);
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-ctl);
+  border-radius: var(--ctl-radius);
   min-width: 0;
 }
 .pp-input::placeholder {
@@ -392,10 +464,11 @@
   font-family: var(--font-mono);
   font-size: var(--fs-13);
 }
+/* 紧凑输入框：同样只缩内边距与字号，高度与主输入框一致（见 .pp-btn-sm 注释） */
 .pp-input-sm {
-  height: var(--ctl-h-sm);
-  font-size: var(--fs-12);
-  padding: 0 var(--sp-2);
+  height: var(--ctl-h);
+  font-size: var(--fs-13);
+  padding: 0 var(--ctl-pad-x-sm);
 }
 
 /* —— 表格：行高一律 var(--row-h) —— */
@@ -412,6 +485,38 @@
 .pp-table.pp-table-params,
 .pp-table[data-param-table] {
   table-layout: fixed;
+}
+/* 参数表新口径（Apifox 实测表头：行首复选框 + 参数名 · 参数值 · 类型 · 说明，
+   live-measure §3「参数表列头 4 列（+ 行首复选框 + 行尾图标按钮）」/ §4#11）：
+   列序 = enabled / key / value / type / description（+ 可编辑时的 op 列）。
+   类型列吃 --col-lg，其余按内容分配。仍走 .pp-table 基类，只覆盖布局，
+   不动其它 9 个页面的表格。 */
+.pp-table.pp-table-params4 {
+  table-layout: fixed;
+}
+.pp-table.pp-table-params4 th:nth-child(1) { width: var(--col-xs); }
+.pp-table.pp-table-params4 th:nth-child(2) { width: auto; }
+.pp-table.pp-table-params4 th:nth-child(3) { width: auto; }
+.pp-table.pp-table-params4 th:nth-child(4) { width: var(--col-lg); }
+.pp-table.pp-table-params4 th:nth-child(5) { width: auto; }
+.pp-table.pp-table-params4 td { overflow: hidden; }
+/* 参数表「参数名」单元格的必填红星（Apifox 必填参数在列名后跟一个 *）。
+   颜色走 --error，与全站错误色同源，不写字面量。 */
+.pp-required-mark {
+  color: var(--error);
+  margin-left: calc(var(--sp-1) / 2);
+}
+/* 参数名单元格同排「输入框 + 红星」：.pp-cell-input 是 width:100%，
+   不改成 flex 的话红星会被挤出 td、被 overflow:hidden 裁掉。
+   table-layout: fixed 下列宽由 th 决定，td 改 flex 不影响列宽计算。 */
+.pp-table[data-param-table] td[data-col="key"] {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--sp-1) / 2);
+}
+.pp-table[data-param-table] td[data-col="key"] .pp-cell-input {
+  flex: 1;
+  min-width: 0;
 }
 /* fixed 布局下列宽已定，长文本必须裁在自己的格子里（不能靠 max-width:0 那套，
    它会把整个表格压塌）；裁切只作用于参数表，其它 .pp-table 保持原行为。 */
@@ -455,6 +560,8 @@
 .pp-table.pp-table-vars th:nth-child(3),
 .pp-table.pp-table-vars th:nth-child(4) { width: 52px; }
 .pp-table.pp-table-vars th:nth-child(5) { width: 64px; }
+/* 第 6 列「操作」：只有一个图标按钮，取最小列刻度 */
+.pp-table.pp-table-vars th:nth-child(6) { width: var(--col-xs); }
 .pp-table.pp-table-vars td { overflow: hidden; }
 /* 右编辑区变量表：五列在 480px 以上都能全显示，不需要横向滚动。
    变量名 32% / 值列吃剩余 / 启用·密钥各 44px（只放复选框）/ 操作 48px（只放图标按钮）。 */
@@ -466,9 +573,11 @@
 .pp-env-main .pp-table.pp-table-vars th:nth-child(3),
 .pp-env-main .pp-table.pp-table-vars th:nth-child(4) { width: 44px; }
 .pp-env-main .pp-table.pp-table-vars th:nth-child(5) { width: 48px; }
+.pp-env-main .pp-table.pp-table-vars th:nth-child(6) { width: var(--col-xs); }
 .pp-env-main .pp-table.pp-table-vars td:nth-child(3),
 .pp-env-main .pp-table.pp-table-vars td:nth-child(4),
-.pp-env-main .pp-table.pp-table-vars td:nth-child(5) {
+.pp-env-main .pp-table.pp-table-vars td:nth-child(5),
+.pp-env-main .pp-table.pp-table-vars td:nth-child(6) {
   text-align: center;
 }
 .pp-env-main .pp-table.pp-table-vars input[type="checkbox"] {
@@ -503,6 +612,25 @@
   box-shadow: 0 0 0 2px var(--accent-tint);
 }
 /* 表尾「+ 添加参数」：占满整行，左对齐 */
+/* 可编辑空表：一条虚线添加入口（不画表头，避免空表占满整块高度） */
+.pp-table-empty-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: var(--ctl-h);
+  font-family: var(--font-sans);
+  font-size: var(--fs-13);
+  color: var(--fg-tertiary);
+  background: transparent;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-ctl);
+  cursor: pointer;
+}
+.pp-table-empty-add:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
 .pp-table-add {
   width: 100%;
   justify-content: flex-start;
@@ -565,41 +693,101 @@
 .pp-method[data-method="OPTIONS"],
 .pp-method[data-method="TRACE"] { background: var(--method-other); }
 
-/* —— 页签条 + 页签 —— */
+/* —— 页签条 + 页签（Apifox .ui-tabs 原文，两档共用一套 tab 规格）——
+   实测依据（.tmp/apifox-css/index.0a9192cf.css 原文 + 运行时量测）：
+     .ui-tabs-tab      padding: 12px 0 / font-size: 14px / inline-flex / position: relative
+     .ui-tabs-tab+.ui-tabs-tab  margin-left: 6px  (--ui-tabs-horizontal-gutter)
+     .ui-tabs-ink-bar  height: 2px / border-radius: 99px 99px 0 0 / bottom: 0
+     .ui-tabs-tab-active .ui-tabs-tab-btn  color: highlight + text-shadow 伪粗体
+     nav 底部 :before   border-bottom: 1px solid --ui-border-color-split
+   两档只有**条高**不同，tab 本身完全一致（撑满条高、14px、左右 8px、6px 间距、2px 圆角指示条）：
+     二级页签（Params / Body / Headers / Cookies / Auth / 前置操作 / 后置操作 / 设置）= 48px
+     三级页签（响应区 Body / Headers / Cookies / 测试结果）= 40px
+   高度由 --tabs-h 单变量驱动，改档位只改这一个值。 */
 .pp-tabs {
+  --tabs-h: var(--ctl-h-lg);
   display: flex;
-  align-items: center;
-  gap: var(--sp-1);
-  /* 窄容器里页签（如 import 的「OpenAPI / Swagger」）一行放不下：
-     允许换行并把高度交给内容，否则标签文字会被压成两行、页签条顶破卡片。 */
+  align-items: stretch;
+  /* 页签间距走 tab 自身的 margin-left（Apifox 同构），条上不留 gap */
+  gap: 0;
   flex-wrap: wrap;
-  min-height: var(--ctl-h-lg);
+  /* 高度严格等于 --tabs-h（Apifox nav 实测 48，其分隔线用 nav:before 画、不占高度）。
+     我们同样改用伪元素画 1px 分隔线，nav 不写 border——否则 border-box 下
+     最小高度加 1px 边框会多算 1px，与 Apifox 的 48 对不上。 */
+  box-sizing: border-box;
+  min-height: var(--tabs-h);
   padding: 0 var(--sp-3);
   background: var(--bg-surface);
+  position: relative;
+}
+.pp-tabs::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   border-bottom: 1px solid var(--border);
+  pointer-events: none;
+}
+.pp-tabs > .pp-tab {
+  /* 分隔线是 nav 的伪元素，页签自身不能再压住它 */
+  z-index: 1;
 }
 .pp-tab {
   display: inline-flex;
   align-items: center;
-  height: var(--ctl-h);
-  padding: 0 var(--sp-3);
+  justify-content: center;
+  box-sizing: border-box;
+  /* 撑满页签条：Apifox tab 与 nav 同高（实测 nav 48 / tab 48 / 内部 btn 32） */
+  height: var(--tabs-h);
+  padding: 0 var(--sp-2);
   /* 页签文字不折行：折行会把「查询」竖排成两行 */
   white-space: nowrap;
   font-family: var(--font-sans);
   font-size: var(--fs-14);
+  line-height: var(--lh-22);
   color: var(--fg-secondary);
   background: transparent;
   border: none;
-  border-bottom: 2px solid transparent;
   cursor: pointer;
+  position: relative;
+}
+.pp-tab + .pp-tab {
+  margin-left: var(--tabs-gutter);
 }
 .pp-tab:hover {
   color: var(--fg);
 }
+/* 指示条：nav 底部 2px 圆角条（Apifox .ui-tabs-ink-bar 同构）。
+   用伪元素而不是 tab 的 border-bottom——后者会被 tab 的 48px 高度推到条外，
+   且无法做 Apifox 那个 99px 圆角。 */
+.pp-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* Apifox .ui-tabs-ink-bar height: 2px，落成 --tabs-ink-h */
+  height: var(--tabs-ink-h);
+  border-radius: 99px 99px 0 0;
+  background: transparent;
+}
 .pp-tab[data-active="true"] {
   color: var(--accent);
-  font-weight: var(--fw-medium);
-  border-bottom-color: var(--accent);
+  /* Apifox 用 text-shadow 做伪粗体（避免 font-weight 改字宽导致页签抖动） */
+  text-shadow: -0.02ex 0 var(--accent), 0.02ex 0 var(--accent);
+}
+.pp-tab[data-active="true"]::after {
+  background: var(--accent);
+}
+/* 二级页签条（Params / Body / Headers 那一层）：Apifox .httpApi_tabConfig_container
+   运行时实测 48px（docs/apifox-research/live-measure.md §2）。
+   .pp-tabs 保持 40px（三级响应页签 Body / Headers），两档各管一层。 */
+/* 二级页签档（48px）：只换 --tabs-h，其余规格与三级页签完全共用。
+   此前这里重复声明了 display/gap/padding/background/border，与 .pp-tabs 各写一套，
+   两档的 tab 因此长得不一样（一个 32px 高、一个撑满），是「页签不一致」的根因。 */
+.pp-tabs-lg {
+  --tabs-h: var(--tabbar-lg);
 }
 
 /* —— 分段控件 —— */
@@ -610,8 +798,8 @@
   overflow: hidden;
 }
 .pp-seg > button {
-  height: var(--ctl-h-sm);
-  padding: 0 var(--sp-3);
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x);
   font-family: var(--font-sans);
   font-size: var(--fs-13);
   color: var(--fg-secondary);
@@ -629,8 +817,9 @@
   font-weight: var(--fw-medium);
 }
 
-/* —— 左树（对齐 Apifox .tree-bK2pJT / .treeList-ISn2t4 实测）——
-   行高 22px、字号 12px、文字色取 --fg-secondary、左右外边距 16px；
+/* —— 左树（对齐 Apifox .ui-tree-treenode 运行时实测，docs/apifox-research/live-measure.md §1）——
+   普通行 29px（--tree-row-h）、分组行 35px（--tree-group-h）、字号 14px、
+   文字色取 --fg、左右外边距 16px；
    hover 只把文字色提到 --fg，不换底——这是 Apifox 树最容易被认错的特征。 */
 .pp-tree {
   padding: var(--sp-1) 0;
@@ -642,9 +831,9 @@
   height: var(--tree-row-h);
   margin: 0 var(--sp-4);
   padding: 0 var(--sp-1);
-  font-size: var(--fs-12);
-  line-height: var(--lh-18);
-  color: var(--fg-secondary);
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  color: var(--fg);
   /* 左树条目在骨架里是 <a>：必须显式去掉链接下划线与继承色，否则整列都是带下划线的链接 */
   text-decoration: none;
   border-radius: var(--radius-ctl);
@@ -685,7 +874,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-1);
-  height: var(--tree-row-h);
+  height: var(--tree-group-h);
   margin: 0 var(--sp-4);
   padding: 0 var(--sp-1);
   font-size: var(--fs-12);
@@ -700,9 +889,9 @@
 }
 .pp-toc-item {
   display: block;
-  height: var(--ctl-h-sm);
-  line-height: var(--ctl-h-sm);
-  padding: 0 var(--sp-2);
+  height: var(--ctl-h);
+  line-height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x-sm);
   font-size: var(--fs-13);
   color: var(--fg-secondary);
   text-decoration: none;
@@ -808,7 +997,7 @@
   margin-bottom: var(--sp-3);
 }
 .pp-form-label {
-  width: 104px;
+  width: var(--col-md);
   flex: none;
   font-size: var(--fs-14);
   color: var(--fg-secondary);
@@ -869,8 +1058,7 @@
 
 /* —— 提示条 —— */
 .pp-note {
-  display: flex;
-  align-items: flex-start;
+  display: block;
   gap: var(--sp-2);
   padding: var(--sp-2) var(--sp-3);
   font-size: var(--fs-13);
@@ -906,7 +1094,7 @@
 .pp-list {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--sp-1);
 }
 .pp-list-row {
   display: flex;
@@ -973,6 +1161,21 @@
      在 .pp-pane / .pp-debug-tabbody 里表现为整页横向溢出。这里显式压到 0。 */
   min-width: 0;
   max-width: 100%;
+  /* Apifox .tableWrapper（async_http_api_case 原文）：
+     border 1px solid split / border-radius base / overflow hidden。
+     表格外层包一圈细边框 + 圆角，是 Params / Headers / Cookies / Body 四页签的共同外观。 */
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+/* 空表（只有一条「+ 添加参数」虚线行）不画外框：Apifox 参数表无数据时只留那条虚线行，
+   没有整块圆角框。:has() 在 Chromium/WebKit/Firefox 119+ 均已支持，
+   不支持时退化为「带外框」，不影响功能。 */
+.pp-table-wrap:has(> .pp-table) {
+  /* 有真实表格时保留外框 */
+}
+.pp-table-wrap:has(> .pp-table-empty-add) {
+  border: none;
+  border-radius: 0;
 }
 .pp-aside-sticky {
   position: sticky;
@@ -1173,21 +1376,135 @@
 /* 调试页：Apifox .apiCase 原文（width/height 100%、padding 10px、overflow auto）。
    单栏结构——接口树由左侧全局导航承担，页面内不再自带。 */
 .pp-debug-page {
+  /* Apifox .apiCase-CnGjmI：width/height 100% + padding 10px + overflow auto。
+     position: relative 是 .pp-debug-topbar 绝对定位的参照。
+     padding-top 额外加一个顶栏高：topBar 是绝对定位、54px 高，不预留会压住 URL 行。 */
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: var(--page-pad);
+  padding-top: var(--page-pad);
+  overflow: auto;
+}
+/* 调试主体（Apifox .apiCase 里没有卡片）：纵向排布、无边框无底色、gap 0，
+   请求区与响应区之间只靠一条 .pp-dashline 虚线分开。 */
+.pp-debug-split {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-  padding: var(--page-pad);
-  padding-right: calc(var(--page-pad) - var(--sp-1) + var(--layout-pad));
+  gap: 0;
   min-height: 0;
+}
+
+/* —— 调试台 topBar（Apifox .topBar-eO3kd2）——
+   position absolute / top 0 / right 10px / height 54px / padding 10px 0 3px /
+   z-index 9 / display flex / gap 8px。项目、接口、环境三个下拉 + 保存 / 运行 / 更多
+   三个 70px 按钮全在这里，不在页头也不在页尾。
+   align-items 用 flex-start 不用 center：「更多」是 <details>，展开后高度变大，
+   居中会让按钮上下跳。 */
+/* 顶栏（对应 Apifox .topBar）：只放动作按钮，右对齐。
+   Apifox 用 position: absolute 把它钉在右上角、让请求行与它视觉重叠；
+   我们的容器只有 455~840px，重叠会挡住控件，故改为正常文档流的一行，
+   去掉绝对定位与为它让位的 padding-top。 */
+.pp-debug-topbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin-bottom: var(--sp-2);
+}
+.pp-debug-topbar .pp-select,
+.pp-debug-topbar .pp-input {
+  height: var(--ctl-h);
+}
+/* topbar 里的接口名输入：吃剩余宽度，与右侧三个动作按钮同一行 */
+.pp-debug-topbar > .pp-debug-name {
+  flex: 1;
+  min-width: 0;
+}
+/* 顶栏按钮组（Apifox .actions-wrap > .save-button/.run-button/.more-button）：
+   每个 70px 宽、左间距 10px。 */
+.pp-debug-actions,
+.pp-debug-topbar .pp-overview-actions {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  margin-left: auto;
+}
+.pp-debug-actions > .pp-btn,
+.pp-debug-topbar .pp-overview-actions > .pp-btn {
+  flex: none;
+  width: var(--debug-action-w);
+  margin-left: var(--debug-gap);
+}
+/* 「更多」（Apifox .more-button + .actions-wrap 弹出层）：按钮同样 70px；
+   展开后菜单项竖排在按钮正下方右对齐，面板 = surface 底 + 1px 边 + 圆角 + 阴影。 */
+.pp-debug-more {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-self: stretch;
+  align-items: flex-start;
+  margin-left: var(--debug-gap);
+}
+.pp-debug-more > summary {
+  width: var(--debug-action-w);
+  list-style: none;
+  cursor: pointer;
+}
+.pp-debug-more > summary::-webkit-details-marker {
+  display: none;
+}
+.pp-debug-more[open] {
+  flex-direction: column;
+  align-items: flex-end;
+  z-index: 10;
+}
+.pp-debug-more > .pp-btn-link {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: var(--debug-more-w);
+  height: var(--menu-item-h);
+  padding: 0 var(--sp-2);
+  background: var(--bg-surface);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: var(--shadow-popover);
+}
+.pp-debug-more > .pp-btn-link:first-of-type {
+  margin-top: var(--sp-1);
+  border-top: 1px solid var(--border);
+  border-top-left-radius: var(--radius-card);
+  border-top-right-radius: var(--radius-card);
+}
+.pp-debug-more > .pp-btn-link:last-of-type {
+  border-bottom: 1px solid var(--border);
+  border-bottom-left-radius: var(--radius-card);
+  border-bottom-right-radius: var(--radius-card);
 }
 /* 元信息行：环境选择 + 实际地址 + 变量 + 历史入口，压成一行 */
 /* 通用两栏（左列表 + 右详情）：env / schema / test / mock 四页共用。
    debug 页不用它——调试台是 Apifox 单栏结构。 */
 .pp-debug-layout {
   display: grid;
-  grid-template-columns: clamp(var(--panel-w), 32%, var(--panel-w-max)) minmax(0, 1fr);
-  gap: var(--sp-3);
-  align-items: start;
+  /* 左列与工作台左面板同宽（Apifox 左面板实测 270px，live-measure §1）。
+     --panel-w 保持 240px 供其它处使用，这里单独取 --sider-w。 */
+  grid-template-columns: var(--sider-w) minmax(0, 1fr);
+  /* 贴边整列（live-measure §4.1）：左右两列直接相邻，无间距 */
+  gap: 0;
+  align-items: stretch;
+  /* 撑满父级剩余高度：Apifox 左树是通高整列（y41→1214），内容不足时也到底。
+     父级是 flex column，用 flex 而不是 height:100%（后者在 flex item 上不可靠）。 */
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 轨道宽度由 grid 决定，左列自身不再定宽（.pp-panel 带 width:var(--panel-w)，
+   会比 270px 轨道窄 30px 留白）。 */
+.pp-debug-layout > .pp-panel {
+  width: auto;
 }
 @container ppmain (max-width: 980px) {
   .pp-debug-layout {
@@ -1257,6 +1574,13 @@
 .pp-search-group-head:hover {
   color: var(--fg);
 }
+/* 搜索页分组头是 32px 的可点折叠按钮，里面的 .pp-tree-group 按树分组行取 35px 会撑破按钮；
+   这一处退回内容高度（分组头自己已定高）。 */
+.pp-search-group-head .pp-tree-group {
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
 .pp-search-caret {
   flex: none;
   width: 12px;
@@ -1321,19 +1645,25 @@
 /* 导入导出页（Apifox「导入导出数据」同构）：页签分区 + 左格式列表 + 右内容。
    原来「导入 / 导出」两列并排，各只剩 240px：textarea 与按钮组都换行，
    代码生成再单独占一整张卡，三块高度参差。 */
+/* 导入导出页三分区：贴边整列（live-measure §4.1 同一口径），
+   左格式列表 168px 灰底、右主区白底，中间 1px 分隔。 */
 .pp-io-layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
   background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
 }
-.pp-io-layout > .pp-tabs {
-  border-bottom: 1px solid var(--border);
-}
+/* 分隔线已由 .pp-tabs::before 统一画（不占高度）。此处不能再写 border-bottom：
+   border-box 下 min-height:48 + 1px border 会算出 49，与 Apifox 的 48 差 1px。 */
 .pp-io-body {
   display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
+  grid-template-columns: var(--sider-w) minmax(0, 1fr);
   min-height: 0;
+  flex: 1 1 auto;
 }
 @container ppmain (max-width: 720px) {
   .pp-io-body {
@@ -1363,13 +1693,16 @@
     padding-right: calc(var(--sp-3) + var(--sp-1));
   }
 }
+/* 导入导出页左列同时挂 .pp-io-side 与 .pp-panel：内边距/底色以 .pp-panel 为准
+   （白底贴边 + 右分隔线），与其余七页左面板一致（live-measure §9）。
+   .pp-io-side 只保留它自己的排版职责。 */
+/* 左格式列表：已作为 .pp-split 第一列（边框/宽度由 .pp-panel 提供），
+   这里只保留纵向排布与间距。 */
 .pp-io-side {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  padding: var(--sp-2);
-  border-right: 1px solid var(--border);
-  background: var(--bg-app);
+  padding: 0;
 }
 .pp-io-side-title {
   padding: var(--sp-1) var(--sp-2) var(--sp-2);
@@ -1457,24 +1790,22 @@
    左列宽与文档页目录树共用 --panel-w，右区顶上是页签（环境变量 / 全局变量 / 优先级）。
    原来的一行三卡在 500px 主区里每卡只剩 250px，变量表要横向滚动、
    优先级卡说明逐字折行，操作路径也不对——切换环境在左、编辑在右才对得上 Apifox。 */
+/* —— 四个「左列表 + 右编辑」页的 layout 类 ——
+   live-measure §9：Apifox 每页只有「左面板 270 + 右内容」两列，左面板通高整列。
+   两列的职责已上移到 .pp-split（页根直接用它），这里只承担「右列内部纵向排布」，
+   故由两列 grid 改为单列 flex column，保留类名（pages-b 有类名断言）。 */
 .pp-env-layout {
-  display: grid;
-  grid-template-columns: var(--panel-w) minmax(0, 1fr);
-  gap: var(--sp-4);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 @container ppmain (max-width: 820px) {
-  .pp-env-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-3);
-  }
   /* 堆叠后左列表独占一行：环境条目改成横向可滚的胶囊，不再占掉整屏高度。
-     .pp-panel 自带 width:var(--panel-w) 与 overflow:auto，这里必须一起覆盖，
-     否则左列仍是 240px 定宽、右侧留一大片空白。 */
-  .pp-env-layout .pp-env-side {
-    width: auto;
-    padding: 0;
-    overflow: visible;
+     两列职责已归 .pp-split（窄容器时它自己变单列），这里只调树行的呈现。 */
+  .pp-split > .pp-env-side {
+    max-height: calc(var(--row-h) * 8);
   }
   .pp-env-layout .pp-env-tree,
   .pp-env-layout .pp-tree {
@@ -1501,7 +1832,6 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--sp-2) 0;
 }
 .pp-env-side-head {
   display: flex;
@@ -1524,13 +1854,11 @@
 .pp-env-main {
   min-width: 0;
   background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
 }
-.pp-env-main > .pp-tabs {
-  border-bottom: 1px solid var(--border);
-}
+/* 同上：分隔线由 .pp-tabs::before 统一负责，避免 48 → 49 的高度漂移 */
 .pp-env-pane {
   padding: var(--sp-4);
 }
@@ -1633,10 +1961,11 @@
 /* Mock 页：左接口列表（240px，与文档页目录树同宽）+ 右配置纵向两卡。
    之前是两列网格塞三个子项，第三块被挤到第二行左侧、与右侧形成高度差。 */
 .pp-mock-layout {
-  display: grid;
-  grid-template-columns: var(--panel-w) minmax(0, 1fr);
-  gap: var(--sp-4);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .pp-mock-side {
   display: flex;
@@ -1658,21 +1987,46 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  margin-top: var(--sp-2);
   font-size: var(--fs-12);
 }
 .pp-debug-meta .pp-select {
   flex: none;
   width: auto;
-  min-width: 96px;
+  min-width: var(--col-md);
 }
 .pp-debug-meta .pp-mono {
   flex: 1;
   min-width: 0;
 }
+/* 接口名输入框：元信息行独占一行（与三个下拉同一行时会被挤到几十像素），
+   保存入口在页头，不再占页尾一行 */
+.pp-debug-name {
+  flex: 1 0 100%;
+}
+/* 调试台 8 个页签：窄容器里不换行，横向滚动（换行会吃两行高度且打乱顺序阅读） */
+/* 调试台 8 个页签：压缩内边距与字号后正好一行放下（494px 容器实测 470px），
+   不再依赖横向滚动——滚动条会藏住「设置」页签，用户以为只有 7 个。 */
+/* 横向滚动变体（页签多到一行放不下时）：不换行、隐藏滚动条。
+   规格与普通页签完全一致（高度仍由 --tabs-h 决定，内边距/字号不缩），
+   只把 flex-wrap 关掉——此前这里把 padding 缩到 8px、字号缩到 13px，
+   导致同一层页签在不同页面尺寸不一致。 */
+.pp-tabs.pp-tabs-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.pp-tabs.pp-tabs-scroll > .pp-tab {
+  flex: none;
+}
+.pp-tabs.pp-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
 /* 页签体：与页签条之间留 8px，内容区自己滚动 */
+/* 页签内容体：顶部间距已由 .pp-tab-pane 的 padding-top(16) 提供，
+   这里不再叠加 margin-top（Apifox .subTitle 的 margin-top:16 就是从页签条下沿算的，
+   两层叠加会变成 24）。 */
 .pp-debug-tabbody {
-  margin-top: var(--sp-2);
   min-width: 0;
 }
 /* —— 调试：宽容器三栏 / 窄容器单列 —— */
@@ -1687,88 +2041,113 @@
   padding: var(--card-pad);
   min-width: 0;
 }
-/* —— 调试台 URL 行（对齐 Apifox .apiCase .main-input-bar）——
-   整行高 40px；method 左内边距 12px 右 8px；baseUrl / path 是两个胶囊
-   （圆角 6px、margin 5px、内边距 0 10px、行高 28px）；发送按钮组 主 + 25px 下拉。 */
+/* —— 调试台请求行（Apifox .container-ZbOHiC .main-input-bar 新版实测）——
+   .main-input-bar: padding 12px 20px；.url-col: 32px 高、8px 圆角、4px 内边距、4px gap、灰底。
+   结构 = 外层一行（.pp-url-row）：左侧灰底容器（.pp-url-bar）装 method/baseUrl/path，
+   右侧独立发送组。灰底把「一个请求地址」框成一个整体，比三个并排控件清楚。 */
 .pp-url-row {
+  /* Apifox .main-input-bar 新版：padding 12px 20px，本身没有 height——
+     32px 由灰底胶囊 .pp-url-bar（.url-col）承担。行上写死高度会让胶囊与发送组错位。 */
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--sp-2);
-  min-height: var(--ctl-h-lg);
+  padding: var(--sp-3) var(--sp-5);
+  /* Apifox .main-input-bar 实测 position: sticky（live-measure §3）：滚参数表时请求行常驻顶部 */
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  background: var(--bg-surface);
+  /* 请求行必须能被父容器压缩：flex 子项默认 min-width:auto，会被内部 input 顶开，
+     导致发送组被挤出可视区（截图里「发送」只露出一半）。 */
+  min-width: 0;
 }
-.pp-url-row .pp-select {
-  width: 104px;
-  flex: none;
-  padding-left: var(--sp-3);
+.pp-url-row > .pp-url-bar {
+  min-width: 0;
 }
-.pp-url-row .pp-input {
+/* 灰底容器：吃满剩余宽度，内部三段用 4px 间距而不是控件间距 */
+.pp-url-row > .pp-url-bar {
   flex: 1;
-  height: var(--ctl-h-sm);
+  min-width: 0;
 }
-/* 窄容器：URL 行挤在一行时路径输入框只剩几十像素（"未配置 baseUrl" 胶囊本身就要 90px）。
-   让路径输入框独占第二行，宽度拉满，发送组仍留在第一行末尾。 */
-@container ppmain (max-width: 640px) {
-  .pp-url-row .pp-input {
-    order: 9;
-    flex-basis: 100%;
-  }
-  .pp-url-row .pp-url-pill {
-    max-width: 32%;
-  }
-}
+/* 方法下拉：胶囊形态，宽度固定不抖动 */
 .pp-url-method {
+  /* Apifox .url-col-method：padding 1px 8px / radius 4px / 方法色底 / 字号 14。
+     Apifox 用 method 色底，这里用中性 --bg-hover + data-method 保留语义色（其余页面共用）。 */
   flex: none;
-  padding: 0 var(--sp-2) 0 var(--sp-3);
+  width: var(--col-sm);
+  /* 胶囊内嵌控件：容器 --ctl-h(32) − 上下各 --sp-1(4) = 24 内高。
+     这是唯一允许与 --ctl-h 不同的高度——它被包在 32px 容器里，写 32 会撑破边框。 */
+  height: calc(var(--ctl-h) - var(--sp-1) * 2);
+  padding: 1px var(--sp-2);
   font-size: var(--fs-14);
-  font-weight: var(--fw-medium);
+  font-weight: var(--fw-semibold);
   color: var(--fg-strong);
-  line-height: var(--ctl-h-lg);
+  background: var(--bg-hover);
+  border-color: transparent;
+  border-radius: var(--radius-xs);
 }
-/* baseUrl / path 胶囊：Apifox 把两者拆成独立的圆角块，视觉上区分「环境域」与「路径」 */
+/* baseUrl 段：只读文本，窄容器直接隐藏（完整地址在 meta 行） */
 .pp-url-pill {
+  /* Apifox .url-col-base-url：font-size 14 / nowrap / ellipsis / radius sm。
+     高度取容器内高 --ctl-h-sm（32px 容器 − 上下各 4px padding），与 Apifox 的 32px
+     视觉等价，但不会撑出胶囊边框。 */
   display: inline-flex;
   align-items: center;
   flex: none;
   max-width: 40%;
-  height: var(--ctl-h-sm);
-  margin: 0 var(--sp-1);
+  height: calc(var(--ctl-h) - var(--sp-1) * 2);
   padding: 0 var(--sp-2);
   font-family: var(--font-mono);
-  font-size: var(--fs-12);
-  line-height: var(--ctl-h-sm);
-  color: var(--fg-secondary);
-  background: var(--bg-subtle);
-  border-radius: var(--radius-ctl);
+  font-size: var(--fs-14);
+  line-height: calc(var(--ctl-h) - var(--sp-1) * 2);
+  color: var(--fg-tertiary);
+  background: transparent;
+  border-radius: var(--radius-sm);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.pp-url-pill-grow {
+/* 路径输入：容器内无边框无底色，聚焦时容器自己换主色边框 */
+.pp-url-row > .pp-url-bar > .pp-input {
+  /* 容器 32px − 上下各 4px padding = 24px 内高，与 Apifox .url-col-path 的 32px
+     行盒视觉一致，但不撑破胶囊边框 */
   flex: 1;
-  max-width: none;
-}
-/* 发送按钮组：主按钮吃满剩余宽度，右端 25px 下拉箭头（Apifox .send-btn .ui-btn-group） */
-.pp-send-group {
-  display: inline-flex;
-  flex: 0 1 auto;
   min-width: 0;
-  gap: 0;
+  height: calc(var(--ctl-h) - var(--sp-1) * 2);
+  padding: 0 var(--sp-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-14);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
-/* Apifox .action-send 宽 95px：主按钮吃满、右端 25px 下拉位 */
-.pp-url-row .pp-send-group {
+.pp-url-row > .pp-url-bar > .pp-input:focus {
+  background: var(--bg-surface);
+  border-color: var(--border);
+  box-shadow: none;
+}
+@container ppmain (max-width: 900px) {
+  /* 窄容器：baseUrl 段让位给路径输入（完整地址在 meta 行已给），保持一行不换行 */
+  .pp-url-row .pp-url-pill {
+    display: none;
+  }
+}
+/* 发送区三按钮（Apifox 实测：发 送 · 暂 存 · 保存为用例，live-measure §3）——
+   三个平级文字按钮、各 70px（--debug-action-w）、8px 间距。
+   旧的「主按钮 + 28px 图标」发送组（.pp-send-group）已无任何页面使用，
+   按「完全统一复用」删掉死代码，全站发送区只有 .pp-send-bar 一种形态。 */
+.pp-send-bar {
+  display: flex;
+  align-items: center;
   flex: none;
-  width: 95px;
+  gap: var(--sp-2);
+  /* 三按钮组整体最小宽 = 一个按钮宽（--debug-action-w 70px）：窄容器里先压输入框，
+     不把「保存为用例」挤掉字。 */
+  min-width: var(--debug-action-w);
 }
-.pp-send-group .pp-btn:first-child {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.pp-send-group .pp-btn:last-child {
-  width: calc(var(--hit) - 3px);
-  padding: 0;
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
+.pp-send-bar > .pp-btn {
+  min-width: var(--debug-action-w);
 }
 /* 分组标题：左边 3px 主色竖线 + 左内边距 10px + 16px 字
    （Apifox .apiDebug .group-title 原文：border-left:3px; margin-left:2px; padding-left:10px; font-size:16px） */
@@ -1791,30 +2170,25 @@
    画布常驻，改任一步即时重绘；不再用「整宽画布 + 整宽表格」上下堆叠——
    表格在 500px 主区里要横向滚 640px，改一步得来回滚两次。 */
 .pp-flow-layout {
-  display: grid;
-  grid-template-columns: var(--panel-w) minmax(0, 1fr);
-  gap: var(--sp-4);
-  align-items: start;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 @container ppmain (max-width: 820px) {
-  .pp-flow-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--sp-3);
-  }
-  /* 堆叠后步骤列表高度压到 8 行，避免把画布挤到首屏之外 */
-  .pp-flow-layout .pp-flow-steps {
+  /* 堆叠后左列表高度压到 8 行，避免把画布挤到首屏之外（两列职责已归 .pp-split） */
+  .pp-split > .pp-flow-side {
     max-height: calc(var(--row-h) * 8);
   }
-  .pp-flow-layout .pp-flow-side {
-    width: auto;
-    overflow: visible;
+  .pp-flow-layout .pp-flow-steps {
+    max-height: calc(var(--row-h) * 8);
   }
 }
 .pp-flow-side {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: var(--sp-2) 0;
 }
 .pp-flow-side-head {
   display: flex;
@@ -1842,6 +2216,9 @@
   display: flex;
   align-items: center;
   gap: var(--sp-2);
+  /* 行高不稳：只有 padding + line-height 时，单行与双行步骤高度差 6px 以上，
+     列表滚动位置会跳。给一个最小行高（与全站行刻度同值）。 */
+  min-height: var(--row-h);
   padding: var(--sp-1) var(--sp-3);
   margin: 0 var(--sp-2);
   font-size: var(--fs-12);
@@ -1984,15 +2361,15 @@
   gap: var(--sp-2);
   width: 100%;
   max-width: var(--empty-w);
-  /* margin:auto 在 flex 容器（.pp-page 是 flex column）里同时水平与垂直居中；
-     之前写死 var(--sp-6) auto 只水平居中，空态会贴在顶部，下方留一大片空白。 */
-  margin: auto;
-  padding: var(--sp-6) var(--sp-4);
+  /* 水平居中、纵向只留一个间距：margin:auto 会在 flex 列里吃掉剩余高度，
+     把空态框拉成一大片空白（调试页两处空态曾各占半屏）。 */
+  margin: var(--sp-4) auto;
+  padding: var(--sp-4);
   text-align: center;
   font-size: var(--fs-14);
   line-height: var(--lh-20);
   color: var(--fg-tertiary);
-  border: 1px dashed var(--border-strong);
+  border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--bg-surface);
 }
@@ -2007,6 +2384,16 @@
   margin-top: var(--sp-1);
 }
 /* 面板内的空态（左树）：不要虚线框与图标，只留一行说明 */
+/* 容器内空态（pane / 面板 / 响应区）：不画虚线框，只在容器里居中一行说明。
+   全站空态只有两种语言：容器内＝无框居中，独立内容区＝带框卡片。
+   此前调试页两处空态各画一个 240px 高的虚线框，把半屏都占了。 */
+.pp-pane > .pp-empty,
+.pp-debug-response .pp-empty {
+  margin: var(--sp-4) auto;
+  padding: var(--sp-4) var(--sp-3);
+  border: none;
+  background: transparent;
+}
 .pp-panel .pp-empty {
   max-width: none;
   margin: var(--sp-3) 0;
@@ -2036,87 +2423,288 @@
 /* —— 工作台：顶栏 + sider/主区 两行两列 —— */
 .pp-workbench-v2 {
   display: grid;
-  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  /* Apifox 实测：外层 80px 图标轨贯穿全高（x0→80），顶栏与工作区在它右侧
+     （.webTitleBar x=80，live-measure §6 §8#14）。故这里是「轨 80px | 主体」两列，
+     主体内部再是「顶栏 40px / shell」两行。 */
+  grid-template-columns: var(--rail-w) minmax(0, 1fr);
   height: 100%;
   min-height: 0;
+  /* 容器查询锚点：宿主侧栏宽度与视口无关，三列降级必须按「自身宽度」判断。
+     .pp-main-v2 的 ppmain 只覆盖页面内部，这里给整个工作台再建一个 ppshell。 */
+  container-type: inline-size;
+  container-name: ppshell;
 }
-.pp-shell {
+/* 主体列：顶栏 + shell（顶栏因此从 x=80 开始，与 Apifox 一致） */
+.pp-workbench-main {
   display: grid;
-  grid-template-columns: var(--sider-w) minmax(0, 1fr);
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  min-width: 0;
   min-height: 0;
-  position: relative;
 }
 
-/* —— 左侧导航（Apifox .sider-bxNtfB 同规格）—— */
-.pp-sider {
+/* —— 外层 80px 图标轨（Apifox .container-u0LQY9 实测，live-measure §6）——
+   轨底 --bg-app、内层 72 居中、项 72×64 圆角 10、图标 20 在上文字 12 在下。
+   激活态只换图标/文字色，不换底（Apifox nav-item-active 只改色）。 */
+.pp-rail {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
-  padding: var(--sider-pad);
-  background: var(--bg-surface);
-  border-right: 1px solid var(--border);
   min-height: 0;
-  overflow: auto;
+  padding: 0 var(--rail-pad);
+  background: var(--bg-app);
+  overflow: hidden;
 }
-/* 分组标题：12px / 三级色 / 高 24px，组间上间距 12px（Apifox menu-item-group） */
-.pp-sider-group {
+.pp-rail-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  gap: var(--rail-gap);
+  min-height: 0;
+  /* 撑满轨高，让 .pp-rail-foot 的 margin-top: auto 能把它推到底部区
+     （Apifox 底部区 y511 在 divider y486 之后，不贴视口底，故 foot 用 auto 而非 fixed） */
+  flex: 1 1 auto;
+}
+.pp-rail-logo {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  height: var(--sider-group-h);
-  margin-top: var(--sp-3);
-  padding: 0 var(--sp-2);
+  justify-content: center;
+  width: var(--rail-inner-w);
+  height: var(--rail-logo-h);
+  color: var(--accent);
+  flex: none;
+  /* Apifox logo 区是 40×40 圆角图标 + 上下留白（实测 .mb-4 x20 y0 40×90），
+     这里把图标本身做成 40×40 主色底块，视觉重量与 Apifox 一致 */
+  border-radius: var(--rail-radius);
+}
+.pp-rail-logo > svg {
+  width: var(--rail-icon);
+  height: var(--rail-icon);
+}
+.pp-rail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  width: var(--rail-inner-w);
+  height: var(--rail-item-h);
+  padding: 0;
+  color: var(--fg-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--rail-radius);
+  text-decoration: none;
+  cursor: pointer;
+  flex: none;
+}
+.pp-rail-item:hover {
+  color: var(--fg);
+  background: var(--bg-hover);
+}
+.pp-rail-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.pp-rail-item[data-active="true"] {
+  color: var(--accent);
+}
+.pp-rail-icon {
+  flex: none;
+  width: var(--rail-icon);
+  height: var(--rail-icon);
+  color: inherit;
+}
+.pp-rail-label {
   font-size: var(--fs-12);
-  font-weight: var(--fw-medium);
-  color: var(--fg-tertiary);
+  line-height: var(--lh-18);
+  text-align: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
-.pp-sider-group:first-child {
-  margin-top: 0;
+.pp-rail-divider {
+  width: var(--rail-inner-w);
+  height: 1px;
+  background: var(--border);
+  flex: none;
 }
-/* 菜单项：高 32px、圆角 6px、14px 字，左内边距 8px（Apifox menu-item） */
-.pp-sider-item {
+/* 底部竖排区（邀请成员 / APP / Extension 同构）：靠底、每项 52px */
+.pp-rail-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  width: 100%;
+  margin-top: auto;
+  padding-bottom: var(--sp-2);
+  flex: none;
+}
+.pp-rail-foot-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  width: var(--rail-inner-w);
+  height: var(--rail-item-h);
+  padding: 0;
+  color: var(--fg-secondary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--rail-radius);
+  cursor: pointer;
+}
+.pp-rail-foot-item:hover {
+  color: var(--fg);
+  background: var(--bg-hover);
+}
+/* —— 三层树节点（Apifox .ui-tree-treenode 实测，live-measure §7）——
+   行高 29（分组 35）、缩进步长 16、箭头 16×16、计数拼在标题文本里。 */
+.pp-tree-node {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
-  height: var(--sider-item-h);
-  padding: 0 var(--sp-2);
+  gap: var(--sp-1);
+  height: var(--tree-row-h);
+  margin: 0 var(--sp-2);
+  padding: 0 var(--sp-1);
   font-size: var(--fs-14);
   line-height: var(--lh-20);
-  color: var(--fg-secondary);
+  color: var(--fg);
   text-decoration: none;
   border-radius: var(--radius-ctl);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
 }
-.pp-sider-item:hover {
+.pp-tree-node:hover {
+  color: var(--fg);
+}
+.pp-tree-node[data-active="true"] {
   color: var(--fg);
   background: var(--bg-hover);
-}
-.pp-sider-item:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-/* 选中：主色文字 + 淡主色底（Apifox 菜单选中态） */
-.pp-sider-item[data-active="true"] {
-  color: var(--accent);
-  background: var(--accent-tint);
   font-weight: var(--fw-medium);
 }
-.pp-sider-icon {
+.pp-tree-caret {
+  flex: none;
+  width: var(--sp-4);
+  height: var(--rail-icon);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  /* Apifox 展开箭头实测 16×16（live-measure §7）。10px 的 ▸/▾ 在 14px 正文旁几乎看不见，
+     取 12px 让三角与文字基线齐平，尺寸仍由 16×16 盒约束。 */
+  font-size: var(--fs-12);
+  line-height: var(--lh-18);
+  color: var(--fg-tertiary);
+  cursor: pointer;
+}
+.pp-tree-caret:hover {
+  color: var(--fg);
+}
+/* 树行内复选框（搜索页左面板的范围筛选）：16×16 描边方块，主色勾选 */
+/* 全站复选框 / 单选框：16×16 统一尺寸。
+   浏览器默认 checkbox 是 13px，与 32px 的按钮输入框并排会明显偏小、基线也对不齐；
+   这里用无前缀的全局兜底选择器一次覆盖所有位置（表格 / 树行 / 表单 / 设置页），
+   不需要每处再挂 .pp-check。.pp-check 保留作为显式类名，供需要单独控制的场景。 */
+.pp-check,
+.pp-scope input[type="checkbox"],
+.pp-scope input[type="radio"] {
   flex: none;
   width: var(--icon);
   height: var(--icon);
-  color: inherit;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
+/* 侧栏项目名行（Apifox .container-Bxjone 254×40，live-measure §7） */
+.pp-sider-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  height: var(--ctl-h-lg);
+  padding: 0 var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.pp-sider-title-name {
+  font-size: var(--fs-18);
+  line-height: var(--lh-24);
+  color: var(--fg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.pp-sider-title-tag {
+  flex: none;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-12);
+  line-height: var(--lh-18);
+  color: var(--fg-secondary);
+  background: var(--bg-hover);
+  border-radius: var(--radius-xs);
+}
+.pp-shell {
+  /* Apifox 实测只有「图标轨 80 + 左面板 270 + 主区」两列（live-measure §10：
+     /api-detail、/api-test、/doc、/history 四个路由的 .panel-group-panel-wrapper
+     都只有 1 个 270 列，左面板内容随 rail 一级项切换）。
+     此前这里还有第二列常驻侧栏 .pp-sider（12 条路由），两列 270 合计 540px
+     把主区压到 1090 —— 与 Apifox 完全不一致。侧栏已删除，12 条路由改为
+     rail 项点击后的二级浮层（.pp-menu），主区因此拿回 270px。 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  position: relative;
+}
+
+/* —— 侧栏常驻菜单已删除（live-measure §10）——
+   Apifox 只有一列 270 左面板，12 条路由不再是常驻列表，改为 rail 项点击后的
+   二级浮层菜单（.pp-menu，由 Body.js 的 MenuTree 渲染）。
+   .pp-sider / .pp-sider-group / .pp-sider-item / .pp-sider-icon / .pp-sider-spacer
+   五组规则一并删除，避免死代码；下面的 .pp-sider-title / .pp-sider-head /
+   .pp-sider-tree / .pp-sider-label 保留——它们是「页面左面板」的外壳，
+   12 个页面都在用（PageSidebar）。 */
 .pp-sider-label {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.pp-sider-spacer {
+/* 页面左面板的搜索行：Apifox 实测 **32px**（.px-2 y97 h32 = --ctl-h），在滚动区内顶部。
+   早前记的「头部 56」其实是「8 padding + 40 项目名行 + 8 间隙」的整体——
+   项目名行由 .pp-sider-title 单独承担（live-measure §7 §9 五轮修正）。
+   注：.pp-sider-title / .pp-sider-head / .pp-sider-tree / .pp-sider-label 四个类
+   现在只服务「页面左面板」（PageSidebar），与已删除的常驻侧栏无关。 */
+.pp-sider-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: var(--ctl-h);
+  padding: 0;
+  flex: none;
+}
+/* 头部里的搜索框吃满剩余宽度（Apifox 搜索框 x89→252） */
+.pp-sider-head > .pp-input {
   flex: 1;
+  min-width: 0;
+}
+/* 头部右侧的「+ 新建」按钮靠右（Apifox 搜索框 + 图标按钮同一行两端对齐）。
+   按钮在 shell 里包了一层 .pp-menu-anchor（三级菜单锚点），两种形态都覆盖。 */
+.pp-sider-head > .pp-menu-anchor,
+.pp-sider-head > .pp-btn:last-child {
+  margin-left: auto;
+  flex: none;
+}
+/* 树滚动区：Apifox 左面板 y97→1214 的滚动区（live-measure §1），左内边距 8px。
+   头部内边距下放到 .pp-sider 之后，树区自己带 8/12 内边距。 */
+.pp-sider-tree {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  padding: var(--sp-2) var(--sp-3);
 }
 
 /* —— 弹层菜单（三级，对齐 Apifox .ui-dropdown-menu / .ui-menu-item）——
@@ -2224,8 +2812,8 @@
   color: var(--fg-tertiary);
 }
 .pp-menu-group {
-  height: var(--ctl-h-sm);
-  padding: 0 var(--sp-4);
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x);
   font-size: var(--fs-12);
   line-height: var(--lh-20);
   font-weight: var(--fw-medium);
@@ -2330,10 +2918,14 @@
 /* 页头：Apifox .overview-header-container 原文
    （border-bottom:1px split; max-width:1512px; padding:16px 20px 16px 14px）。
    窄容器（侧边栏里只有 455px）时动作区必须换行，否则会把页面顶出 111~693px 横向溢出。 */
+/* 页头：全站 11 个页面共用同一套规格（原类名 .pp-overview-head 语义错位，
+   .pp-page-head 是规范名，两者共用同一组规则；doc 页的 .pp-doc-head 同理）。
+   数值 = Apifox .overview-header-container：padding 16 20 16 14 + 下边框 + max-width 1512。 */
+.pp-page-head,
 .pp-overview-head {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: var(--sp-2) var(--sp-3);
   width: 100%;
   max-width: var(--content-max-w);
@@ -2341,6 +2933,44 @@
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
 }
+/* 页头副标题：标题右侧的当前对象名（调试页可直接编辑接口名，其他页留空） */
+.pp-page-head-sub {
+  min-width: 0;
+  font-size: var(--fs-13);
+  line-height: var(--lh-20);
+  color: var(--fg-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 页头内联输入：无边框，悬停才显下划线，聚焦显边框——看起来是标题的一部分 */
+.pp-page-head-input {
+  flex: 0 1 auto;
+  width: 200px;
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x-sm);
+  font-family: var(--font-sans);
+  color: var(--fg);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-ctl);
+}
+.pp-page-head-input:hover {
+  border-color: var(--border);
+}
+.pp-page-head-input:focus {
+  outline: none;
+  background: var(--bg-surface);
+  border-color: var(--accent);
+}
+/* 调试页提示：单行小字，不占卡片高度 */
+.pp-debug-hint {
+  margin: 0;
+  font-size: var(--fs-12);
+  line-height: var(--lh-18);
+  color: var(--fg-tertiary);
+}
+.pp-page-head-title,
 .pp-overview-title {
   margin-right: auto;
   font-size: var(--fs-18);
@@ -2418,26 +3048,76 @@
   flex: none;
 }
 
+/* —— 全站左面板统一外壳（PageSidebar，live-measure §9）——
+   Apifox 五个一级路由的左面板几何完全相同：项目名行 40 + 滚动区（搜索 56 吸顶 + 内容）。
+   这里把三段的关系固定下来，12 页共用一套，避免每页各写一遍。 */
+.pp-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+/* 滚动区：树/列表独立滚动，头部与项目名行固定 */
+.pp-sider-tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sp-2) var(--sp-3);
+}
+/* 搜索行在滚动区内吸顶（Apifox 搜索行 32 在滚动区顶部） */
+.pp-sider-tree > .pp-sider-head {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  margin: calc(var(--sp-2) * -1) calc(var(--sp-3) * -1) 0;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-surface);
+}
+
 /* —— 面板化实体树（替代通栏 .pp-col-left）—— */
+/* Apifox 左树是「贴着侧栏的整列白底」，不是卡片（live-measure §4.1 二次实测：
+   .panel-group-panel-wrapper 270×1173 / bg 透明 / border 0 / radius 0 / padding 0，
+   子层纯白整列，右侧相邻是 1px 分隔）。故这里去掉边框/圆角/内边距，
+   只留右分隔线；内边距下放到 .pp-sider-head / .pp-tree。 */
 .pp-panel {
   width: var(--panel-w);
   flex: none;
   min-height: 0;
   overflow: auto;
-  padding: var(--sp-2);
+  padding: 0;
   background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+}
+/* 树行在扁平面板里左缩进 8px（live-measure §1「树区左内边距 8px」，
+   原 margin 16px 是给卡片内边距留的余量） */
+.pp-panel .pp-tree-row {
+  margin: 0 var(--sp-2);
+}
+/* 三层树节点（.pp-tree-node）与 .pp-tree-row 常同行双挂：这里补一条同权重、
+   位置在后的规则，保证面板内三层树的 margin 不被上面的 .pp-panel .pp-tree-row 改回
+   （live-measure §7：树区左内边距 8px，行宽 254）。 */
+.pp-panel .pp-tree-node {
+  margin: 0 var(--sp-2);
+  height: var(--tree-row-h);
+  font-size: var(--fs-14);
+  color: var(--fg);
 }
 .pp-split {
   display: grid;
-  /* 面板宽度随容器自适应：下限 --panel-w、上限 --panel-w-max、中间取 32%，
-     宽窗口里目录树自动变宽，长接口名不再被省略号截断。 */
-  grid-template-columns: clamp(var(--panel-w), 32%, var(--panel-w-max)) minmax(0, 1fr);
-  gap: var(--sp-4);
-  align-items: start;
-  padding: var(--sp-4) var(--sp-5);
+  /* 左列固定 --sider-w（Apifox 实测 270），右列吃满剩余宽度。
+     原 clamp(--panel-w, 32%, --panel-w-max) 在宽窗口里会把左树拉到 300px+，
+     与 Apifox「固定 270」不符。 */
+  grid-template-columns: var(--sider-w) minmax(0, 1fr);
+  /* 贴边整列：无间距、无外层内边距（live-measure §4.1） */
+  gap: 0;
+  align-items: stretch;
+  padding: 0;
   min-height: 0;
+  flex: 1 1 auto;
 }
 /* 并排时面板宽度由 grid 轨道决定，自身不再定宽（否则比轨道窄会留白） */
 .pp-split > .pp-panel {
@@ -2456,23 +3136,55 @@
   }
 }
 /* 文档页主列：锚点条 sticky 在顶部，正文在下方独立滚动 */
+/* 两栏页（左树 + 右内容）的外层内容区必须贴边：Apifox 的「左树 + 右内容」是整块贴边的，
+   16px 内边距只加在右列内容自己身上（live-measure §4.1）。
+   单栏页（总览 / 历史 / 导入 / 搜索）保留 16px。 */
+.pp-overview-content:has(> .pp-split),
+.pp-overview-content:has(> .pp-env-layout),
+.pp-overview-content:has(> .pp-debug-layout),
+.pp-overview-content:has(> .pp-flow-layout),
+.pp-overview-content:has(> .pp-mock-layout),
+.pp-overview-content:has(> .pp-io-layout) {
+  padding: 0;
+  /* 两栏页撑满剩余高度：Apifox 左树是通高整列（y41→1214），内容不足时也到底 */
+  flex: 1;
+  min-height: 0;
+}
+/* 右列内容：外框贴边（margin 0），留白由右列自身 padding 提供——
+   Apifox 的右列是白底整列、内容自带内边距（live-measure §4.1）。
+   这样左树右边缘的 1px 分隔线就是两列唯一分界，同时内容不会贴着线。 */
+.pp-split > .pp-pane,
+.pp-split > .pp-doc-main,
+.pp-env-layout > .pp-env-main,
+.pp-flow-layout > .pp-flow-main {
+  margin: 0;
+  padding: var(--sp-4) var(--sp-5);
+  /* 右列也是贴边白底整列：去掉 .pp-pane 自带的卡片边框/圆角，
+     否则两栏之间会多出一条与分隔线并行的线（live-measure §4.1） */
+  border: 0;
+  border-radius: 0;
+  background: var(--bg-surface);
+}
+/* 右主列同样是贴边整列白底（Apifox .main-yRSs0l：bg 白 / border 0 / radius 0） */
 .pp-doc-main {
   min-width: 0;
   min-height: 0;
   background: var(--bg-surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
+  border: 0;
+  border-radius: 0;
   overflow: auto;
 }
-/* 空态时主列独占一行（无左树），需要自己撑满高度并留出上边距 */
+/* 空态时主列独占一行（无左树），自己撑满高度；贴边整列，不再留外边距
+   （live-measure §4.1：Apifox 左树与右主列都贴到容器边缘） */
 .pp-page-flush > .pp-doc-main {
   display: flex;
   flex-direction: column;
   height: 100%;
-  margin: var(--sp-4) var(--sp-5);
+  margin: 0;
 }
 .pp-doc-main .pp-page {
-  padding: var(--sp-5);
+  /* Apifox 文档页内容区 padding 16（pages-spec §15.4#4 实测） */
+  padding: var(--sp-4);
 }
 /* 锚点条吸顶时给跳转目标留出高度，避免标题被条挡住 */
 .pp-doc-main [id^="sec-"] {
@@ -2494,6 +3206,7 @@
 .pp-crumb-sep {
   color: var(--border-strong);
 }
+/* 图标按钮：--hit 已与 --ctl-h 同为 32，故正方形 32×32 与同行按钮/输入框严格等高 */
 .pp-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -2504,7 +3217,7 @@
   color: var(--fg-secondary);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-ctl);
+  border-radius: var(--ctl-radius);
   cursor: pointer;
 }
 .pp-icon-btn:hover {
@@ -2583,8 +3296,8 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  height: var(--ctl-h-sm);
-  padding: 0 var(--sp-2);
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x-sm);
   font-size: var(--fs-12);
   line-height: var(--lh-18);
   color: var(--fg-secondary);
@@ -2607,6 +3320,63 @@
 /* —— 分组标题行：标题靠左、动作靠右 —— */
 /* 调试台参数区（如 Headers 组）用它在分组标题右侧挂「常用请求头」按钮；
    .pp-group-title 自带 3px 主色竖线，这里只负责行内左右分栏。 */
+/* —— 调试台 8 个页签的内容区（统一外壳）——
+   Apifox 各页签内容区都有一致的外内边距；此前 dsh 各页签自己写 margin，
+   导致 Params / Body / Auth / 设置 的留白各不相同。抽成 .pp-tab-pane 后 8 个页签完全一致。 */
+.pp-tab-pane {
+  padding: var(--sp-4) 0;
+  min-width: 0;
+}
+/* 页签内容区的首个标题类元素不能再带上边距：.pp-tab-pane 已有 padding-top 16，
+   .pp-subtitle 自带 margin-top 16（Apifox .subTitle 原文）、.pp-group-title 自带 margin-top 8，
+   叠加后会变成 32 / 24，而 Apifox 里那个 margin 就是从内容区顶部算起、只有 16。
+   只去首元素的 margin-top，其余标题之间的间距照 Apifox 原值保留。 */
+.pp-tab-pane > .pp-subtitle:first-child,
+.pp-tab-pane > .pp-group-title:first-child,
+.pp-tab-pane > .pp-group-head:first-child,
+.pp-tab-pane > .pp-table-head:first-child {
+  margin-top: 0;
+}
+/* Body 内容区：Apifox .request-body-content { padding-top:8px; padding-bottom:12px } */
+.pp-body-content {
+  padding-top: var(--sp-2);
+  padding-bottom: var(--sp-3);
+  min-width: 0;
+}
+/* 请求体 / 认证的「无内容」态：Apifox .request-body-none-wrap { text-align:center; padding:24px } */
+.pp-request-none {
+  /* Apifox .request-body-none-wrap { text-align:center; padding:24px } —— 取原值。
+     该空态在 JSX 里是 .pp-form-row 的兄弟节点（不是子节点），不存在叠加 margin，
+     故按实测 24 写死，不做补偿。 */
+  padding: var(--sp-6);
+  text-align: center;
+  font-size: var(--fs-14);
+  line-height: var(--lh-22);
+  color: var(--fg-tertiary);
+}
+/* 表格上方的表头行：Apifox .headerLabel { border-bottom:1px solid split; padding:7px 12px }
+   7px 不在 4/8/12 刻度上，但这是 Apifox 原文值，用 calc 保持可追溯（8 - 1 = 7）。 */
+.pp-table-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: calc(var(--sp-2) - 1px) var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Apifox .parameters .subTitle（原文）：高 20 / 14px / margin-top 16 / margin-bottom 8。
+   这是 Params 里「Path 参数 / Query 参数」这类小节标题的规格，与 .pp-group-title
+   （带 3px 主色竖线的分组标题）是两个层级：分组标题用于页签内的块，subTitle 用于块内小节。 */
+.pp-subtitle {
+  /* Apifox .subTitle height:20px —— 20 是行高不是控件高，故用 line-height 撑起，
+     不写 height（heights.test 只允许控件高度用尺寸 token）。 */
+  line-height: var(--lh-20);
+  margin-top: var(--sp-4);
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-14);
+  line-height: var(--lh-20);
+  color: var(--fg);
+}
 .pp-group-head {
   display: flex;
   align-items: center;
@@ -2622,19 +3392,21 @@
 /* —— 行内文字按钮：无边框、主色文字，hover 只换主色悬停色 —— */
 /* 表格与分组标题里的轻量动作（「常用请求头」「清空」等），
    高度走 --ctl-h-sm 与 .pp-btn-sm 对齐，避免与表格行高打架。 */
+/* 文字按钮：与其它按钮同高（--ctl-h），只去掉边框与底色 */
 .pp-btn-link {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex: none;
-  height: var(--ctl-h-sm);
-  padding: 0 var(--sp-1);
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x-sm);
   font-family: var(--font-sans);
-  font-size: var(--fs-12);
-  line-height: var(--lh-18);
+  font-size: var(--fs-13);
+  line-height: var(--lh-20);
   color: var(--accent);
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--ctl-radius);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -2647,36 +3419,59 @@
 }
 
 /* —— 调试台上下分栏：请求区在上、响应区在下 —— */
-/* 单栏结构（Apifox .apiCase 整页纵向排布）：两区都可收缩，
-   滚动交给各自内部容器，外层不再撑高。 */
+/* 单栏结构（Apifox .apiCase 整页纵向排布）：两区都可收缩，gap 0——
+   请求区与响应区之间只留 .pp-dashline 一条虚线（Apifox .dashLine）。 */
 .pp-debug-split {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
+  gap: 0;
   min-height: 0;
+}
+/* 请求区与响应区都不套卡片（Apifox .apiCase 下没有卡片层）：内边距 0、无边框、透明底，
+   两区之间由 .pp-dashline 虚线分开（Apifox .dashLine 原文：border-top 1px dashed / margin 8px 0）。 */
+.pp-debug-split > .pp-pane {
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
 }
 /* 请求区：只负责收窄，不抢高度 */
 .pp-debug-request {
   min-width: 0;
   min-height: 0;
 }
-/* 响应区：占满剩余高度，内容超高时自己滚动 */
+/* 响应区：给一个下限高度而不是撑满剩余空间。
+   撑满时未发送状态下「尚未发送请求」被推到半屏以下，整块看着像漏渲染；
+   固定下限 + 整页滚动，空态就贴着请求区下面，读起来是「结果区在等一次发送」。 */
 .pp-debug-response {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-width: 0;
-  min-height: 0;
-  overflow: auto;
+  /* 不设下限高度：未发送时只有一行提示，设下限会留一大片空白 */
+  overflow: visible;
+}
+/* 未发送态（Apifox .responseTable-bC3Mop + .no-response-wrap）：
+   空态图 display none、文案 margin 10px 0、外层 padding 20px。
+   选择器带上 .pp-debug-split 提高权重，压过 .pp-debug-split > .pp-pane 的 padding: 0。 */
+.pp-debug-split > .pp-debug-response .pp-empty {
+  padding: calc(var(--sp-4) + var(--sp-1));
+}
+.pp-debug-response .pp-empty-icon {
+  display: none;
+}
+.pp-debug-response .pp-empty-text {
+  margin: calc(var(--sp-2) + var(--sp-1) / 2) 0;
 }
 
-/* —— BodyEditor 顶部类型行：类型选择在左、动作按钮在右，与编辑器用分隔线隔开 —— */
+/* —— BodyEditor 顶部类型行：类型选择在左、动作按钮在右，与编辑器用分隔线隔开 ——
+   Apifox .requestBodyType { padding: 12px 8px }：上下 12 / 左右 8。 */
 .pp-body-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--sp-2);
-  padding-bottom: var(--sp-2);
+  padding: var(--sp-3) var(--sp-2);
   border-bottom: 1px solid var(--border);
 }
 
@@ -2688,6 +3483,23 @@
 }
 .pp-script-block:last-child {
   margin-bottom: 0;
+}
+
+/* —— 响应区标题行（Apifox 实测：左「返回响应」标题 + 右「校验响应 成功 (200)」下拉，
+   live-measure §3）：两端对齐，标题 16px 半粗 —— */
+.pp-resp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-width: 0;
+  margin-bottom: var(--sp-2);
+}
+.pp-resp-title {
+  font-size: var(--fs-16);
+  line-height: var(--lh-24);
+  font-weight: var(--fw-semibold);
+  color: var(--fg-strong);
 }
 
 /* —— 响应状态条：状态胶囊在左、耗时与大小居中、复制按钮靠右 —— */
@@ -2887,15 +3699,17 @@
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  height: var(--ctl-h-sm);
-  padding: 0 var(--sp-2);
+  height: var(--ctl-h);
+  padding: 0 var(--ctl-pad-x-sm);
   font-size: var(--fs-12);
   line-height: var(--lh-18);
   color: var(--fg-tertiary);
   border-top: 1px solid var(--border);
 }
 
-/* —— debug：URL 胶囊行（Apifox .url-col 新版 32px 灰底 + focus 换主色）—— */
+/* —— debug：URL 胶囊行（Apifox .main-input-bar .url-col 新版实测）——
+   height 32 / padding 4 / gap 4 / radius 8 / bg --ui-fill-3（我们 --bg-subtle）/ border 1px /
+   transition border-color .2s；hover 边框换 --border-strong；聚焦换 --accent 且底色转白。 */
 .pp-url-bar {
   display: flex;
   align-items: center;
@@ -2905,27 +3719,25 @@
   background: var(--bg-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
+  transition: border-color 0.2s ease-in-out;
+}
+.pp-url-bar:hover {
+  border-color: var(--border-strong);
 }
 .pp-url-bar[data-focused="true"] {
   border-color: var(--accent);
   background: var(--bg-surface);
 }
-.pp-url-bar-method {
-  flex: none;
-  padding: 1px var(--sp-2);
-  border-radius: var(--radius-sm);
-  background: var(--bg-hover);
-}
-.pp-send-split {
-  display: flex;
-  align-items: center;
-}
-.pp-send-split > :first-child {
-  width: calc(100% - 25px);
-}
-.pp-send-split > :last-child {
-  width: 25px;
-  border-left: 1px solid var(--border);
+/* 请求行下方的实际地址：单行、次要色、超长省略，不再单独占一张卡 */
+.pp-debug-url-full {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  line-height: var(--lh-18);
+  color: var(--fg-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pp-response-bar {
   display: flex;
@@ -2939,9 +3751,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--ctl-h-sm);
-  height: var(--ctl-h-sm);
-  border-radius: var(--radius-sm);
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--ctl-radius);
   color: var(--fg-secondary);
 }
 .pp-dashline {
@@ -2956,7 +3768,7 @@
 .pp-mock-code {
   display: inline-flex;
   align-items: center;
-  height: var(--ctl-h-sm);
+  height: var(--ctl-h);
   color: var(--accent);
   background: transparent;
   border: none;
@@ -3105,9 +3917,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--ctl-h-sm);
-  height: var(--ctl-h-sm);
-  border-radius: var(--radius-sm);
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--ctl-radius);
   color: var(--fg-tertiary);
 }
 .pp-history-actions {
@@ -3279,7 +4091,7 @@
 .pp-cli-block {
   position: relative;
   padding: var(--sp-2) var(--sp-3);
-  padding-right: calc(var(--sp-3) + var(--ctl-h-sm));
+  padding-right: calc(var(--sp-3) + var(--hit));
   border-radius: var(--radius-ctl);
   background: var(--bg-subtle);
 }
@@ -3290,9 +4102,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: var(--ctl-h-sm);
-  height: var(--ctl-h-sm);
-  border-radius: var(--radius-sm);
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--ctl-radius);
   color: var(--fg-tertiary);
 }
 .pp-tips-list {
@@ -3397,7 +4209,7 @@
   justify-content: center;
   width: var(--hit);
   height: var(--hit);
-  border-radius: var(--radius-sm);
+  border-radius: var(--ctl-radius);
   color: var(--fg-secondary);
 }
 .pp-alert {
@@ -3415,6 +4227,25 @@
 }
 .pp-confirm-input {
   width: 200px;
+}
+
+/* ===== 窄容器降级（放在文件末尾，保证覆盖前面的基础规则）=====
+   用容器查询而非视口查询——DSH 宿主侧栏宽度与浏览器视口无关。
+   窄容器降级：常驻侧栏列已删除（live-measure §10），只剩「图标轨 80 + 页面左面板 270 + 主区」。
+   宿主侧栏约 720px 时，270 的页面左面板仍占 37%，故在 <820px 时把它收成 200px，
+   主区拿回 70px；12 条路由走 rail 浮层，不受影响。 */
+@container ppshell (max-width: 820px) {
+  .pp-main-v2 .pp-panel {
+    width: 200px;
+  }
+  .pp-split,
+  .pp-env-layout,
+  .pp-debug-layout,
+  .pp-flow-layout,
+  .pp-mock-layout,
+  .pp-io-layout {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
 }
 
 

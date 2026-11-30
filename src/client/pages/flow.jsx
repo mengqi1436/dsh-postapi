@@ -97,6 +97,7 @@ export function FlowPage(props) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [activeIdx, setActiveIdx] = useState(0)
+  const [stepFilter, setStepFilter] = useState('')
 
   useEffect(() => {
     applyTheme(rootRef.current)
@@ -214,7 +215,44 @@ export function FlowPage(props) {
   const actors = collectActors(steps)
 
   return (
-    <div className="pp-scope pp-page" data-page="flow" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="flow" ref={rootRef}>
+      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      <div className="pp-split">
+        <nav className="pp-panel pp-flow-side" aria-label="步骤列表">
+          <div className="pp-sider-title">
+            <span className="pp-sider-title-name">{flowName || '未命名场景'}</span>
+            <span className="pp-sider-title-tag">{steps.length} 步</span>
+          </div>
+          <div className="pp-sider-tree">
+            <div className="pp-sider-head">
+              <input className="pp-input pp-input-sm" placeholder="搜索步骤" value={stepFilter}
+                onChange={(e) => setStepFilter(e.target.value)} />
+              <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={add}>+ 添加</button>
+            </div>
+            <div className="pp-flow-steps">
+            {steps.map((s, i) => {
+              const kw = stepFilter.trim()
+              if (kw && !String(s.message || '').includes(kw) && !String(s.actor || '').includes(kw)) return null
+              return (
+                <div key={i} className="pp-flow-step" data-active={i === activeIdx ? 'true' : 'false'}
+                  onClick={() => setActiveIdx(i)}>
+                  <span className="pp-flow-step-no">{i + 1}</span>
+                  <div className="pp-flow-step-body">
+                    <span className="pp-ellipsis pp-flow-step-name">{s.actor || '—'} → {s.target || '—'}</span>
+                    <span className="pp-ellipsis pp-flow-step-msg">{s.message || '（空消息）'}</span>
+                  </div>
+                  <span className="pp-flow-step-act">{s.action}</span>
+                </div>
+              )
+            })}
+              {steps.length === 0 ? (
+                <EmptyState text="暂无步骤" hint="点上方「+ 添加」开始编排" />
+              ) : null}
+            </div>
+          </div>
+        </nav>
+
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">流程图</span>
         <div className="pp-overview-actions">
@@ -252,30 +290,8 @@ export function FlowPage(props) {
         )}
 
         {/* Apifox 测试场景同构：左侧步骤列表（可增删改序）+ 右侧时序画布 + 下方属性面板 */}
+        {/* 右列内容：时序画布 + 属性面板。左步骤列表已在 .pp-split 第一列 */}
         <div className="pp-flow-layout">
-          <nav className="pp-panel pp-flow-side" aria-label="步骤列表">
-            <div className="pp-flow-side-head">
-              <span className="pp-card-title">步骤</span>
-              <button className="pp-btn pp-btn-sm pp-btn-ghost pp-btn-accent" onClick={add}>+ 添加</button>
-            </div>
-            <div className="pp-flow-steps">
-              {steps.map((s, i) => (
-                <div key={i} className="pp-flow-step" data-active={i === activeIdx ? 'true' : 'false'}
-                  onClick={() => setActiveIdx(i)}>
-                  <span className="pp-flow-step-no">{i + 1}</span>
-                  <div className="pp-flow-step-body">
-                    <span className="pp-ellipsis pp-flow-step-name">{s.actor || '—'} → {s.target || '—'}</span>
-                    <span className="pp-ellipsis pp-flow-step-msg">{s.message || '（空消息）'}</span>
-                  </div>
-                  <span className="pp-flow-step-act">{s.action}</span>
-                </div>
-              ))}
-              {steps.length === 0 ? (
-                <EmptyState text="暂无步骤" hint="点上方「+ 添加」开始编排" />
-              ) : null}
-            </div>
-          </nav>
-
           <div className="pp-flow-main">
             <div className="pp-flow-canvas pp-seq-wrap">
               {steps.length > 0 ? (
@@ -296,31 +312,31 @@ export function FlowPage(props) {
                 <div className="pp-card-title">步骤 {activeIdx + 1}</div>
                 <div className="pp-flow-prop-grid">
                   <label className="pp-form-label">发起方</label>
-                  <input className="pp-input pp-input-sm" value={active.actor}
+                  <input className="pp-input" value={active.actor}
                     list="pp-flow-actors" onChange={(e) => update(activeIdx, { actor: e.target.value })} />
                   <label className="pp-form-label">动作</label>
-                  <select className="pp-select pp-input-sm" value={active.action}
+                  <select className="pp-select" value={active.action}
                     onChange={(e) => update(activeIdx, { action: e.target.value })}>
                     {ACTIONS.map((a) => <option key={a} value={a}>{ACTION_LABEL[a] || a}</option>)}
                   </select>
                   <label className="pp-form-label">接收方</label>
-                  <input className="pp-input pp-input-sm" value={active.target || ''}
+                  <input className="pp-input" value={active.target || ''}
                     list="pp-flow-actors" onChange={(e) => update(activeIdx, { target: e.target.value })} />
                   <label className="pp-form-label">消息</label>
-                  <input className="pp-input pp-input-sm pp-input-mono" value={active.message || ''}
+                  <input className="pp-input pp-input-mono" value={active.message || ''}
                     onChange={(e) => update(activeIdx, { message: e.target.value })} />
                   <label className="pp-form-label">备注</label>
-                  <input className="pp-input pp-input-sm" value={active.note || ''}
+                  <input className="pp-input" value={active.note || ''}
                     onChange={(e) => update(activeIdx, { note: e.target.value })} />
                   <label className="pp-form-label">分支</label>
                   <div className="pp-flow-prop-row">
-                    <select className="pp-select pp-input-sm" value={active.op || ''}
+                    <select className="pp-select" value={active.op || ''}
                       onChange={(e) => update(activeIdx, { op: e.target.value || undefined })}>
                       <option value="">（无）</option>
                       <option value="alt">alt 条件分支</option>
                       <option value="opt">opt 可选片段</option>
                     </select>
-                    <input className="pp-input pp-input-sm pp-input-mono" value={active.guard || ''}
+                    <input className="pp-input pp-input-mono" value={active.guard || ''}
                       placeholder="[条件]"
                       onChange={(e) => update(activeIdx, { guard: e.target.value || undefined })} />
                   </div>
@@ -351,6 +367,8 @@ export function FlowPage(props) {
               </div>
             )}
           </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>

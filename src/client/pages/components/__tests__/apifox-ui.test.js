@@ -111,7 +111,8 @@ export const tests = [
       assert(src.includes('FolderTree'), 'doc.jsx 未挂载 FolderTree 多级目录树')
       assert(!src.includes('className="pp-tree"'), 'doc.jsx 不应再手写树（已抽 FolderTree）')
       const treeSrc = read(FILE.tree)
-      for (const cls of ['pp-tree', 'pp-tree-group', 'pp-tree-row', 'pp-tree-row-count']) {
+      // 三层树（live-measure.md §7）：行类为 .pp-tree-node，计数拼进标题文本（Apifox 无独立计数元素）
+  for (const cls of ['pp-tree', 'pp-tree-group', 'pp-tree-node']) {
         assert(treeSrc.includes(cls), 'FolderTree.jsx 缺 ' + cls)
       }
       for (const cls of ['pp-anchor-chip']) {
@@ -145,10 +146,15 @@ export const tests = [
     name: 'apifox-ui: debug 页 Apifox 调试台结构（URL 行 / 页签 / 响应面板 / 断言表）',
     fn() {
       const src = read(FILE.debug)
-      // 页面本体：URL 行 + 请求页签 + 上下分栏 + 发送按钮
-      for (const cls of ['pp-url-row', 'pp-tabs', 'pp-tab', 'pp-pane', 'pp-debug-split', 'pp-debug-request', 'pp-debug-response', 'pp-btn-primary']) {
+      // 页面本体：右上角 topBar + URL 行（灰底胶囊 + 发送组）+ 请求页签 + 上下分栏 + 发送按钮。
+      // 类名集合对齐 .tmp/apifox-debug-evidence.md：.topBar / .main-input-bar(.url-col) / .action-col(.send-btn)。
+      // live-measure.md §3：发送区实测是「发送 · 暂存 · 保存为用例」三个文字按钮（.pp-send-bar），
+      // 不是旧的主按钮 + 28px 图标（.pp-send-group）。
+      for (const cls of ['pp-debug-topbar', 'pp-url-row', 'pp-url-bar', 'pp-send-bar', 'pp-tabs', 'pp-tab', 'pp-pane', 'pp-debug-split', 'pp-debug-request', 'pp-debug-response', 'pp-btn-primary']) {
         assert(src.includes(cls), 'debug.jsx 缺 ' + cls)
       }
+      // Apifox .apiCase 整页没有页头：调试页不得再自带 .pp-page-head
+      assert(!src.includes('pp-page-head'), 'debug.jsx 不应有 .pp-page-head 页头（Apifox 调试台无页头）')
       assert(src.includes('data-active={tab === t.id}'), 'debug.jsx 页签缺 data-active 切换')
       assert(src.includes('pp-meta'), 'debug.jsx 耗时/大小未用 pp-meta')
       // 响应面板已抽成组件：结构断言落到组件源码，不再要求页面内出现
@@ -248,9 +254,12 @@ export const tests = [
       assert(thead.type === 'thead', '第一子节点不是 thead')
       // columns.map 作为单个 JSX 子表达式传入，children 里是一层数组，需要 flat 展开
       const ths = thead.children[0].children.flat(Infinity).filter(Boolean)
-      assert(ths.length === 6, '默认六列不符：' + ths.length)
+      // live-measure.md §3/§4#11：Apifox 参数表实测 4 列（参数名/参数值/类型/说明）+ 行首复选框，
+      // 即默认列 = enabled/key/value/type/description 共 5 列，required 不再是独立列。
+      assert(ths.length === 5, '默认五列不符：' + ths.length)
       const secondTitle = ths[1].children.flat(Infinity).filter((v) => typeof v === 'string').join('')
-      assert(secondTitle === '参数', '第二列表头应为「参数」：' + secondTitle)
+      // live-measure.md §3：Apifox 列头原文是「参数名 · 参数值 · 类型 · 说明」
+      assert(secondTitle === '参数名', '第二列表头应为「参数名」：' + secondTitle)
       const empty = exports.ParamTable({ rows: [], readOnly: true, emptyText: '无参数', emptyHint: '提示' })
       assert(typeof empty.type === 'function', 'ParamTable 空态未渲染 EmptyState 组件')
       assert(empty.props.text === '无参数' && empty.props.hint === '提示', '空态文案未透传：' + JSON.stringify(empty.props))

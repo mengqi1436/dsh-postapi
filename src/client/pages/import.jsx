@@ -103,6 +103,8 @@ export function ImportPage(props) {
   const [lang, setLang] = useState('curl')
   const [codeOut, setCodeOut] = useState('')
   const [busy, setBusy] = useState(false)
+  // 左面板搜索（live-measure §9 搜索行 56）：按格式 / 语言名过滤当前页签的列表
+  const [formatFilter, setFormatFilter] = useState('')
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
 
@@ -291,10 +293,67 @@ export function ImportPage(props) {
   const currentImport = IMPORT_KINDS.find((k) => k.id === importKind) || IMPORT_KINDS[0]
   const currentExport = EXPORT_KINDS.find((k) => k.id === exportKind) || EXPORT_KINDS[0]
   const currentLang = LANGS.find((l) => l.id === lang) || LANGS[0]
+  // 左面板当前页签的格式列表 + 关键字过滤（搜索只作用在列表，不影响已选格式）
+  const fmtKw = formatFilter.trim().toLowerCase()
+  const keepFmt = (label) => !fmtKw || String(label).toLowerCase().includes(fmtKw)
+  const kindList = ioTab === 'export' ? EXPORT_KINDS : ioTab === 'codegen' ? LANGS : IMPORT_KINDS
+  const projectName = (projects.find((p) => p.id === projectId) || {}).name || '默认项目'
   const summary = bundle ? importSummary(bundle) : null
 
   return (
-    <div className="pp-scope pp-page" data-page="import" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="import" ref={rootRef}>
+      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      <div className="pp-split">
+        <nav
+          className="pp-panel pp-io-side"
+          aria-label={ioTab === 'export' ? '导出格式' : ioTab === 'codegen' ? '目标语言' : '导入格式'}
+        >
+          <div className="pp-sider-title">
+            <span className="pp-sider-title-name">{projectName}</span>
+            <span className="pp-sider-title-tag">{kindList.length} 个格式</span>
+          </div>
+          <div className="pp-sider-tree">
+            <div className="pp-sider-head">
+              <input
+                className="pp-input pp-input-sm"
+                type="search"
+                value={formatFilter}
+                placeholder={ioTab === 'codegen' ? '搜索语言' : '搜索格式'}
+                aria-label={ioTab === 'codegen' ? '搜索语言' : '搜索格式'}
+                onChange={(e) => setFormatFilter(e.target.value)}
+              />
+            </div>
+            {ioTab === 'import' ? (
+              <>
+                <div className="pp-io-side-title">导入来源</div>
+                {IMPORT_KINDS.filter((k) => keepFmt(k.label)).map((k) => (
+                  <button key={k.id} className="pp-io-item" data-active={importKind === k.id ? 'true' : 'false'}
+                    onClick={() => pickImportKind(k.id)}>{k.label}</button>
+                ))}
+              </>
+            ) : null}
+            {ioTab === 'export' ? (
+              <>
+                <div className="pp-io-side-title">导出格式</div>
+                {EXPORT_KINDS.filter((k) => keepFmt(k.label)).map((k) => (
+                  <button key={k.id} className="pp-io-item" data-active={exportKind === k.id ? 'true' : 'false'}
+                    onClick={() => setExportKind(k.id)}>{k.label}</button>
+                ))}
+              </>
+            ) : null}
+            {ioTab === 'codegen' ? (
+              <>
+                <div className="pp-io-side-title">目标语言</div>
+                {LANGS.filter((l) => keepFmt(l.label)).map((l) => (
+                  <button key={l.id} className="pp-io-item" data-active={lang === l.id ? 'true' : 'false'}
+                    onClick={() => setLang(l.id)}>{l.label}</button>
+                ))}
+              </>
+            ) : null}
+          </div>
+        </nav>
+
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">导入导出与代码生成</span>
         <div className="pp-overview-actions">
@@ -317,7 +376,8 @@ export function ImportPage(props) {
         {notice ? <div className="pp-note pp-note-ok">{notice}</div> : null}
 
         <div className="pp-io-layout">
-          <div className="pp-tabs">
+          {/* 三分区二级页签：48px（live-measure §2 .httpApi_tabConfig_container） */}
+          <div className="pp-tabs pp-tabs-lg">
             {IO_TABS.map((t) => (
               <button key={t.id} className="pp-tab" data-active={ioTab === t.id ? 'true' : 'false'}
                 onClick={() => setIoTab(t.id)}>{t.label}</button>
@@ -325,36 +385,7 @@ export function ImportPage(props) {
           </div>
 
           <div className="pp-io-body">
-            <nav className="pp-io-side" aria-label={ioTab === 'export' ? '导出格式' : ioTab === 'codegen' ? '目标语言' : '导入格式'}>
-              {ioTab === 'import' ? (
-                <>
-                  <div className="pp-io-side-title">导入来源</div>
-                  {IMPORT_KINDS.map((k) => (
-                    <button key={k.id} className="pp-io-item" data-active={importKind === k.id ? 'true' : 'false'}
-                      onClick={() => pickImportKind(k.id)}>{k.label}</button>
-                  ))}
-                </>
-              ) : null}
-              {ioTab === 'export' ? (
-                <>
-                  <div className="pp-io-side-title">导出格式</div>
-                  {EXPORT_KINDS.map((k) => (
-                    <button key={k.id} className="pp-io-item" data-active={exportKind === k.id ? 'true' : 'false'}
-                      onClick={() => setExportKind(k.id)}>{k.label}</button>
-                  ))}
-                </>
-              ) : null}
-              {ioTab === 'codegen' ? (
-                <>
-                  <div className="pp-io-side-title">目标语言</div>
-                  {LANGS.map((l) => (
-                    <button key={l.id} className="pp-io-item" data-active={lang === l.id ? 'true' : 'false'}
-                      onClick={() => setLang(l.id)}>{l.label}</button>
-                  ))}
-                </>
-              ) : null}
-            </nav>
-
+            {/* 右列内容：格式面板（导入 / 导出 / 代码生成）。左格式列表已在 .pp-split 第一列 */}
             <div className="pp-io-main">
               {ioTab === 'import' ? (
                 <>
@@ -437,6 +468,8 @@ export function ImportPage(props) {
               ) : null}
             </div>
           </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>

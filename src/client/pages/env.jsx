@@ -32,14 +32,16 @@ const MOCK_PROJECT = {
   globals: { variables: [{ key: 'userAgent', value: 'postapi/0.1.0', enabled: true, secret: false }] },
 }
 
-/** 变量表列（Apifox 环境变量表顺序；初始值/当前值合并见文件头说明）。 */
+/** 变量表列（Apifox 环境变量表顺序；初始值/当前值合并见文件头说明）。
+ *  列宽不内联：唯一来源是 design-tokens.css 的 .pp-table.pp-table-vars th:nth-child(n)
+ *  规则（32% / auto / --col-xs / --col-xs / --col-sm / --col-xs），页面只管列顺序与语义。 */
 const VAR_COLUMNS = [
-  { key: 'key', label: '变量名', width: '32%' },
-  { key: 'value', label: '值', width: 'auto' },
-  { key: 'secret', label: '密钥', width: '44px' },
-  { key: 'enabled', label: '启用', width: '44px' },
-  { key: 'type', label: '类型', width: '72px' },
-  { key: 'op', label: '操作', width: '48px' },
+  { key: 'key', label: '变量名' },
+  { key: 'value', label: '值' },
+  { key: 'secret', label: '密钥' },
+  { key: 'enabled', label: '启用' },
+  { key: 'type', label: '类型' },
+  { key: 'op', label: '操作' },
 ]
 
 /** 右编辑区页签（Apifox 把「环境变量 / 全局变量」放同一页，优先级说明独立一块） */
@@ -118,6 +120,7 @@ export function EnvPage(props) {
   const [draft, setDraft] = useState(null)
   const [globals, setGlobals] = useState([])
   const [envTab, setEnvTab] = useState('env')
+  const [envFilter, setEnvFilter] = useState('')
   const [pendingDelete, setPendingDelete] = useState('')
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
@@ -167,6 +170,8 @@ export function EnvPage(props) {
   }, [])
 
   const envs = Array.isArray(project && project.environments) ? project.environments : []
+  // 左面板项目名行（live-measure §9 第 1 行）：优先用已载入项目名，回落项目下拉里的名字
+  const projectName = (project && project.name) || (projects.find((p) => p.id === projectId) || {}).name || '默认项目'
   const draftVars = normalizeVars(draft && draft.variables)
 
   const pickEnv = (env) => {
@@ -271,7 +276,7 @@ export function EnvPage(props) {
       <thead>
         <tr>
           {VAR_COLUMNS.map((c) => (
-            <th key={c.key} style={{ width: c.width }}>{c.label}</th>
+            <th key={c.key}>{c.label}</th>
           ))}
         </tr>
       </thead>
@@ -307,7 +312,38 @@ export function EnvPage(props) {
   )
 
   return (
-    <div className="pp-scope pp-page" data-page="env" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="env" ref={rootRef}>
+      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      <div className="pp-split">
+        <nav className="pp-panel pp-env-side" aria-label="环境列表">
+          <div className="pp-sider-title">
+            <span className="pp-sider-title-name">{projectName}</span>
+            <span className="pp-sider-title-tag">{envs.length} 个环境</span>
+          </div>
+          <div className="pp-sider-tree">
+            <div className="pp-sider-head">
+              <input className="pp-input pp-input-sm" placeholder="搜索环境" value={envFilter}
+                onChange={(e) => setEnvFilter(e.target.value)} />
+              <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={() => pickEnv(blankEnv())}>
+                + 新建
+              </button>
+            </div>
+            <div className="pp-tree">
+              {envSummary(envs).filter((e) => !envFilter.trim() || e.name.includes(envFilter.trim())).map((e) => (
+                <div key={e.id} className="pp-tree-row" data-active={draft && draft.id === e.id ? 'true' : 'false'}
+                  onClick={() => pickEnv(envs.find((x) => x.id === e.id) || blankEnv())}>
+                  <span className="pp-ellipsis">{e.name}{e.isDefault ? ' · 默认' : ''}</span>
+                  <span className="pp-tree-row-count">{e.varCount}</span>
+                </div>
+              ))}
+            </div>
+            {envs.length === 0 ? (
+              <EmptyState text="暂无环境" hint="点上方「+ 新建环境」创建第一个环境" />
+            ) : null}
+          </div>
+        </nav>
+
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">环境与变量</span>
         <div className="pp-overview-actions">
@@ -332,31 +368,11 @@ export function EnvPage(props) {
         {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
         {notice ? <div className="pp-note pp-note-ok">{notice}</div> : null}
 
-        {/* Apifox 环境管理同构：左环境列表 + 右编辑区（页签分区） */}
+        {/* 右列内容：环境编辑区（页签分区）。左环境列表已在 .pp-split 第一列 */}
         <div className="pp-env-layout">
-          <nav className="pp-panel pp-env-side" aria-label="环境列表">
-            <div className="pp-env-side-head">
-              <span className="pp-card-title">环境</span>
-              <button className="pp-btn pp-btn-sm pp-btn-ghost pp-btn-accent" onClick={() => pickEnv(blankEnv())}>
-                + 新建环境
-              </button>
-            </div>
-            <div className="pp-tree">
-              {envSummary(envs).map((e) => (
-                <div key={e.id} className="pp-tree-row" data-active={draft && draft.id === e.id ? 'true' : 'false'}
-                  onClick={() => pickEnv(envs.find((x) => x.id === e.id) || blankEnv())}>
-                  <span className="pp-ellipsis">{e.name}{e.isDefault ? ' · 默认' : ''}</span>
-                  <span className="pp-tree-row-count">{e.varCount}</span>
-                </div>
-              ))}
-            </div>
-            {envs.length === 0 ? (
-              <EmptyState text="暂无环境" hint="点上方「+ 新建环境」创建第一个环境" />
-            ) : null}
-          </nav>
-
           <div className="pp-env-main">
-            <div className="pp-tabs">
+            {/* 页内二级页签：48px（live-measure §2 .httpApi_tabConfig_container） */}
+            <div className="pp-tabs pp-tabs-lg">
               {ENV_TABS.map((t) => (
                 <button key={t.id} className="pp-tab" data-active={envTab === t.id ? 'true' : 'false'}
                   onClick={() => setEnvTab(t.id)}>{t.label}</button>
@@ -436,6 +452,8 @@ export function EnvPage(props) {
               </div>
             ) : null}
           </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>

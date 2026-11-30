@@ -1,7 +1,8 @@
 // mock.jsx — Mock 页（#/mock）
 // 结构对齐 Apifox 2.8.55「Mock」模块（取证：async_http_api_case.4459d613.css 的 .container-OyFKA0 /
 // .table-xwbMrc / .headerLabel-K_bzPS 三段 + docs/apifox-visual-parity-spec.md §5 §12.3）：
-//   左 240px 接口面板（.pp-mock-layout > .pp-panel > .pp-tree）
+//   左 240px 接口面板（.pp-mock-layout > .pp-panel > FolderTree 三层树：模块 → 目录 → 接口，
+//     live-measure.md §7）
 //   右主列：Mock 服务卡（开关 / 端口 / 状态 / 命中地址）+ 接口 Mock 配置卡（启用 / 延迟 / 规则表）
 //   规则表四列：字段 / 类型 / 规则 / 示例值（Apifox 的 mock 规则列口径），外加启用与操作列。
 // 数据：规则存进 endpoint.mock.rules，保存走 api.storage.saveEndpoint（契约 §2 endpoint.mock）；
@@ -9,6 +10,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
+import { FolderTree } from './components/FolderTree.jsx'
+import { PageSidebar } from './components/PageSidebar.jsx'
 
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['mock', MockPage]) // 注册表就绪前入队，ensureGlobals 统一重放（模块求值顺序无关）
 
@@ -24,9 +27,14 @@ const MOCK_PROJECT = {
   id: 'proj_demo01',
   name: '订单中心（示例数据）',
   settings: { mockPort: 4010 },
+  // 三层树需要的目录层级（live-measure.md §7）：根目录 + 子目录
+  folders: [
+    { id: 'fld_01', name: '订单管理', parentId: null, order: 0 },
+    { id: 'fld_02', name: '支付', parentId: null, order: 1 },
+  ],
   endpoints: [
     {
-      id: 'ep_1001', name: '查询订单列表', method: 'GET', url: '/api/v1/orders',
+      id: 'ep_1001', name: '查询订单列表', method: 'GET', url: '/api/v1/orders', folderId: 'fld_01', order: 0,
       mock: {
         enabled: true,
         delayMs: 120,
@@ -39,7 +47,7 @@ const MOCK_PROJECT = {
       responses: [{ id: 'res_a', name: '成功', code: 200, contentType: 'application/json', body: '{}', headers: [], enabled: true, isDefault: true }],
     },
     {
-      id: 'ep_1002', name: '创建订单', method: 'POST', url: '/api/v1/orders',
+      id: 'ep_1002', name: '创建订单', method: 'POST', url: '/api/v1/orders', folderId: 'fld_01', order: 1,
       mock: { enabled: false, delayMs: 0, rules: [] },
       responses: [{ id: 'res_b', name: '创建成功', code: 201, contentType: 'application/json', body: '{}', headers: [], enabled: true, isDefault: true }],
     },
@@ -93,6 +101,10 @@ export function MockPage({ route, api }) {
   const [service, setService] = useState({ running: false, port: 4010 })
   const [busy, setBusy] = useState(false)
   const [pendingRemove, setPendingRemove] = useState(-1)
+  // 三层树折叠态：folderId → 是否折叠（Apifox 目录行可折叠，live-measure.md §7）
+  const [collapsed, setCollapsed] = useState({})
+  // 左面板搜索（live-measure §9 搜索行 56）：只过滤接口行，目录结构保留
+  const [treeQuery, setTreeQuery] = useState('')
 
   // 项目列表默认空（与总览页一致）；Mock 服务状态单独拉一次。
   useEffect(() => {
@@ -137,6 +149,18 @@ export function MockPage({ route, api }) {
   }, [apiRef])
 
   const endpoints = useMemo(() => (Array.isArray(project && project.endpoints) ? project.endpoints : []), [project])
+  // 左面板搜索：只过滤接口行，目录结构保留；不改 FolderTree 签名（live-parity / apifox-ui 有断言）。
+  const filteredProject = useMemo(() => {
+    if (!project) return project
+    const kw = treeQuery.trim().toLowerCase()
+    if (!kw) return project
+    const keep = endpoints.filter((e) => (
+      String(e.name || '').toLowerCase().includes(kw)
+      || String(e.url || '').toLowerCase().includes(kw)
+      || String(e.method || '').toLowerCase().includes(kw)
+    ))
+    return { ...project, endpoints: keep }
+  }, [project, endpoints, treeQuery])
   const current = useMemo(() => endpoints.find((e) => e && e.id === currentId) || null, [endpoints, currentId])
   const urls = useMemo(
     () => hitUrls(project && project.id, current, service.port || Number(port) || 4010),
@@ -274,7 +298,53 @@ export function MockPage({ route, api }) {
   ) : null
 
   return (
-    <div className="pp-scope pp-page" data-page="mock" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="mock" ref={rootRef}>
+      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      <div className="pp-split">
+        <PageSidebar
+          title={(project && project.name) || '默认项目'}
+          tag={endpoints.length + ' 个接口'}
+          search={treeQuery}
+          onSearch={setTreeQuery}
+          searchPlaceholder="搜索接口名称 / 路径"
+          label="接口列表"
+          action={(
+            <button
+              className="pp-btn pp-btn-sm pp-btn-primary"
+              onClick={() => { if (typeof window !== 'undefined') window.location.hash = '#/doc?new=1' }}
+              title="到接口文档页新建接口"
+            >
+              + 新建接口
+            </button>
+          )}
+        >
+          <div className="pp-toolbar-inline">
+            <select
+              className="pp-select pp-input-sm"
+              value={projectId}
+              onChange={(e) => openProject(e.target.value)}
+              aria-label="当前项目"
+            >
+              <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
+              {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
+            </select>
+          </div>
+          {project ? (
+            <FolderTree
+              project={filteredProject}
+              activeEndpointId={currentId}
+              collapsed={collapsed}
+              onPick={(id) => selectEndpoint(endpoints.find((e) => e && e.id === id) || null)}
+              onToggle={(folderId) => setCollapsed((prev) => ({ ...prev, [folderId]: !prev[folderId] }))}
+            />
+          ) : (
+            <div className="pp-tree">
+              <EmptyState text="暂无接口" hint="在接口文档页新建接口后，可在这里配置 Mock 规则" />
+            </div>
+          )}
+        </PageSidebar>
+
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">Mock</span>
         <div className="pp-overview-actions">
@@ -296,38 +366,8 @@ export function MockPage({ route, api }) {
         {error ? <p className="pp-error-text">{error}</p> : null}
         {notice ? <p className="pp-note">{notice}</p> : null}
 
+        {/* 右列内容：Mock 服务卡 + 接口规则卡。左接口树已在 .pp-split 第一列 */}
         <div className="pp-mock-layout">
-          <nav className="pp-panel" aria-label="接口列表">
-            <div className="pp-toolbar-inline" style={{ padding: 'var(--sp-2) var(--sp-2) 0' }}>
-              <select
-                className="pp-select pp-input-sm"
-                value={projectId}
-                onChange={(e) => openProject(e.target.value)}
-                aria-label="当前项目"
-              >
-                <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
-              </select>
-            </div>
-            <div className="pp-tree">
-              <div className="pp-tree-group">接口</div>
-              {endpoints.length === 0 ? (
-                <EmptyState text="暂无接口" hint="在接口文档页新建接口后，可在这里配置 Mock 规则" />
-              ) : null}
-              {endpoints.map((ep) => (
-                <div
-                  key={ep.id}
-                  className="pp-tree-row"
-                  data-active={ep.id === currentId}
-                  onClick={() => selectEndpoint(ep)}
-                >
-                  <span className="pp-method" data-method={ep.method}>{ep.method}</span>
-                  <span className="pp-ellipsis">{ep.name || ep.url || ep.id}</span>
-                </div>
-              ))}
-            </div>
-          </nav>
-
           <div className="pp-mock-side">
             {/* Mock 服务卡：端口输入 + 状态 + 命中地址（Apifox .headerLabel-K_bzPS 段） */}
             <section className="pp-card">
@@ -376,12 +416,12 @@ export function MockPage({ route, api }) {
                 <table className="pp-table">
                   <thead>
                     <tr>
-                      <th style={{ width: '44px' }}>启用</th>
-                      <th style={{ width: '180px' }}>字段</th>
-                      <th style={{ width: '96px' }}>类型</th>
-                      <th style={{ width: '110px' }}>规则</th>
+                      <th style={{ width: 'var(--col-xs)' }}>启用</th>
+                      <th style={{ width: 'var(--col-2xl)' }}>字段</th>
+                      <th style={{ width: 'var(--col-md)' }}>类型</th>
+                      <th style={{ width: 'var(--col-lg)' }}>规则</th>
                       <th>示例值</th>
-                      <th style={{ width: '96px' }}>操作</th>
+                      <th style={{ width: 'var(--col-md)' }}>操作</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -457,6 +497,8 @@ export function MockPage({ route, api }) {
               </div>
             </section>
           </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>

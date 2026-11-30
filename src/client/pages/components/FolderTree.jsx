@@ -1,32 +1,28 @@
-// FolderTree — 多级分组树（递归渲染 project.folders 的 parentId 层级）
-// 观感对齐 Apifox 左侧目录树（spec §12.3），供 doc / debug / schema 页共用。
-// 纪律：类名只用 design-tokens.css 既有 .pp-tree / .pp-tree-row / .pp-tree-group / .pp-tree-row-count /
-// .pp-tree-switcher / .pp-tree-icon / .pp-method / .pp-ellipsis / .pp-empty；
-// 颜色/字号/高度全部由 CSS 承载，内联样式只放缩进（layout）。
-// 不引图标库：展开箭头用 ▸ / ▾ 文本，目录图标用 ▦ 文本。
-// 行内顺序（Apifox 实测，docs/apifox-visual-parity-spec.md §4 §12.3）：
-//   目录行 switcher → icon → 名称 → 计数；接口行 方法徽标 → 名称（无 switcher / icon，靠 paddingLeft 负补偿对齐）。
-// 数据契约（契约 §2）：folders[{ id, name, parentId, order }]，endpoints[{ id, name, method, folderId, order }]。
+// FolderTree — Apifox 三层目录树（模块 → 目录 → 接口，目录可继续嵌套）
+// 依据：docs/apifox-research/live-measure.md §7（侧栏三层树实测）+ §8 差异 15/16。
+//   层 1   项目模块名        .pp-tree-group  data-depth=1  高 35（分组行）
+//   层 2   根目录            .pp-tree-node   data-depth=2  高 29
+//   层 3+  子目录 / 接口     .pp-tree-node   data-depth=3、4…
+// 行内结构（Apifox 实测）：箭头(.pp-tree-caret 16×16) → 名称；计数不是独立元素，
+//   而是「名称(数字)」直接拼进标题文本。接口行无箭头，改成 method 徽标 → 名称，
+//   且缩进比父目录多一个 16px 步长（Apifox 目录标题 tX 141 → 接口标题 tX 157）。
+// 纪律：类名只用 design-tokens.css 已定义的 .pp-*；颜色/字号/行高全部由 CSS 承载，
+//   内联样式只放缩进（layout）。不引图标库：箭头用 ▸ / ▾ 文本。
+// 注：行上保留 .pp-tree-row 作为基础行类；计数按 live-measure §7 拼进标题文本，
+//   不再有独立计数元素。
+// 数据契约：folders[{ id, name, parentId, order }]，endpoints[{ id, name, method, folderId, order }]。
 import { EmptyState } from './EmptyState.jsx'
 
-/** 缩进步长：0 层沿用 .pp-tree-row 自带内边距，深层按 calc(var(--sp-1) * depth) 累加（纯 layout）。 */
-const INDENT_STEP = 'var(--sp-1)'
-
-/** 目录行缩进：depth 级目录各占一个步长。 */
-function indentStyle(depth) {
-  if (!depth) return undefined
-  return { paddingLeft: 'calc(' + INDENT_STEP + ' * ' + depth + ')' }
-}
+/** 缩进步长 16px（live-measure §7「缩进步长 16px」）。 */
+const INDENT_STEP = 'var(--sp-4)'
 
 /**
- * 接口行缩进：接口行没有 switcher + icon（那两格共 20px + 两个 4px gap = 28px 占位带），
- * 方法徽标 .pp-method 的 min-width 44px 恰好顶住这格占位带，所以接口行比同层目录行少一个步长，
- * 否则接口名会随层级累积右移、与目录名错位。depth 参数仍是「所在层级」（≥1），
- * 用 calc(... - var(--sp-1)) 表达负补偿，不额外引入 state。
+ * 层级缩进：第 1 层（模块分组行）不缩进，其后每层 +1 步（16px）。纯 layout。
  */
-function endpointIndentStyle(depth) {
-  if (!depth) return undefined
-  return { paddingLeft: 'calc(' + INDENT_STEP + ' * ' + depth + ' - ' + INDENT_STEP + ')' }
+function indentStyle(depth) {
+  const step = Math.max(0, (Number(depth) || 1) - 1)
+  if (!step) return undefined
+  return { paddingLeft: 'calc(' + INDENT_STEP + ' * ' + step + ')' }
 }
 
 /** order 升序；缺省按 0（sort 稳定，同序保持入参顺序）。 */
@@ -50,13 +46,15 @@ export function FolderTree({ project, activeEndpointId, onPick, onToggle, collap
     onToggle(folderId)
   }
 
+  /** 接口行：method 徽标 + 名称（无箭头，缩进比父目录多一个步长）。 */
   const renderEndpoint = (ep, depth) => (
     <div
       key={ep.id}
-      className="pp-tree-row"
+      className="pp-tree-row pp-tree-node"
+      data-depth={depth}
       data-active={Boolean(activeEndpointId) && ep.id === activeEndpointId}
       onClick={() => pick(ep.id)}
-      style={endpointIndentStyle(depth)}
+      style={indentStyle(depth)}
     >
       <span className="pp-method" data-method={ep.method}>{ep.method}</span>
       <span className="pp-ellipsis">{ep.name || '未命名接口'}</span>
@@ -73,11 +71,14 @@ export function FolderTree({ project, activeEndpointId, onPick, onToggle, collap
     const isCollapsed = Boolean(collapsedMap[folder.id])
     return (
       <div key={folder.id}>
-        <div className="pp-tree-row" style={indentStyle(depth)} onClick={() => toggle(folder.id)}>
-          <span className="pp-tree-switcher">{isCollapsed ? '▸' : '▾'}</span>
-          <span className="pp-tree-icon">▦</span>
-          <span className="pp-ellipsis">{folder.name || '未命名目录'}</span>
-          <span className="pp-tree-row-count">{own.length}</span>
+        <div
+          className="pp-tree-row pp-tree-node"
+          data-depth={depth}
+          onClick={() => toggle(folder.id)}
+          style={indentStyle(depth)}
+        >
+          <span className="pp-tree-caret">{isCollapsed ? '▸' : '▾'}</span>
+          <span className="pp-ellipsis">{(folder.name || '未命名目录') + '(' + own.length + ')'}</span>
         </div>
         {isCollapsed ? null : (
           <>
@@ -95,12 +96,12 @@ export function FolderTree({ project, activeEndpointId, onPick, onToggle, collap
 
   return (
     <div className="pp-tree">
-      <div className="pp-tree-group">{(project && project.name) || '未命名项目'}</div>
-      {topFolders.map((folder) => renderFolder(folder, 0))}
+      <div className="pp-tree-group" data-depth="1">{(project && project.name) || '默认模块'}</div>
+      {topFolders.map((folder) => renderFolder(folder, 2))}
       {loose.length > 0 ? (
         <div>
-          <div className="pp-tree-group">未归类</div>
-          {loose.map((ep) => renderEndpoint(ep, 0))}
+          <div className="pp-tree-group" data-depth="2">未归类</div>
+          {loose.map((ep) => renderEndpoint(ep, 3))}
         </div>
       ) : null}
       {isEmpty ? <EmptyState icon={null} text="暂无目录与接口" /> : null}

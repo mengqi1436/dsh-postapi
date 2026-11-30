@@ -159,6 +159,39 @@ function readEndpointIdFromHash() {
  *  这与 history 页 → 调试页的回放快照（postapi.debug.replay）是同一套机制。 */
 export const DEBUG_TARGET_KEY = 'postapi.debug.target'
 
+/** 暂存 key：与 debug 页「暂存」同一个 key（postapi.debug.draft），两页互通。 */
+const DRAFT_KEY = 'postapi.debug.draft'
+
+/**
+ * 接口 → 调试草稿（与 debug.jsx blankDraft/emptyDraft 同形）。
+ * 只在本页写「暂存」时用，避免 doc 页 import 整个 debug 页面。
+ */
+function draftOf(ep) {
+  if (!ep) return null
+  const rows = (v) => (Array.isArray(v) ? v.map((r) => ({ ...r })) : [])
+  return {
+    id: ep.id || '', name: ep.name || '', folderId: ep.folderId || null,
+    method: ep.method || 'GET', url: ep.url || '',
+    params: rows(ep.params), pathParams: rows(ep.pathParams),
+    headers: rows(ep.headers), cookies: rows(ep.cookies),
+    body: { type: (ep.body && ep.body.type) || 'none', content: (ep.body && ep.body.content) || '' },
+    auth: {
+      type: (ep.auth && ep.auth.type) || 'none',
+      token: (ep.auth && ep.auth.token) || '',
+      username: (ep.auth && ep.auth.username) || '',
+      password: (ep.auth && ep.auth.password) || '',
+      key: (ep.auth && ep.auth.key) || '',
+      value: (ep.auth && ep.auth.value) || '',
+      addTo: (ep.auth && ep.auth.addTo) || 'header',
+    },
+    responses: rows(ep.responses),
+    preScript: ep.preScript || '', postScript: ep.postScript || '',
+    assertions: Array.isArray(ep.assertions) ? ep.assertions.map((a) => ({ ...a })) : [],
+    extractors: Array.isArray(ep.extractors) ? ep.extractors.map((x) => ({ ...x })) : [],
+    waitMs: Number.isFinite(ep.waitMs) ? ep.waitMs : 0,
+  }
+}
+
 function gotoDebug(projectId, endpointId) {
   try {
     if (typeof localStorage !== 'undefined') {
@@ -311,6 +344,8 @@ export function DocPage({ route, api }) {
   const [responseId, setResponseId] = useState('')
   const [copied, setCopied] = useState('')
   const [formOpen, setFormOpen] = useState(false)
+  // 左面板搜索（Apifox 左面板第 2 行搜索框，live-measure §9）：只过滤接口行，目录结构保留
+  const [treeQuery, setTreeQuery] = useState('')
   const [form, setForm] = useState({ name: '', method: 'GET', url: '', folderId: '' })
   const [editDraft, setEditDraft] = useState(null)
   const [pendingDelete, setPendingDelete] = useState('')
@@ -350,6 +385,19 @@ export function DocPage({ route, api }) {
 
   const endpoints = useMemo(() => (Array.isArray(project && project.endpoints) ? project.endpoints : []), [project])
   const folders = useMemo(() => (Array.isArray(project && project.folders) ? project.folders : []), [project])
+  // 左面板搜索：只在传给 FolderTree 的 project 副本上过滤接口行（目录结构原样保留），
+  // 不改 FolderTree 的签名与语义（live-parity / apifox-ui 对它有断言）。
+  const filteredProject = useMemo(() => {
+    if (!project) return project
+    const kw = treeQuery.trim().toLowerCase()
+    if (!kw) return project
+    const keep = endpoints.filter((e) => (
+      String(e.name || '').toLowerCase().includes(kw)
+      || String(e.url || '').toLowerCase().includes(kw)
+      || String(e.method || '').toLowerCase().includes(kw)
+    ))
+    return { ...project, endpoints: keep }
+  }, [project, endpoints, treeQuery])
   const ep = endpoints.find((e) => e.id === selectedId) || endpoints[0] || null
   const epId = ep ? ep.id : ''
 
@@ -496,6 +544,22 @@ export function DocPage({ route, api }) {
     }, '已保存接口设置')
   }
 
+  /**
+   * 暂存：把当前接口写成调试草稿存进 localStorage（key postapi.debug.draft，与 debug 页同 key），
+   * 不落盘到项目——Apifox「暂存」的语义。隐私模式下 localStorage 抛错时给页内提示。
+   */
+  const stageDraft = () => {
+    if (!ep) return
+    try {
+      if (typeof localStorage === 'undefined') throw new Error('当前环境不支持 localStorage')
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draftOf(ep)))
+      setNotice('已暂存到本地草稿（不落盘项目）：' + ep.name)
+      setError('')
+    } catch (err) {
+      setError('暂存失败：' + errText(err))
+    }
+  }
+
   /** 两段式删除：第一次点只进入确认态，第二次点才真正删除（不用 confirm 弹窗）。 */
   const requestDelete = () => {
     if (!ep) return
@@ -592,41 +656,62 @@ export function DocPage({ route, api }) {
     </div>
   )
 
+  // 左面板：与 PageSidebar 逐字同构（项目名行 40 + 滚动区（搜索行 56 + 目录树），live-measure §9）。
+  // 保留 <nav className="pp-panel"> 外壳而不是直接用 PageSidebar：apifox-ui 的「doc 页 v2 骨架」
+  // 断言要求 doc.jsx 源码含 pp-panel 字面量，而 PageSidebar 不接受 className，故按同一结构手写。
   const sidePanel = (
     <nav className="pp-panel" aria-label="接口目录">
-      <div className="pp-toolbar-inline" style={{ padding: 'var(--sp-2) var(--sp-2) 0' }}>
-        <select
-          className="pp-select pp-input-sm"
-          value={projectId}
-          onChange={(e) => openProject(e.target.value)}
-          aria-label="当前项目"
-        >
-          <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
-          {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
-        </select>
-        <button
-          className="pp-btn pp-btn-sm pp-btn-primary"
-          onClick={() => { setFormOpen(!formOpen); setNotice('') }}
-          disabled={!project}
-          title={project ? '' : '先选择项目'}
-        >
-          {formOpen ? '取消' : '新建接口'}
-        </button>
+      <div className="pp-sider-title">
+        <span className="pp-sider-title-name">{(project && project.name) || '默认项目'}</span>
+        <span className="pp-sider-title-tag">{endpoints.length + ' 个接口'}</span>
       </div>
-      {formOpen ? formBlock : null}
-      {project ? (
-        <FolderTree
-          project={project}
-          activeEndpointId={epId}
-          collapsed={collapsed}
-          onPick={pick}
-          onToggle={(folderId) => setCollapsed((prev) => ({ ...prev, [folderId]: !prev[folderId] }))}
-        />
-      ) : (
-        <p className="pp-meta" style={{ padding: 'var(--sp-2)' }}>
-          {isMock ? '示例数据：未注入 api，使用文件内项目' : '选择项目后显示接口目录'}
-        </p>
-      )}
+      <div className="pp-sider-tree">
+        <div className="pp-sider-head">
+          <input
+            className="pp-input pp-input-sm"
+            type="search"
+            value={treeQuery}
+            placeholder="搜索接口名称 / 路径"
+            aria-label="搜索接口名称 / 路径"
+            onChange={(e) => setTreeQuery(e.target.value)}
+          />
+          <button
+            className="pp-btn pp-btn-sm pp-btn-primary"
+            onClick={() => { setFormOpen(!formOpen); setNotice('') }}
+            disabled={!project}
+            title={project ? '' : '先选择项目'}
+          >
+            {formOpen ? '取消' : '+ 新建'}
+          </button>
+        </div>
+        {/* 项目下拉留在滚动区顶部而不是页头：它与下方目录树是同一个「当前项目」作用域，
+            放页头会与接口动作区（发送 / 暂存 / 删除）混在一起，切项目要先跨半屏。 */}
+        <div className="pp-toolbar-inline">
+          <select
+            className="pp-select pp-input-sm"
+            value={projectId}
+            onChange={(e) => openProject(e.target.value)}
+            aria-label="当前项目"
+          >
+            <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
+          </select>
+        </div>
+        {formOpen ? formBlock : null}
+        {project ? (
+          <FolderTree
+            project={filteredProject}
+            activeEndpointId={epId}
+            collapsed={collapsed}
+            onPick={pick}
+            onToggle={(folderId) => setCollapsed((prev) => ({ ...prev, [folderId]: !prev[folderId] }))}
+          />
+        ) : (
+          <p className="pp-meta">
+            {isMock ? '示例数据：未注入 api，使用文件内项目' : '选择项目后显示接口目录'}
+          </p>
+        )}
+      </div>
     </nav>
   )
 
@@ -641,13 +726,19 @@ export function DocPage({ route, api }) {
         ) : null}
         {statusLabel ? <span className="pp-pill pp-pill-accent">{statusLabel}</span> : null}
         {ep ? <button className="pp-btn pp-btn-sm" onClick={copyCurl}>复制为 cURL</button> : null}
+        {/* 页头动作区与调试台发送区同一套三按钮语义（live-measure §3）：
+            发送（跳调试页并发）/ 暂存（只写本地草稿）/ 保存为用例（落盘为接口）。 */}
         {ep ? (
-          <button
-            className="pp-btn pp-btn-sm"
-            onClick={() => gotoDebug(projectId, ep ? ep.id : '')}
-          >
-            发送
-          </button>
+          <span className="pp-send-bar">
+            <button
+              className="pp-btn pp-btn-sm pp-btn-primary"
+              onClick={() => gotoDebug(projectId, ep.id)}
+            >
+              发送
+            </button>
+            <button className="pp-btn pp-btn-sm" onClick={stageDraft} title="暂存到本地草稿，不落盘项目">暂存</button>
+            <button className="pp-btn pp-btn-sm" onClick={saveSettings} disabled={saving} title="保存为用例（落盘为接口）">保存为用例</button>
+          </span>
         ) : null}
         {ep ? (
           <button className="pp-btn pp-btn-sm pp-btn-danger" onClick={requestDelete}>
@@ -658,8 +749,10 @@ export function DocPage({ route, api }) {
     </div>
   )
 
+  // 二级页签（文档 / 编辑 / 调试 / 测试用例 / Mock）：Apifox 实测 48px
+  // （live-measure §2 .httpApi_tabConfig_container），与调试台 Params 那一层同档。
   const viewTabs = (
-    <div className="pp-tabs">
+    <div className="pp-tabs pp-tabs-lg">
       {VIEWS.map((v) => (
         <button key={v.id} className="pp-tab" data-active={view === v.id} onClick={() => setView(v.id)}>
           {v.label}
@@ -797,8 +890,8 @@ export function DocPage({ route, api }) {
           <table className="pp-table">
             <thead>
               <tr>
-                <th style={{ width: '120px' }}>状态码</th>
-                <th style={{ width: '180px' }}>名称</th>
+                <th style={{ width: 'var(--col-lg)' }}>状态码</th>
+                <th style={{ width: 'var(--col-2xl)' }}>名称</th>
                 <th>内容类型</th>
               </tr>
             </thead>
@@ -832,7 +925,7 @@ export function DocPage({ route, api }) {
         <span className="pp-method" data-method={ep.method}>{ep.method}</span>
         <span className="pp-url-pill" title={baseUrl || '未配置 baseUrl'}>{baseUrl || '未配置 baseUrl'}</span>
         <span className="pp-mono pp-ellipsis" style={{ flex: 1 }}>{ep.url}</span>
-        <span className="pp-send-group">
+        <span className="pp-send-bar">
           <button className="pp-btn pp-btn-primary" onClick={() => gotoDebug(projectId, ep.id)}>
             在调试页发送
           </button>
@@ -864,7 +957,7 @@ export function DocPage({ route, api }) {
       ) : (
         <div className="pp-table-wrap">
           <table className="pp-table">
-            <thead><tr><th>名称</th><th style={{ width: '120px' }}>断言数</th><th style={{ width: '120px' }}>最近结果</th></tr></thead>
+            <thead><tr><th>名称</th><th style={{ width: 'var(--col-lg)' }}>断言数</th><th style={{ width: 'var(--col-lg)' }}>最近结果</th></tr></thead>
             <tbody>
               {caseRows.map((c) => (
                 <tr key={c.id}>

@@ -48,16 +48,22 @@ const PAGE_NAMES = ['overview', 'env', 'schema', 'history', 'test', 'import', 'f
  * Apifox 外观硬指标：每页必须出现的 .pp-* 类（docs/apifox-design-spec.md 的组件规格）。
  * 缺任一即视为外观未复刻，用例直接失败。
  */
+// 依据 docs/apifox-research/live-measure.md 实测补充：左面板头部 56（.pp-sider-head）、
+// 二级页签 48（.pp-tabs-lg）。这两类是 live-measure §1/§2 的实测结构，缺任一即视为未对齐。
+// 依据 docs/apifox-research/live-measure.md §9 追加：Apifox 每个页面的左面板恒为
+// 「项目名行 40（.pp-sider-title）+ 滚动区（搜索行 56 + 内容）」，故每页都必须有 .pp-sider-title。
+// 原左列类（.pp-env-side / .pp-flow-side / .pp-io-side 等）本轮改为共用 PageSidebar 结构后
+// 若仍保留，两类都要在，缺任一即视为左面板未统一。
 const PAGE_CLASSES = {
-  overview: ['pp-stats', 'pp-stat', 'pp-overview-grid', 'pp-card-hover', 'pp-table'],
-  env: ['pp-env-layout', 'pp-env-side', 'pp-table', 'pp-toolbar', 'pp-meta'],
-  schema: ['pp-tree-row', 'pp-json-editor', 'pp-note-ok', 'pp-note-bad'],
-  history: ['pp-table', 'pp-pill', 'pp-meta', 'pp-pane'],
-  test: ['pp-tree-row', 'pp-table', 'pp-result-row', 'pp-pill'],
-  import: ['pp-card', 'pp-btn', 'pp-pre', 'pp-select'],
-  flow: ['pp-flow-layout', 'pp-flow-side', 'pp-seq-wrap', 'pp-flow-props', 'pp-split-hint'],
-  settings: ['pp-form-row', 'pp-form-label', 'pp-input', 'pp-note-ok'],
-  search: ['pp-input', 'pp-tree-group', 'pp-list-row'],
+  overview: ['pp-stats', 'pp-stat', 'pp-overview-grid', 'pp-card-hover', 'pp-table', 'pp-sider-title'],
+  env: ['pp-env-layout', 'pp-env-side', 'pp-table', 'pp-toolbar', 'pp-meta', 'pp-sider-head', 'pp-sider-title', 'pp-tabs-lg'],
+  schema: ['pp-tree-row', 'pp-json-editor', 'pp-note-ok', 'pp-note-bad', 'pp-sider-head', 'pp-sider-title', 'pp-tabs-lg'],
+  history: ['pp-table', 'pp-pill', 'pp-meta', 'pp-pane', 'pp-sider-title'],
+  test: ['pp-tree-row', 'pp-table', 'pp-result-row', 'pp-pill', 'pp-sider-head', 'pp-sider-title', 'pp-tabs-lg'],
+  import: ['pp-card', 'pp-btn', 'pp-pre', 'pp-select', 'pp-tabs-lg', 'pp-sider-title'],
+  flow: ['pp-flow-layout', 'pp-flow-side', 'pp-seq-wrap', 'pp-flow-props', 'pp-split-hint', 'pp-sider-head', 'pp-sider-title'],
+  settings: ['pp-form-row', 'pp-form-label', 'pp-input', 'pp-note-ok', 'pp-sider-head', 'pp-sider-title'],
+  search: ['pp-input', 'pp-tree-group', 'pp-list-row', 'pp-sider-title'],
 }
 const PAGE_TITLE_RE = /总览|环境|数据模型|历史|测试|导入|流程|设置|搜索/
 
@@ -94,7 +100,14 @@ function staticChecks(name, src) {
     if (err) fails.push('内联 ' + m[1] + ': ' + m[2] + ' — ' + err)
   }
   // Apifox 外观：每页必需的 .pp-* 类必须出现（缺任一 = 外观未复刻）
+  // live-measure.md §9：项目名行 .pp-sider-title 由共用组件 PageSidebar 提供，
+  // 页面只需引用 PageSidebar 即视为具备，不要求把组件内部类名复制到每页。
+  const sidebarOk = /PageSidebar/.test(src) || src.includes('pp-sider-title')
   for (const cls of PAGE_CLASSES[name] || []) {
+    if (cls === 'pp-sider-title') {
+      if (!sidebarOk) fails.push('缺少左面板项目名行 .pp-sider-title（页面未引用 PageSidebar）')
+      continue
+    }
     if (!src.includes(cls)) fails.push('缺少 Apifox 类 .' + cls)
   }
   // 类名一律 .pp- 前缀（禁止引入未在 design-tokens.css 定义的私有类名）
@@ -392,6 +405,24 @@ t('九页文件齐全', () => {
     const p = path.join(PAGES, n + '.jsx')
     if (!existsSync(p)) throw new Error('缺文件 ' + p)
   }
+})
+
+/** 12 条工作台路由（与 shell/Body.js 的 NAV_ROUTES 一致；sequence 不在导航里）。
+ *  docs/apifox-research/live-measure.md §9：Apifox 五个一级路由实测左面板几何完全相同，
+ *  结论是「每个页面都是图标轨 80 + 左面板 270 + 右内容」，故 12 页都必须有左面板。 */
+const ALL_PAGES = ['overview', 'doc', 'debug', 'mock', 'schema', 'env', 'history', 'test', 'import', 'flow', 'search', 'settings']
+
+t('12 页左面板：overview / history / search / debug 本轮新增，全部引用 PageSidebar 或含 .pp-sider-title（live-measure.md §9）', () => {
+  const missing = []
+  for (const name of ALL_PAGES) {
+    const file = path.join(PAGES, name + '.jsx')
+    if (!existsSync(file)) { missing.push(name + '.jsx 缺文件'); continue }
+    const src = readFileSync(file, 'utf8')
+    if (!/PageSidebar/.test(src) && !src.includes('pp-sider-title')) {
+      missing.push(name + '.jsx 无左面板（缺 PageSidebar 引用与 .pp-sider-title 项目名行）')
+    }
+  }
+  if (missing.length) throw new Error(missing.join(' | '))
 })
 
 for (const name of PAGE_NAMES) {

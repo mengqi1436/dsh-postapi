@@ -17,8 +17,9 @@ export const BODY_TYPES = [
   { id: 'graphql', label: 'GraphQL' },
 ]
 
-/** 键值表列：与 debug 页其它参数组同一套列定义（操作列由 ParamTable 自己追加）。 */
-export const BODY_FIELD_COLUMNS = ['enabled', 'key', 'type', 'value', 'description']
+/** 键值表列：与 debug 页其它参数组同一套列定义（操作列由 ParamTable 自己追加）。
+ *  顺序对齐 Apifox 实测表头「参数名 · 参数值 · 类型 · 说明」（live-measure §3）。 */
+export const BODY_FIELD_COLUMNS = ['enabled', 'key', 'value', 'type', 'description']
 
 /** 走键值表的两种类型，其余类型走文本编辑。 */
 const TABLE_TYPES = ['form', 'urlencoded']
@@ -56,6 +57,8 @@ export function BodyEditor({ value, onChange }) {
 
   return (
     <div>
+      {/* Apifox .requestBodyType { padding: 12px 8px }：内边距由 .pp-body-head 的 CSS 承担，
+          组件零内联 style。 */}
       <div className="pp-body-head">
         <label className="pp-form-label">类型</label>
         <select
@@ -66,8 +69,17 @@ export function BodyEditor({ value, onChange }) {
           {BODY_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </div>
+      {/* Apifox .request-body-content { padding-top: 8px; padding-bottom: 12px }：
+          类型行与内容区之间、内容区与页签底边之间的两段留白，走 .pp-body-content。 */}
+      <div className="pp-body-content">
+      {/* 空态对齐 Apifox .request-body-none-wrap：纯文字居中，**没有卡片边框与插画**
+          （Apifox 原文就没有）。主文案取 message.hasNoBodyParameter「该请求没有 Body」，
+          次行保留「无请求体」说明（tests/body-editor.test.js 按 includes 断言）。 */}
       {body.type === 'none' ? (
-        <EmptyState text="无请求体" hint="Body 类型选 none 时不发送请求体" />
+        <div className="pp-request-none">
+          <p>该请求没有 Body</p>
+          <p className="pp-meta">无请求体：Body 类型选 none 时不发送请求体</p>
+        </div>
       ) : isTable ? (
         <div className="pp-table-wrap">
           <ParamTable
@@ -86,6 +98,7 @@ export function BodyEditor({ value, onChange }) {
           onChange={(next) => emit({ content: next })}
         />
       )}
+      </div>
     </div>
   )
 }

@@ -6,30 +6,50 @@
 import { useState } from 'react'
 import { EmptyState } from './EmptyState.jsx'
 
-/** 列定义：width 写死（description 吃剩余宽度，最小 160px 由 design-tokens.css 表格段兜住）。 */
+/**
+ * 列定义：Apifox 实测参数表表头只有 4 列 —— 参数名 · 参数值 · 类型 · 说明
+ * （docs/apifox-research/live-measure.md §3「参数表列头 4 列」），外加行首复选框列
+ * 与行尾图标按钮列（操作列由组件按可编辑态追加，不计入 columns）。
+ *
+ * 与旧六列版的差异（均为对齐实测）：
+ *   · 「必填」不再是独立列 —— 改成参数名旁的红色 *（.pp-required-mark），行数据 required 字段照旧保留；
+ *   · 「示例值」不再是独立列 —— 值列就是示例值（Apifox 参数值列即示例值）。
+ * 宽度按 Apifox 实测列宽等比复刻（live-measure §3「参数表列宽 4 / 32 / 432 / 561 / 120 / 982 / 32」）：
+ *   复选框 32（dsh 用 40，给勾选框留点击区）
+ *   参数名 : 参数值 = 432 : 561 ≈ 1 : 1.30  → 20% : 26%（百分比随容器宽度保持比例）
+ *   类型固定 --col-lg（120px）
+ *   说明吃剩余（Apifox 同为剩余列，实测 982）
+ * 旧实现 key/value/description 三列都是 auto，fixed 布局下均分，导致参数值列和参数名一样窄、
+ * 说明列被压到和参数名同级——与 Apifox 的「值比名宽、说明最宽」完全不同，故改百分比。
+ * 最小宽度由 minWidth 兜住（fixed 布局下窄容器整表横向滚动，列不被压塌）。
+ */
 export const COLUMN_META = {
-  enabled: { title: '启用', width: '44px' },
-  key: { title: '参数', width: '150px', mono: true },
-  type: { title: '类型', width: '96px' },
-  required: { title: '必填', width: '52px' },
-  value: { title: '示例值', width: '140px', mono: true },
-  description: { title: '描述', width: 'auto' },
+  enabled: { title: '', width: '40px', minWidth: 40 },
+  key: { title: '参数名', width: '20%', minWidth: 140, mono: true },
+  value: { title: '参数值', width: '26%', minWidth: 120, mono: true },
+  type: { title: '类型', width: 'var(--col-lg)', minWidth: 120 },
+  description: { title: '说明', width: 'auto', minWidth: 72 },
 }
 
 /** 参数类型选项（Apifox 同一套）。 */
 export const PARAM_TYPES = ['string', 'integer', 'number', 'boolean', 'array', 'object']
 
 /** 参数表默认列：debug 页与 doc 页共用；操作列由组件按可编辑态追加，不计入 columns。 */
-export const DEFAULT_COLUMNS = ['enabled', 'key', 'type', 'required', 'value', 'description']
+export const DEFAULT_COLUMNS = ['enabled', 'key', 'value', 'type', 'description']
 
 /** 新增行模板（契约 §2 endpoint.params 行结构）。 */
 export function blankParamRow() {
   return { key: '', value: '', enabled: true, type: 'string', required: false, description: '' }
 }
 
-/** description 列吃剩余宽度，最小 160px（fixed 布局下由 min-width 兜住）。 */
-const DESC_MIN_WIDTH = 120
-const OP_WIDTH = 52
+/** 无宽度列（auto）与缺省列的兜底最小宽（fixed 布局下由 min-width 兜住）。 */
+// 五列最小宽合计 40+140+120+120+72 = 492，可编辑态再加操作列 48 = 540；
+// 侧栏主区实测 494~840px，只有 494 时整表横向滚动——这是 Apifox 同款行为，
+// 但空表时不该出现表头 + 大片空白，见下方空表分支。
+const DEFAULT_MIN_WIDTH = 72
+const OP_WIDTH = 48
+/** 内联样式必须带单位：width: 48 是无效声明，列宽会被 table-layout:fixed 均分掉。 */
+const OP_WIDTH_CSS = OP_WIDTH + 'px'
 
 /* ---------------- 常用建议（suggest）辅助 ---------------- */
 
@@ -62,7 +82,9 @@ function collectSuggestions(suggest, query) {
 
 function headStyle(col) {
   const meta = COLUMN_META[col]
-  return meta && meta.width && meta.width !== 'auto' ? { width: meta.width } : undefined
+  // auto 列也内联 width:auto：内联声明压过 CSS 里按 nth-child 给的列宽，
+  // 保证「列宽口径只由 COLUMN_META 决定」这一处是唯一真值。
+  return meta && meta.width ? { width: meta.width } : undefined
 }
 
 /** 列宽合计 = 表格最小宽度：窄容器里整表横向滚动，列不被压缩。 */
@@ -70,41 +92,59 @@ export function tableMinWidth(columns, editable) {
   let total = editable ? OP_WIDTH : 0
   for (const col of columns) {
     const meta = COLUMN_META[col]
-    total += meta && meta.width && meta.width !== 'auto' ? parseInt(meta.width, 10) : DESC_MIN_WIDTH
+    total += meta && meta.minWidth ? meta.minWidth : DEFAULT_MIN_WIDTH
   }
   return total
+}
+
+/** 必填红星：Apifox 必填参数在参数名后跟一个红色 *（不再单列「必填」列）。 */
+function requiredMark(row) {
+  return row && row.required ? <span key="req" className="pp-required-mark">*</span> : null
+}
+
+/** 单元格内编辑输入框（key / value / description 共用）。 */
+function cellInput(meta, value, onChange, listId) {
+  return (
+    <input
+      key="in"
+      className={'pp-cell-input pp-input-sm' + (meta.mono ? ' pp-input-mono' : '')}
+      list={listId}
+      value={value == null ? '' : String(value)}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  )
 }
 
 function renderCell(col, row, index, editable, patch, ctx) {
   const meta = COLUMN_META[col] || {}
   const value = row ? row[col] : undefined
 
-  if (col === 'enabled' || col === 'required') {
-    if (!editable) return value ? '是' : '否'
+  if (col === 'enabled') {
+    // 行首启用复选框：只读态同样画复选框（disabled），与 Apifox 只读参数表一致。
     return (
       <input
         type="checkbox"
         checked={Boolean(value)}
-        onChange={(e) => patch(index, col, e.target.checked)}
+        disabled={!editable}
+        onChange={editable ? (e) => patch(index, col, e.target.checked) : undefined}
       />
     )
+  }
+  // 参数名列：输入框 + 必填红星。两个直接子元素（不包 div）——测试按 children[0] 取输入框。
+  if (col === 'key') {
+    const mark = requiredMark(row)
+    if (!editable) {
+      const text = value == null || value === '' ? '-' : String(value)
+      return [<span key="k" className="pp-table-mono">{text}</span>, mark]
+    }
+    const onChange = ctx ? (next) => ctx.onKeyChange(index, next) : (next) => patch(index, col, next)
+    return [cellInput(meta, value, onChange, ctx ? ctx.suggestId : undefined), mark]
   }
   if (!editable) {
     // 只读态与可编辑态口径一致：type 空值按 string 展示（Apifox 从不显示裸 '-'），其它列仍用 '-'。
     const blank = value == null || value === ''
     const text = blank ? (col === 'type' ? 'string' : '-') : String(value)
     return <span className={meta.mono ? 'pp-table-mono' : undefined}>{text}</span>
-  }
-  if (col === 'key' && ctx) {
-    // key 列挂 datalist：浏览器原生下拉列出常用建议，选中后由 ctx.onKeyChange 回填。
-    return (
-      <input
-        className={'pp-cell-input pp-input-sm' + (meta.mono ? ' pp-input-mono' : '')}
-        list={ctx.suggestId}
-        value={value == null ? '' : String(value)}
-        onChange={(e) => ctx.onKeyChange(index, e.target.value)}
-      />
-    )
   }
   if (col === 'type') {
     return (
@@ -117,13 +157,7 @@ function renderCell(col, row, index, editable, patch, ctx) {
       </select>
     )
   }
-  return (
-    <input
-      className={'pp-cell-input pp-input-sm' + (meta.mono ? ' pp-input-mono' : '')}
-      value={value == null ? '' : String(value)}
-      onChange={(e) => patch(index, col, e.target.value)}
-    />
-  )
+  return cellInput(meta, value, (next) => patch(index, col, next))
 }
 
 export function ParamTable({
@@ -176,6 +210,22 @@ export function ParamTable({
 
   if (list.length === 0 && !editable) return <EmptyState text={emptyText} hint={emptyHint} />
 
+  // 可编辑的空表：不画表头（一行表头 + 一个「+ 添加」按钮会占满整块高度、
+  // 在窄容器里还把「描述/操作」两列挤出可视区），只留一条紧凑的添加入口。
+  // 对齐 Apifox：参数表无数据时只有表尾那条「+ 添加参数」虚线行（live-measure §3「表尾」），
+  // 不渲染 .pp-empty 整块空态插画——所以这里绝不能回落到 EmptyState。
+  // 注意：外层的 1px 边框 + 圆角由调用方的 .pp-table-wrap 提供，本组件不得再画表格外框。
+  if (list.length === 0 && editable) {
+    return (
+      <button
+        className="pp-table-empty-add"
+        onClick={() => onChange(list.concat([blankParamRow()]))}
+      >
+        {addLabel}
+      </button>
+    )
+  }
+
   // datalist：option 的 value 是建议 key，label 用 description（浏览器下拉里显示为副标题）。
   const datalist = hasSuggest
     ? <datalist id={suggestId}>
@@ -185,6 +235,8 @@ export function ParamTable({
       </datalist>
     : null
 
+  // 表格自身不画左右/外框边框（无 border 声明，只有 th/td 的 border-bottom 行分隔）：
+  // 外框由调用方的 .pp-table-wrap（Apifox .tableWrapper 1px + 圆角）承担，避免双线。
   return (
     <table className="pp-table pp-table-params" data-param-table style={{ minWidth: tableMinWidth(columns, editable) }}>
       <thead>
@@ -194,7 +246,7 @@ export function ParamTable({
               {COLUMN_META[col] ? COLUMN_META[col].title : col}
             </th>
           ))}
-          {editable ? <th data-col="op" style={{ width: OP_WIDTH }}>操作</th> : null}
+          {editable ? <th data-col="op" style={{ width: OP_WIDTH_CSS }}>操作</th> : null}
         </tr>
       </thead>
       <tbody>
@@ -205,7 +257,8 @@ export function ParamTable({
             ))}
             {editable ? (
               <td data-col="op">
-                <button className="pp-btn pp-btn-sm pp-btn-ghost pp-btn-danger" onClick={() => remove(index)}>删除</button>
+                {/* 行尾 24×24 图标按钮（Apifox .action-qW72Ta 同尺寸），不再是「删除」文字按钮 */}
+                <button className="pp-json-viewer-btn" title="删除该行" onClick={() => remove(index)}>×</button>
               </td>
             ) : null}
           </tr>

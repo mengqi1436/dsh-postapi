@@ -117,6 +117,7 @@ export function TestPage(props) {
   const [activeScenarioId, setActiveScenarioId] = useState('')
   const [result, setResult] = useState(null)
   const [running, setRunning] = useState(false)
+  const [caseFilter, setCaseFilter] = useState('')
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
 
@@ -355,7 +356,50 @@ export function TestPage(props) {
   )
 
   return (
-    <div className="pp-scope pp-page" data-page="test" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="test" ref={rootRef}>
+      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      <div className="pp-split">
+        <nav className="pp-panel" aria-label="用例与场景">
+          <div className="pp-sider-title">
+            <span className="pp-sider-title-name">{(project && project.name) || '默认项目'}</span>
+            <span className="pp-sider-title-tag">{cases.length + scenarios.length} 个用例</span>
+          </div>
+          <div className="pp-sider-tree">
+            <div className="pp-sider-head">
+              <input className="pp-input pp-input-sm" type="search" placeholder="搜索用例 / 场景" value={caseFilter}
+                aria-label="搜索用例 / 场景"
+                onChange={(e) => setCaseFilter(e.target.value)} />
+              <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={tab === 'cases' ? newCase : newScenario}>
+                + 新建
+              </button>
+            </div>
+            <div className="pp-tree">
+              <div className="pp-tree-group">单接口用例</div>
+              {cases.filter((c) => !caseFilter.trim() || String(c.name || c.id).includes(caseFilter.trim())).map((c) => (
+                <div key={c.id} className="pp-tree-row"
+                  data-active={tab === 'cases' && c.id === activeCaseId ? 'true' : 'false'}
+                  onClick={() => { setTab('cases'); setActiveCaseId(c.id); setResult(null); setError('') }}>
+                  <span className="pp-ellipsis">{c.name || c.id}</span>
+                  <span className="pp-tree-row-count">{normalizeAssertions(c.assertions).length}</span>
+                </div>
+              ))}
+              <div className="pp-tree-group">自动化场景</div>
+              {scenarios.filter((s) => !caseFilter.trim() || String(s.name || s.id).includes(caseFilter.trim())).map((s) => (
+                <div key={s.id} className="pp-tree-row"
+                  data-active={tab === 'scenarios' && s.id === activeScenarioId ? 'true' : 'false'}
+                  onClick={() => { setTab('scenarios'); setActiveScenarioId(s.id); setResult(null); setError('') }}>
+                  <span className="pp-ellipsis">{s.name || s.id}</span>
+                  <span className="pp-tree-row-count">{(s.steps || []).length}</span>
+                </div>
+              ))}
+            </div>
+            {cases.length === 0 && scenarios.length === 0 ? (
+              <EmptyState text="暂无用例与场景" hint="点上方「+ 新建」创建第一个用例" />
+            ) : null}
+          </div>
+        </nav>
+
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">自动化测试</span>
         <div className="pp-overview-actions">
@@ -381,48 +425,15 @@ export function TestPage(props) {
         {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
         {notice ? <div className="pp-note pp-note-ok">{notice}</div> : null}
 
-        <div className="pp-tabs">
+        {/* 页内二级页签：48px（live-measure §2 .httpApi_tabConfig_container） */}
+        <div className="pp-tabs pp-tabs-lg">
           <button className="pp-tab" data-active={tab === 'cases' ? 'true' : 'false'} onClick={() => { setTab('cases'); setResult(null) }}>测试用例</button>
           <button className="pp-tab" data-active={tab === 'scenarios' ? 'true' : 'false'} onClick={() => { setTab('scenarios'); setResult(null) }}>测试场景</button>
         </div>
 
-        <div className="pp-debug-layout" style={{ marginTop: 'var(--sp-3)' }}>
-          {/* 左：两组树（单接口用例 / 自动化场景），点条目即切换页签并选中 */}
-          <nav className="pp-panel" aria-label="用例与场景">
-            <div className="pp-env-side-head">
-              <span className="pp-card-title">用例 / 场景</span>
-              <button className="pp-btn pp-btn-sm pp-btn-ghost pp-btn-accent"
-                onClick={tab === 'cases' ? newCase : newScenario}>
-                + 新建
-              </button>
-            </div>
-            <div className="pp-tree">
-              <div className="pp-tree-group">单接口用例</div>
-              {cases.map((c) => (
-                <div key={c.id} className="pp-tree-row"
-                  data-active={tab === 'cases' && c.id === activeCaseId ? 'true' : 'false'}
-                  onClick={() => { setTab('cases'); setActiveCaseId(c.id); setResult(null); setError('') }}>
-                  <span className="pp-ellipsis">{c.name || c.id}</span>
-                  <span className="pp-tree-row-count">{normalizeAssertions(c.assertions).length}</span>
-                </div>
-              ))}
-              <div className="pp-tree-group">自动化场景</div>
-              {scenarios.map((s) => (
-                <div key={s.id} className="pp-tree-row"
-                  data-active={tab === 'scenarios' && s.id === activeScenarioId ? 'true' : 'false'}
-                  onClick={() => { setTab('scenarios'); setActiveScenarioId(s.id); setResult(null); setError('') }}>
-                  <span className="pp-ellipsis">{s.name || s.id}</span>
-                  <span className="pp-tree-row-count">{(s.steps || []).length}</span>
-                </div>
-              ))}
-            </div>
-            {cases.length === 0 && scenarios.length === 0 ? (
-              <EmptyState text="暂无用例与场景" hint="点上方「+ 新建」创建第一个用例" />
-            ) : null}
-          </nav>
-
-          {/* 右：用例编辑（基本信息 / 前置步骤 / 断言表 / 提取变量 / 运行）+ 运行结果 */}
-          <div className="pp-pane">
+        {/* 右列内容：用例编辑（基本信息 / 前置步骤 / 断言表 / 提取变量 / 运行）+ 运行结果。
+            左用例/场景树已在 .pp-split 第一列。 */}
+        <div>
             <div className="pp-io-head">
               <span className="pp-io-title">{tab === 'cases' ? '单接口用例' : '自动化场景'}</span>
               <span className="pp-meta">{tab === 'cases' ? '一个接口 + 一组断言' : '有序步骤 + 逐步提取变量'}</span>
@@ -464,12 +475,12 @@ export function TestPage(props) {
                     <table className="pp-table pp-table-wide">
                       <thead>
                         <tr>
-                          <th style={{ width: '90px' }}>来源</th>
+                          <th style={{ width: 'var(--col-md)' }}>来源</th>
                           <th>路径</th>
-                          <th style={{ width: '110px' }}>操作</th>
+                          <th style={{ width: 'var(--col-lg)' }}>操作</th>
                           <th>期望值</th>
                           <th>说明</th>
-                          <th style={{ width: '70px' }}>操作</th>
+                          <th style={{ width: 'var(--col-sm)' }}>操作</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -504,9 +515,9 @@ export function TestPage(props) {
                     <table className="pp-table">
                       <thead>
                         <tr>
-                          <th style={{ width: '160px' }}>变量名</th>
+                          <th style={{ width: 'var(--col-2xl)' }}>变量名</th>
                           <th>提取路径</th>
-                          <th style={{ width: '70px' }}>操作</th>
+                          <th style={{ width: 'var(--col-sm)' }}>操作</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -544,10 +555,10 @@ export function TestPage(props) {
                     <table className="pp-table pp-table-wide">
                       <thead>
                         <tr>
-                          <th style={{ width: '40px' }}>#</th>
+                          <th style={{ width: 'var(--col-xs)' }}>#</th>
                           <th>步骤名</th>
                           <th>接口</th>
-                          <th style={{ width: '140px' }}>操作</th>
+                          <th style={{ width: 'var(--col-lg)' }}>操作</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -587,7 +598,8 @@ export function TestPage(props) {
             )}
 
             <div style={{ marginTop: 'var(--sp-4)' }}>{resultPanel('尚未运行')}</div>
-          </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>

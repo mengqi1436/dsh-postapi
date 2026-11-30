@@ -1,9 +1,12 @@
 // debug.jsx — 调试发送页（#/debug/:endpointId）
-// 结构对齐 Apifox 2.8.55 调试台（取证：async_panel_api.014078b9.css + async_http_response.e6cb7b3e.css
-// + docs/apifox-visual-parity-spec.md §5 §12.4）：
-//   顶部 URL 行（.pp-url-row 40px）：方法下拉 + baseUrl 胶囊 + path 输入 + 发送按钮组（主按钮 + 取消）
-//   请求页签：Params / Body / Headers / Cookies / Auth / 前置操作 / 后置操作 / 设置
-//   下方分栏：左请求编辑（.pp-debug-request） + 右响应面板（.pp-debug-response → ResponsePanel）
+// 结构逐条对齐 Apifox 2.8.55 调试台（取证：.tmp/apifox-debug-evidence.md，新版 .container-ZbOHiC）：
+//   .pp-debug-page          = .apiCase       整页 padding 10px，无页头、无外层卡片
+//   .pp-debug-topbar        = .topBar        绝对定位右上（top 0 / right 10 / height 54 / z-index 9）：
+//                                            项目/接口/环境选择 + 保存 / 运行 / 更多（各 70px）
+//   .pp-url-row             = .main-input-bar 请求行：32px 灰底胶囊（方法+baseUrl+路径）+ 发送组
+//   .pp-debug-split         = .apiDebug      调试主体（不带卡片样式）：40px 页签条 + 页签体 + 虚线分隔 + 响应区
+//   .pp-debug-request       = 请求编辑       接口名一行 + 八页签内容
+//   .pp-debug-response      = .responseTable 响应区 → ResponsePanel
 // 项目与接口选择默认空（与总览页一致）；未选接口时 URL 可手填直接调试（Apifox 的「快捷请求」）。
 // 发送走 window.__postapiApi.request.send；发送成功后若当前接口有 id 可「保存响应示例」→ storage.saveResponse。
 // 未注入 api 时用文件内 mock 并标注「示例数据」。
@@ -76,6 +79,9 @@ const REPLAY_KEY = 'postapi.debug.replay'
 /** 目标 key：doc 页「发送」写入 { projectId, endpointId }（debug 不是参数路由，拿不到 hash 参数）。 */
 const TARGET_KEY = 'postapi.debug.target'
 
+/** 暂存 key：发送区「暂存」把当前草稿写进 localStorage，不落盘到项目（Apifox「暂存」语义）。 */
+const DRAFT_KEY = 'postapi.debug.draft'
+
 function resolveApi() {
   return typeof window !== 'undefined' ? window.__postapiApi : null
 }
@@ -92,7 +98,7 @@ export function blankDraft() {
     body: { type: 'none', content: '' },
     auth: { type: 'none', token: '', username: '', password: '', key: '', value: '', addTo: 'header' },
     responses: [],
-    preScript: '', postScript: '', assertions: [], waitMs: 0,
+    preScript: '', postScript: '', assertions: [], extractors: [], waitMs: 0,
   }
 }
 
@@ -126,6 +132,7 @@ export function emptyDraft(ep) {
     preScript: ep.preScript || '',
     postScript: ep.postScript || '',
     assertions: Array.isArray(ep.assertions) ? ep.assertions.map((a) => ({ ...a })) : [],
+    extractors: Array.isArray(ep.extractors) ? ep.extractors.map((x) => ({ ...x })) : [],
     waitMs: Number.isFinite(ep.waitMs) ? ep.waitMs : 0,
   }
 }
@@ -153,6 +160,29 @@ export function readDebugTarget() {
     return { projectId: String(parsed.projectId || ''), endpointId: String(parsed.endpointId || '') }
   } catch {
     return null
+  }
+}
+
+/** 读取「暂存」草稿（无则 null）；结构就是 blankDraft 的形状，字段缺失由调用方兜底。 */
+export function readStoredDraft() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(DRAFT_KEY) : null
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+/** 写入「暂存」草稿；隐私模式下 localStorage 抛错时返回 false（由调用方给页内提示）。 */
+export function writeStoredDraft(draft) {
+  try {
+    if (typeof localStorage === 'undefined') return false
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft || {}))
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -267,11 +297,17 @@ export function DebugPage({ route, api }) {
   const [endpointId, setEndpointId] = useState(() => (route && route.arg) || '')
   // doc 页「发送」带过来的目标：项目与接口在项目列表加载完后自动打开（只消费一次）。
   const [target, setTarget] = useState(() => readDebugTarget())
-  const [draft, setDraft] = useState(blankDraft)
+  // 首次进入时优先用「暂存」草稿：用户上次没保存为用例的内容不该凭空消失。
+  const [draft, setDraft] = useState(() => ({ ...blankDraft(), ...(readStoredDraft() || {}) }))
   const [tab, setTab] = useState('params')
   const [resp, setResp] = useState(null)
   const [sending, setSending] = useState(false)
   const [timeoutMs, setTimeoutMs] = useState(30000)
+  // 请求行聚焦态：容器边框换主色（Apifox .url-col[data-focused=true]）
+  const [urlFocused, setUrlFocused] = useState(false)
+  // 左面板（live-measure §9）：接口目录树的折叠态与搜索关键字
+  const [collapsed, setCollapsed] = useState({})
+  const [endpointFilter, setEndpointFilter] = useState('')
 
   // 项目列表：默认不预选（与总览页一致）；未注入 api 时用文件内 mock 并标注「示例数据」。
   useEffect(() => {
@@ -388,6 +424,118 @@ export function DebugPage({ route, api }) {
     setDraft(hit ? emptyDraft(hit) : blankDraft())
   }
 
+  /**
+   * 左面板树数据：搜索时只保留命中的接口，目录全保留（否则接口会挂到不存在的目录下）。
+   * 目录树组件不接受过滤参数，故在此构造一份过滤后的 project 视图。
+   */
+  const treeProject = useMemo(() => {
+    if (!project) return null
+    const kw = String(endpointFilter || '').trim().toLowerCase()
+    if (!kw) return project
+    const endpoints = (Array.isArray(project.endpoints) ? project.endpoints : []).filter((e) => e && (
+      String(e.name || '').toLowerCase().includes(kw)
+      || String(e.url || '').toLowerCase().includes(kw)
+      || String(e.method || '').toLowerCase().includes(kw)
+    ))
+    return { ...project, endpoints }
+  }, [project, endpointFilter])
+
+  /**
+   * 左面板三层目录树（live-measure §7：模块 → 目录 → 接口，目录可继续嵌套）。
+   * 结构与共享目录树组件同构（data-depth + .pp-tree-caret + 「名称(N)」拼进标题），
+   * 但这里内联渲染：调试页的树要按搜索关键字过滤接口，并复用页内 collapsed / openEndpoint。
+   */
+  const renderTree = (proj) => {
+    const folders = (Array.isArray(proj && proj.folders) ? proj.folders : []).filter(Boolean)
+    const eps = (Array.isArray(proj && proj.endpoints) ? proj.endpoints : []).filter(Boolean)
+    const byOrder = (a, b) => (Number(a && a.order) || 0) - (Number(b && b.order) || 0)
+    const indent = (depth) => {
+      const step = Math.max(0, (Number(depth) || 1) - 1)
+      return step ? { paddingLeft: 'calc(var(--sp-4) * ' + step + ')' } : undefined
+    }
+    const endpointRow = (ep, depth) => (
+      <div
+        key={ep.id}
+        className="pp-tree-row pp-tree-node"
+        data-depth={depth}
+        data-active={ep.id === endpointId ? 'true' : 'false'}
+        style={indent(depth)}
+        onClick={() => openEndpoint(ep.id)}
+      >
+        <span className="pp-method" data-method={ep.method}>{ep.method}</span>
+        <span className="pp-ellipsis">{ep.name || '未命名接口'}</span>
+      </div>
+    )
+    const folderRow = (folder, depth) => {
+      const children = folders.filter((x) => x.parentId === folder.id).sort(byOrder)
+      const own = eps.filter((x) => x.folderId === folder.id).sort(byOrder)
+      const isCollapsed = Boolean(collapsed[folder.id])
+      return (
+        <div key={folder.id}>
+          <div
+            className="pp-tree-row pp-tree-node"
+            data-depth={depth}
+            style={indent(depth)}
+            onClick={() => setCollapsed((prev) => ({ ...prev, [folder.id]: !prev[folder.id] }))}
+          >
+            <span className="pp-tree-caret">{isCollapsed ? '▸' : '▾'}</span>
+            <span className="pp-ellipsis">{(folder.name || '未命名目录') + '(' + own.length + ')'}</span>
+          </div>
+          {isCollapsed ? null : (
+            <div>
+              {children.map((child) => folderRow(child, depth + 1))}
+              {own.map((ep) => endpointRow(ep, depth + 1))}
+            </div>
+          )}
+        </div>
+      )
+    }
+    const tops = folders.filter((x) => x.parentId == null || x.parentId === '').sort(byOrder)
+    const known = new Set(folders.map((x) => x.id))
+    const loose = eps.filter((x) => x.folderId == null || x.folderId === '' || !known.has(x.folderId)).sort(byOrder)
+    return (
+      <div>
+        <div className="pp-tree-group" data-depth="1">{(proj && proj.name) || '默认模块'}</div>
+        {tops.map((folder) => folderRow(folder, 2))}
+        {loose.length > 0 ? (
+          <div>
+            <div className="pp-tree-group" data-depth="2">未归类</div>
+            {loose.map((ep) => endpointRow(ep, 3))}
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+  /** 左面板动作：新建接口跳文档页（那里有完整的「新建接口」表单）。 */
+  const gotoNewEndpoint = () => { window.location.hash = '#/doc?new=1' }
+
+  // 左面板（live-measure §9：项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
+  const sidePanel = (
+    <nav className="pp-panel" aria-label="接口目录">
+      <div className="pp-sider-title">
+        <span className="pp-sider-title-name">{project ? (project.name || project.id || '默认项目') : '默认项目'}</span>
+        <span className="pp-sider-title-tag">{endpoints.length}</span>
+      </div>
+      <div className="pp-sider-tree">
+        <div className="pp-sider-head">
+          <input
+            className="pp-input pp-input-sm"
+            type="search"
+            value={endpointFilter}
+            placeholder="搜索接口 / URL"
+            aria-label="搜索接口"
+            onChange={(e) => setEndpointFilter(e.target.value)}
+          />
+          <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={gotoNewEndpoint}>+ 新建接口</button>
+        </div>
+        {treeProject ? (
+          <div className="pp-tree">{renderTree(treeProject)}</div>
+        ) : (
+          <EmptyState text="暂无项目" hint="在总览页新建项目后，这里显示接口目录" />
+        )}
+      </div>
+    </nav>
+  )
   const send = () => {
     const requestApi = apiRef && apiRef.request
     const cancelled = { cancelled: false }
@@ -491,6 +639,7 @@ export function DebugPage({ route, api }) {
       name: draft.name || draft.method + ' ' + draft.url,
       body: { type: draft.body.type, content: draft.body.content, schema: null, examples: [] },
       mock: (endpoints.find((e) => e && e.id === draft.id) || {}).mock || { enabled: false, delayMs: 0, rules: [] },
+      extractors: Array.isArray(draft.extractors) ? draft.extractors : [],
     }
     Promise.resolve()
       .then(() => storage.saveEndpoint(project.id, endpoint))
@@ -510,6 +659,17 @@ export function DebugPage({ route, api }) {
       .catch((err) => setNotice('保存失败：' + errText(err)))
   }
 
+  /** 暂存：只写 localStorage（key postapi.debug.draft），不落盘到项目——Apifox「暂存」的语义。 */
+  const stageDraft = () => {
+    const ok = writeStoredDraft(draft)
+    if (ok) {
+      setNotice('已暂存到本地草稿（不落盘项目）')
+      setError('')
+    } else {
+      setNotice('暂存失败：当前环境不支持 localStorage')
+    }
+  }
+
   const canSaveExample = Boolean(
     resp && resp.status && draft.id && apiRef && apiRef.storage && typeof apiRef.storage.saveResponse === 'function',
   )
@@ -517,12 +677,14 @@ export function DebugPage({ route, api }) {
   const tabBody = (
     <div className="pp-debug-tabbody">
       {tab === 'params' ? (
-        <div>
-          <div className="pp-group-title">Path 参数</div>
+        // Apifox .parameters：两个 .subTitle 小节（Path 参数 / Query 参数，14px 无竖线），
+        // 各自下面跟一个 .tableWrapper 表格外框；外层 .pp-tab-pane 与其余 7 个页签共用内边距。
+        <div className="pp-tab-pane">
+          <div className="pp-subtitle">Path 参数</div>
           <div className="pp-table-wrap">
             <ParamTable rows={draft.pathParams} onChange={(rows) => patch('pathParams', rows)} emptyText="无 Path 参数" />
           </div>
-          <div className="pp-group-title">Query 参数</div>
+          <div className="pp-subtitle">Query 参数</div>
           <div className="pp-table-wrap">
             <ParamTable rows={draft.params} onChange={(rows) => patch('params', rows)} emptyText="无 Query 参数" />
           </div>
@@ -530,16 +692,18 @@ export function DebugPage({ route, api }) {
       ) : null}
 
       {tab === 'body' ? (
-        <div>
-          <div className="pp-group-title">请求体</div>
+        // Apifox Body 页签没有小节标题：直接是 .requestBodyType 类型行 + .request-body-content 内容区，
+        // 两者都由 BodyEditor 自己渲染（.pp-body-head / .pp-body-content）。
+        <div className="pp-tab-pane">
           <BodyEditor value={draft.body} onChange={(next) => patch('body', next)} />
         </div>
       ) : null}
 
       {tab === 'headers' ? (
-        <div>
-          <div className="pp-group-head">
-            <span className="pp-group-title">请求头</span>
+        // Apifox .headerLabel：表格上方一行表头（1px 下边框），「+ 常用请求头」就收在这行里。
+        <div className="pp-tab-pane">
+          <div className="pp-table-head">
+            <span>请求头</span>
             <button className="pp-btn pp-btn-link" onClick={addCommonHeaders} title="追加 3 条常用请求头">+ 常用请求头</button>
           </div>
           <div className="pp-table-wrap">
@@ -554,8 +718,8 @@ export function DebugPage({ route, api }) {
       ) : null}
 
       {tab === 'cookies' ? (
-        <div>
-          <div className="pp-group-title">Cookies</div>
+        <div className="pp-tab-pane">
+          <div className="pp-subtitle">Cookies</div>
           <div className="pp-table-wrap">
             <ParamTable rows={draft.cookies} onChange={(rows) => patch('cookies', rows)} emptyText="无 Cookies" />
           </div>
@@ -563,76 +727,101 @@ export function DebugPage({ route, api }) {
       ) : null}
 
       {tab === 'auth' ? (
-        <div>
-          <div className="pp-group-title">认证</div>
+        // Apifox 认证页：.subTitle「认证类型」小节标题（无竖线）→ 类型行 → .dashLine →
+        // 按类型渲染的字段行，字段之间也用 .dashLine 分隔；无认证时给居中空态（.request-body-none-wrap）。
+        <div className="pp-tab-pane">
+          <div className="pp-subtitle">认证类型</div>
           <div className="pp-form-row">
             <label className="pp-form-label">类型</label>
             <select className="pp-select" value={draft.auth.type} onChange={(e) => patchAuth('type', e.target.value)}>
               {AUTH_TYPES.map((t) => <option key={t} value={t}>{AUTH_LABEL[t] || t}</option>)}
             </select>
           </div>
-          {draft.auth.type === 'bearer' ? (
-            <div className="pp-form-row">
-              <label className="pp-form-label">Token</label>
-              <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.token}
-                onChange={(e) => patchAuth('token', e.target.value)} />
-            </div>
-          ) : null}
-          {draft.auth.type === 'basic' ? (
+          {draft.auth.type === 'none' ? (
+            <div className="pp-request-none">无需认证</div>
+          ) : (
             <div>
-              <div className="pp-form-row">
-                <label className="pp-form-label">用户名</label>
-                <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.username}
-                  onChange={(e) => patchAuth('username', e.target.value)} />
-              </div>
-              <div className="pp-form-row">
-                <label className="pp-form-label">密码</label>
-                <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.password}
-                  onChange={(e) => patchAuth('password', e.target.value)} />
-              </div>
+              <div className="pp-dashline" />
+              {draft.auth.type === 'bearer' ? (
+                <div className="pp-form-row">
+                  <label className="pp-form-label">Token</label>
+                  <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.token}
+                    onChange={(e) => patchAuth('token', e.target.value)} />
+                </div>
+              ) : null}
+              {draft.auth.type === 'basic' ? (
+                <div>
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">用户名</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.username}
+                      onChange={(e) => patchAuth('username', e.target.value)} />
+                  </div>
+                  <div className="pp-dashline" />
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">密码</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.password}
+                      onChange={(e) => patchAuth('password', e.target.value)} />
+                  </div>
+                </div>
+              ) : null}
+              {draft.auth.type === 'apikey' ? (
+                <div>
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">Key</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.key}
+                      onChange={(e) => patchAuth('key', e.target.value)} />
+                  </div>
+                  <div className="pp-dashline" />
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">Value</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.value}
+                      onChange={(e) => patchAuth('value', e.target.value)} />
+                  </div>
+                  <div className="pp-dashline" />
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">位置</label>
+                    <select className="pp-select" value={draft.auth.addTo} onChange={(e) => patchAuth('addTo', e.target.value)}>
+                      <option value="header">header</option>
+                      <option value="query">query</option>
+                    </select>
+                  </div>
+                </div>
+              ) : null}
             </div>
-          ) : null}
-          {draft.auth.type === 'apikey' ? (
-            <div>
-              <div className="pp-form-row">
-                <label className="pp-form-label">Key</label>
-                <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.key}
-                  onChange={(e) => patchAuth('key', e.target.value)} />
-              </div>
-              <div className="pp-form-row">
-                <label className="pp-form-label">Value</label>
-                <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.value}
-                  onChange={(e) => patchAuth('value', e.target.value)} />
-              </div>
-              <div className="pp-form-row">
-                <label className="pp-form-label">位置</label>
-                <select className="pp-select" value={draft.auth.addTo} onChange={(e) => patchAuth('addTo', e.target.value)}>
-                  <option value="header">header</option>
-                  <option value="query">query</option>
-                </select>
-              </div>
-            </div>
-          ) : null}
-          {draft.auth.type === 'none' ? <p className="pp-meta">无认证</p> : null}
+          )}
         </div>
       ) : null}
 
+      {/* 前置操作（Apifox preProcessor）：只给前置脚本块 + 断言 + 等待时间，不要后置脚本、不要提取变量。 */}
       {tab === 'pre' ? (
-        <ScriptPanel
-          value={{ preScript: draft.preScript, postScript: '', assertions: [], waitMs: draft.waitMs }}
-          onChange={(next) => setDraft((prev) => ({ ...prev, preScript: next.preScript, waitMs: next.waitMs }))}
-        />
+        <div className="pp-tab-pane">
+          <ScriptPanel
+            showExtractors={false}
+            showPost={false}
+            value={{ preScript: draft.preScript, postScript: '', assertions: [], waitMs: draft.waitMs }}
+            onChange={(next) => setDraft((prev) => ({ ...prev, preScript: next.preScript, waitMs: next.waitMs }))}
+          />
+        </div>
       ) : null}
 
+      {/* 后置操作（Apifox postProcessor）：后置脚本 + 断言 + 提取变量，不要前置脚本。 */}
       {tab === 'post' ? (
-        <ScriptPanel
-          value={{ preScript: '', postScript: draft.postScript, assertions: draft.assertions, waitMs: 0 }}
-          onChange={(next) => setDraft((prev) => ({ ...prev, postScript: next.postScript, assertions: next.assertions }))}
-        />
+        <div className="pp-tab-pane">
+          <ScriptPanel
+            showPre={false}
+            value={{ preScript: '', postScript: draft.postScript, assertions: draft.assertions, extractors: draft.extractors, waitMs: 0 }}
+            onChange={(next) => setDraft((prev) => ({
+              ...prev,
+              postScript: next.postScript,
+              assertions: next.assertions,
+              extractors: next.extractors || [],
+            }))}
+          />
+        </div>
       ) : null}
 
       {tab === 'settings' ? (
-        <div>
+        <div className="pp-tab-pane">
           <div className="pp-group-title">发送设置</div>
           <div className="pp-form-row">
             <label className="pp-form-label">超时 (ms)</label>
@@ -644,31 +833,34 @@ export function DebugPage({ route, api }) {
             <input className="pp-input pp-input-sm" style={{ flex: 1, maxWidth: 160 }} value={String(draft.waitMs || 0)}
               onChange={(e) => patch('waitMs', Number(e.target.value.replace(/[^0-9]/g, '')) || 0)} />
           </div>
+          <div className="pp-dashline" />
           <div className="pp-group-title">请求概览</div>
-          <table className="pp-table">
-            <tbody>
-              <tr><td className="pp-meta">方法</td><td><span className="pp-method" data-method={draft.method}>{draft.method}</span></td></tr>
-              <tr><td className="pp-meta">完整 URL</td><td className="pp-mono pp-ellipsis">{finalUrl || '（未填写）'}</td></tr>
-              <tr><td className="pp-meta">环境</td><td>{env ? env.name : '（无环境）'}</td></tr>
-              <tr>
-                <td className="pp-meta">变量</td>
-                <td>{varRefs.length
-                  ? varRefs.join('、') + (missingVars.length ? '（未定义：' + missingVars.join('、') + '）' : '（均已定义）')
-                  : '无'}</td>
-              </tr>
-              <tr>
-                <td className="pp-meta">已启用参数</td>
-                <td>
-                  {(draft.params || []).filter((p) => p && p.enabled !== false && p.key).length} 个 Query /{' '}
-                  {(draft.pathParams || []).filter((p) => p && p.enabled !== false && p.key).length} 个 Path
-                </td>
-              </tr>
-              <tr>
-                <td className="pp-meta">已启用请求头</td>
-                <td>{(draft.headers || []).filter((h) => h && h.enabled !== false && h.key).length} 个</td>
-              </tr>
-            </tbody>
-          </table>
+          <div className="pp-table-wrap">
+            <table className="pp-table">
+              <tbody>
+                <tr><td className="pp-meta">方法</td><td><span className="pp-method" data-method={draft.method}>{draft.method}</span></td></tr>
+                <tr><td className="pp-meta">完整 URL</td><td className="pp-mono pp-ellipsis">{finalUrl || '（未填写）'}</td></tr>
+                <tr><td className="pp-meta">环境</td><td>{env ? env.name : '（无环境）'}</td></tr>
+                <tr>
+                  <td className="pp-meta">变量</td>
+                  <td>{varRefs.length
+                    ? varRefs.join('、') + (missingVars.length ? '（未定义：' + missingVars.join('、') + '）' : '（均已定义）')
+                    : '无'}</td>
+                </tr>
+                <tr>
+                  <td className="pp-meta">已启用参数</td>
+                  <td>
+                    {(draft.params || []).filter((p) => p && p.enabled !== false && p.key).length} 个 Query /{' '}
+                    {(draft.pathParams || []).filter((p) => p && p.enabled !== false && p.key).length} 个 Path
+                  </td>
+                </tr>
+                <tr>
+                  <td className="pp-meta">已启用请求头</td>
+                  <td>{(draft.headers || []).filter((h) => h && h.enabled !== false && h.key).length} 个</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : null}
     </div>
@@ -676,40 +868,69 @@ export function DebugPage({ route, api }) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="debug" ref={rootRef}>
-      <div className="pp-debug-page pp-debug-split">
-        <section className="pp-pane pp-debug-request">
-          {/* 项目 / 接口选择：默认空（不预填 proj_demo01），未选也能手填 URL 直接调试 */}
-          <div className="pp-debug-meta">
-            <select
-              className="pp-select pp-input-sm"
-              value={projectId}
-              onChange={(e) => openProject(e.target.value)}
-              aria-label="当前项目"
-            >
-              <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
-            </select>
-            <select
-              className="pp-select pp-input-sm"
-              value={endpointId}
-              onChange={(e) => openEndpoint(e.target.value)}
-              aria-label="当前接口"
-            >
-              <option value="">快捷请求（不选接口）</option>
-              {endpoints.map((e) => <option key={e.id} value={e.id}>{(e.method || 'GET') + ' ' + (e.name || e.url || e.id)}</option>)}
-            </select>
-            <select className="pp-select pp-input-sm" value={envId} onChange={(e) => setEnvId(e.target.value)} aria-label="环境">
-              {envs.length === 0 ? <option value="">（无环境）</option> : null}
-              {envs.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-            </select>
-            <a className="pp-meta" href="#/history">请求历史</a>
+      {/* 两栏（live-measure §9）：左接口目录树 270 + 右调试台 */}
+      <div className="pp-split">
+        {sidePanel}
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
+      <div className="pp-debug-page">
+        {/* topBar（Apifox .topBar-eO3kd2）：绝对定位在右上角，top 0 / right 10 / height 54 / z-index 9。
+            里面是环境 / 项目 / 接口选择 + 保存 / 运行 / 更多 三个 70px 按钮。
+            「接口文档」「请求历史」不属于 Apifox 调试台，收进「更多」下拉，不占页头。 */}
+        <div className="pp-debug-topbar">
+          <input
+            className="pp-input pp-debug-name"
+            placeholder="未命名接口"
+            value={draft.name}
+            onChange={(e) => patch('name', e.target.value)}
+            aria-label="接口名称"
+          />
+          <div className="pp-debug-actions">
+            <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={saveEndpoint} title="保存为接口">保存</button>
+            <button className="pp-btn pp-btn-sm" onClick={send} disabled={sending} title="运行本次请求">运行</button>
+            <details className="pp-debug-more">
+              <summary className="pp-btn pp-btn-sm">更多</summary>
+              <a className="pp-btn-link" href="#/doc">接口文档</a>
+              <a className="pp-btn-link" href="#/history">请求历史</a>
+            </details>
           </div>
+        </div>
 
-          {/* URL 行（Apifox .main-input-bar）：40px 高，方法 + baseUrl 胶囊 + path + 发送按钮组 */}
-          <div className="pp-url-row">
-            <span className="pp-method" data-method={draft.method}>{draft.method}</span>
+        {/* 上下文行：项目 / 接口 / 环境 + 接口名。
+            Apifox 把这些选择器放在绝对定位的 topBar 里，但 600px 容器里
+            3 个下拉 + 3 个按钮同排会把每个下拉压成「暂无…」；
+            拆成「topBar 只放动作按钮 + 这一行放选择器」两行，每个控件都有可读宽度。 */}
+        <div className="pp-debug-meta">
+          <select
+            className="pp-select"
+            value={projectId}
+            onChange={(e) => openProject(e.target.value)}
+            aria-label="当前项目"
+          >
+            <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
+          </select>
+          <select
+            className="pp-select"
+            value={endpointId}
+            onChange={(e) => openEndpoint(e.target.value)}
+            aria-label="当前接口"
+          >
+            <option value="">快捷请求（不选接口）</option>
+            {endpoints.map((e) => <option key={e.id} value={e.id}>{(e.method || 'GET') + ' ' + (e.name || e.url || e.id)}</option>)}
+          </select>
+          <select className="pp-select" value={envId} onChange={(e) => setEnvId(e.target.value)} aria-label="环境">
+            {envs.length === 0 ? <option value="">（无环境）</option> : null}
+            {envs.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+          </select>
+        </div>
+
+        {/* 请求行（Apifox .main-input-bar）：方法 + baseUrl + 路径收进一个 32px 灰底胶囊容器，
+            发送组独立在右（主按钮 + 28px 图标按钮）。灰底把「一个请求地址」框成整体。 */}
+        <div className="pp-url-row">
+          <div className="pp-url-bar" data-focused={urlFocused ? 'true' : 'false'}>
             <select
               className="pp-select pp-url-method"
+              data-method={draft.method}
               value={draft.method}
               onChange={(e) => patch('method', e.target.value)}
               aria-label="请求方法"
@@ -720,65 +941,82 @@ export function DebugPage({ route, api }) {
               {env && env.baseUrl ? env.baseUrl : '未配置 baseUrl'}
             </span>
             <input
-              className="pp-input pp-input-mono"
+              className="pp-input"
               value={draft.url}
               placeholder="/api/v1/... 或 https://TARGET/endpoint，支持 {{var}}"
               onChange={(e) => patch('url', e.target.value)}
+              onFocus={() => setUrlFocused(true)}
+              onBlur={() => setUrlFocused(false)}
               aria-label="请求路径"
             />
-            <span className="pp-send-group">
-              <button
-                className="pp-btn pp-btn-primary"
-                onClick={send}
-                disabled={sending || !String(draft.url || '').trim()}
-                title={String(draft.url || '').trim() ? '' : '先填写请求路径'}
-              >
-                {sending ? '发送中…' : '发送'}
-              </button>
-              <button className="pp-btn" onClick={cancel} disabled={!sending} title="取消本次发送">✕</button>
-            </span>
           </div>
+          {/* 发送区（Apifox 实测：发 送 · 暂 存 · 保存为用例 三个并排文字按钮，
+              live-measure §3）：主按钮发送、次按钮暂存草稿、次按钮保存为用例。
+              发送中时主按钮变「取消」，原来那个 28px × 图标按钮的职责收进来。 */}
+          <span className="pp-send-bar">
+            <button
+              className="pp-btn pp-btn-primary"
+              onClick={sending ? cancel : send}
+              disabled={!sending && !String(draft.url || '').trim()}
+              title={sending ? '取消本次发送' : (String(draft.url || '').trim() ? '发送本次请求' : '先填写请求路径')}
+            >
+              {sending ? '取消' : '发送'}
+            </button>
+            <button className="pp-btn" onClick={stageDraft} title="暂存到本地草稿，不落盘项目">暂存</button>
+            <button className="pp-btn" onClick={saveEndpoint} title="保存为用例（落盘为接口）">保存为用例</button>
+          </span>
+        </div>
 
-          <p className="pp-meta pp-ellipsis" title={finalUrl || ''}>{finalUrl || '（未填写 URL）'}</p>
+        {finalUrl ? (
+          <p className="pp-debug-url-full" title={finalUrl}>{finalUrl}</p>
+        ) : null}
 
-          {isMock ? (
-            <p className="pp-note pp-note-warn">示例数据 — window.__postapiApi 未注入或读取失败，发送将返回 mock 响应</p>
-          ) : null}
-          {!project && !isMock ? (
-            <p className="pp-note">未选择项目：可直接在上方填写完整 URL 调试（快捷请求），或去 <a href="#/doc">接口文档</a> 选一个接口。</p>
-          ) : null}
-          {error ? <p className="pp-note pp-note-bad">{error}</p> : null}
-          {notice ? <p className="pp-note">{notice}</p> : null}
+        {isMock ? (
+          <p className="pp-note pp-note-warn">示例数据 — window.__postapiApi 未注入或读取失败，发送将返回 mock 响应</p>
+        ) : null}
+        {/* 提示降为单行小字：整块 note 会占掉一张卡片的高度，而这条信息只值一行 */}
+        {!project && !isMock ? (
+          <p className="pp-debug-hint">
+            未选择项目，可直接填完整 URL 调试（快捷请求），或到
+            <a className="pp-btn-link" href="#/doc">接口文档</a>
+            选一个接口
+          </p>
+        ) : null}
+        {error ? <p className="pp-note pp-note-bad">{error}</p> : null}
+        {notice ? <p className="pp-note">{notice}</p> : null}
 
-          <div className="pp-tabs">
+        {/* 调试主体：.pp-debug-split 语义改为「调试主体」，不再带外层卡片样式。
+            tabBar 40px → 页签体 → 虚线分隔 → 响应区，全部直接铺在 .apiCase 上。 */}
+        <div className="pp-debug-split">
+          {/* 二级页签条（Params/Body/Headers/Cookies/Auth/前置/后置/设置）：
+              Apifox .httpApi_tabConfig_container 实测 48px（live-measure §2），走 .pp-tabs-lg；
+              响应区的三级页签仍用 40px 的 .pp-tabs。 */}
+          <div className="pp-tabs pp-tabs-lg pp-tabs-scroll">
             {TABS.map((t) => (
               <button key={t.id} className="pp-tab" data-active={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>
             ))}
           </div>
 
-          {tabBody}
+          <section className="pp-pane pp-debug-request">
+            {tabBody}
+          </section>
 
-          <div className="pp-toolbar-inline" style={{ marginTop: 'var(--sp-3)' }}>
-            <input
-              className="pp-input"
-              style={{ flex: 1 }}
-              placeholder="接口名称"
-              value={draft.name}
-              onChange={(e) => patch('name', e.target.value)}
-            />
-            <button className="pp-btn" onClick={saveEndpoint}>保存为接口</button>
+          <div className="pp-dashline" />
+
+          <section className="pp-pane pp-debug-response">
             {canSaveExample ? (
-              <button className="pp-btn" onClick={saveExample}>保存响应示例</button>
+              <div className="pp-debug-meta">
+                <button className="pp-btn pp-btn-sm" onClick={saveExample}>保存响应示例</button>
+              </div>
             ) : null}
-          </div>
-        </section>
-
-        <section className="pp-pane pp-debug-response">
-          {resp && resp.status && !draft.id ? (
-            <p className="pp-meta">当前是快捷请求：选择或保存一个接口后才能保存响应示例</p>
-          ) : null}
-          <ResponsePanel resp={resp} sending={sending} onCancel={cancel} />
-        </section>
+            {resp && resp.status && !draft.id ? (
+              <p className="pp-meta">当前是快捷请求：选择或保存一个接口后才能保存响应示例</p>
+            ) : null}
+            <ResponsePanel resp={resp} sending={sending} onCancel={cancel} />
+          </section>
+        </div>
+      </div>
+        </div>
       </div>
     </div>
   )

@@ -112,6 +112,8 @@ export function SearchPage(props) {
   const [searched, setSearched] = useState(false)
   const [collapsed, setCollapsed] = useState({})
   const [error, setError] = useState('')
+  // 搜索范围：左面板复选框控制（接口 / 目录 / 数据模型 / 环境），默认四组全开
+  const [scopes, setScopes] = useState({ endpoints: true, folders: true, schemas: true, environments: true })
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
 
@@ -173,12 +175,60 @@ export function SearchPage(props) {
     window.location.hash = hash
   }
 
-  const total = GROUPS.reduce((n, g) => n + groups[g.key].length, 0)
-  const visibleGroups = GROUPS.filter((g) => groups[g.key].length > 0)
+  // 范围过滤后的分组：左面板复选框勾掉的组不计入结果（组内计数仍显示原始命中数）
+  const scoped = GROUPS.filter((g) => scopes[g.key] !== false)
+  const total = scoped.reduce((n, g) => n + groups[g.key].length, 0)
+  const visibleGroups = scoped.filter((g) => groups[g.key].length > 0)
+  const toggleScope = (key) => setScopes((prev) => ({ ...prev, [key]: !prev[key] }))
+
+  // 左面板（live-measure §9：项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
+  const currentProject = projects.find((p) => p && p.id === projectId)
+  const sidePanel = (
+    <nav className="pp-panel" aria-label="搜索范围">
+      <div className="pp-sider-title">
+        <span className="pp-sider-title-name">{currentProject ? (currentProject.name || currentProject.id) : '默认项目'}</span>
+        <span className="pp-sider-title-tag">{total + ' 条'}</span>
+      </div>
+      <div className="pp-sider-tree">
+        <div className="pp-sider-head">
+          <input
+            className="pp-input pp-input-sm"
+            type="search"
+            value={keyword}
+            placeholder="搜索接口 / URL / 模型"
+            aria-label="搜索关键字"
+            onChange={(e) => setKeyword(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') runSearch() }}
+          />
+          <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={runSearch}>搜索</button>
+        </div>
+        <div className="pp-tree-group" data-depth="1">搜索范围</div>
+        {GROUPS.map((g) => (
+          <label
+            key={g.key}
+            className="pp-tree-node"
+            data-active={scopes[g.key] ? 'true' : 'false'}
+          >
+            <input
+              type="checkbox"
+              checked={scopes[g.key] !== false}
+              onChange={() => toggleScope(g.key)}
+            />
+            <span className="pp-ellipsis">{g.label}</span>
+            <span className="pp-meta">{groups[g.key].length}</span>
+          </label>
+        ))}
+      </div>
+    </nav>
+  )
   const kw = String(keyword || '').trim()
 
   return (
-    <div className="pp-scope pp-page" data-page="search" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="search" ref={rootRef}>
+      {/* 两栏（live-measure §9）：左搜索范围 270 + 右结果。项目选择已收进左面板标题，搜索条不再重复。 */}
+      <div className="pp-split">
+        {sidePanel}
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">全局搜索</span>
         <div className="pp-overview-actions">
@@ -187,14 +237,9 @@ export function SearchPage(props) {
           </span>
         </div>
       </div>
-      <div className="pp-overview-content">
-        {/* 搜索条：项目 + 输入框 + 按钮同一行，回车即搜 */}
+      <div className="pp-overview-content" style={{ padding: 'var(--sp-4) var(--sp-5)' }}>
+        {/* 搜索条：输入框 + 按钮（项目选择在左面板标题，不再重复） */}
         <div className="pp-search-bar">
-          <select className="pp-select pp-search-project" value={projectId}
-            onChange={(e) => setProjectId(e.target.value)}>
-            <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
-          </select>
           <input className="pp-input pp-search-input" placeholder="搜索接口名称 / URL / 描述 / 模型 / 目录 / 环境，回车即搜"
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
@@ -248,6 +293,8 @@ export function SearchPage(props) {
             ))}
           </div>
         )}
+      </div>
+        </div>
       </div>
     </div>
   )

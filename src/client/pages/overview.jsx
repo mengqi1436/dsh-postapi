@@ -155,6 +155,8 @@ export function OverviewPage(props) {
   const [pendingDelete, setPendingDelete] = useState('')
   // 新建/重命名表单折叠态：页头只留一个「新建项目」按钮
   const [formOpen, setFormOpen] = useState(false)
+  // 左面板搜索框：只过滤项目列表，不参与任何写操作
+  const [projectFilter, setProjectFilter] = useState('')
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
 
@@ -290,18 +292,64 @@ export function OverviewPage(props) {
   const cases = caseCounts(project)
   const hasCurrent = Boolean(currentId)
 
-  return (
-    <div className="pp-scope pp-page" data-page="overview" ref={rootRef}>
-      {/* 页头：标题 + 主动作（Apifox .overview-header-container） */}
-      <div className="pp-overview-head">
-        <span className="pp-overview-title">项目总览</span>
-        <div className="pp-overview-actions">
-          <button className="pp-btn pp-btn-primary" onClick={() => setFormOpen((v) => !v)}>
-            {formOpen ? '取消' : '新建项目'}
+  // 左面板：项目列表（live-measure §9：一级路由左面板恒为「项目名行 40 + 搜索 56 + 内容」）
+  const projectKeyword = String(projectFilter || '').trim().toLowerCase()
+  const visibleProjects = cards.filter((p) => !projectKeyword || String(p.name || '').toLowerCase().includes(projectKeyword))
+  // 左面板（live-measure §9：一级路由左面板恒为「项目名行 40 + 搜索行 56 + 内容」，
+  // 与 components/PageSidebar.jsx 同一 DOM 结构，此处内联以便页内直接持有列表行）。
+  const sidePanel = (
+    <nav className="pp-panel" aria-label="项目列表">
+      <div className="pp-sider-title">
+        <span className="pp-sider-title-name">{project ? (project.name || project.id || '默认项目') : '默认项目'}</span>
+        <span className="pp-sider-title-tag">{projects.length}</span>
+      </div>
+      <div className="pp-sider-tree">
+        <div className="pp-sider-head">
+          <input
+            className="pp-input pp-input-sm"
+            type="search"
+            value={projectFilter}
+            placeholder="搜索项目"
+            aria-label="搜索项目"
+            onChange={(e) => setProjectFilter(e.target.value)}
+          />
+          <button
+            className="pp-btn pp-btn-sm pp-btn-primary"
+            onClick={() => { setFormOpen((v) => !v); setNotice('') }}
+          >
+            {formOpen ? '取消' : '+ 新建项目'}
           </button>
         </div>
+        {visibleProjects.map((p) => (
+          <div
+            key={p.id}
+            className="pp-tree-node"
+            data-active={currentId === p.id ? 'true' : 'false'}
+            onClick={() => openProject(p.id)}
+          >
+            <span className="pp-ellipsis">{p.name}</span>
+          </div>
+        ))}
+        {visibleProjects.length === 0 ? (
+          <EmptyState text="暂无项目" hint="点上方「+ 新建项目」创建第一个项目" />
+        ) : null}
       </div>
-      <div className="pp-overview-content">
+    </nav>
+  )
+  return (
+    <div className="pp-scope pp-page-flush" data-page="overview" ref={rootRef}>
+      {/* 两栏（live-measure §9）：左面板 270 项目列表 + 右内容。右列贴边，不再套卡片。 */}
+      <div className="pp-split">
+        {sidePanel}
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
+          {/* 页头：标题 + 刷新（新建/取消已收进左面板 action，页头不重复） */}
+          <div className="pp-overview-head">
+            <span className="pp-overview-title">项目总览</span>
+            <div className="pp-overview-actions">
+              <button className="pp-btn" onClick={refresh}>刷新</button>
+            </div>
+          </div>
+          <div className="pp-overview-content">
         <p className="pp-muted">
           {isMock
             ? '示例数据 — api.storage 未注入或不可用，以下为文件内 mock'
@@ -386,9 +434,9 @@ export function OverviewPage(props) {
                 )}
               </div>
 
-              {/* 新建 / 重命名：名称输入默认留空，由用户自行填写 */}
+              {/* 新建 / 重命名：名称输入默认留空；表单块不套 .pp-card（外层已是卡片，避免卡套卡） */}
               {formOpen ? (
-                <div className="pp-card pp-ov-form">
+                <div className="pp-ov-form">
                   <div className="pp-card-title">新建 / 重命名项目</div>
                   <div className="pp-form-grid">
                     <label className="pp-form-label">新建项目</label>
@@ -452,10 +500,10 @@ export function OverviewPage(props) {
           <table className="pp-table">
             <thead>
               <tr>
-                <th style={{ width: '90px' }}>方法</th>
+                <th style={{ width: 'var(--col-md)' }}>方法</th>
                 <th>名称</th>
                 <th>URL</th>
-                <th style={{ width: '150px' }}>更新时间</th>
+                <th style={{ width: 'var(--col-xl)' }}>更新时间</th>
               </tr>
             </thead>
             <tbody>
@@ -483,6 +531,8 @@ export function OverviewPage(props) {
           ))}
         </div>
 
+          </div>
+        </div>
       </div>
     </div>
   )

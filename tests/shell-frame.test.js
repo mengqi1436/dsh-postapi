@@ -298,20 +298,25 @@ t('纯函数 nextTheme / readSetting / writeSetting：localStorage 读写与缺�
   store.delete('postapi.settings.probe')
 })
 
-t('骨架容器 v3：.pp-workbench-v2 包 .pp-topbar + .pp-shell（240px 侧栏 + 主区）', async () => {
+t('骨架容器 v5：.pp-workbench-v2 包 .pp-rail + .pp-workbench-main（.pp-topbar + .pp-shell 单列主区）', async () => {
   loc.hash = '#/overview'
   const { tree } = await render()
   assert(cls(tree).split(/\s+/).includes('pp-scope'), '根元素应带 pp-scope')
   assert(cls(tree).split(/\s+/).includes('pp-workbench-v2'), '根元素应带 pp-workbench-v2')
+  // v5（live-measure.md §10）：外层图标轨 80 是 .pp-workbench-v2 第一列，主体列居第二列
+  assert(byClass(tree, 'pp-rail').length === 1, '应渲染 1 个 .pp-rail 外层图标轨')
+  assert(byClass(tree, 'pp-workbench-main').length === 1, '应渲染 1 个 .pp-workbench-main 主体列')
   assert(byClass(tree, 'pp-topbar').length === 1, '应渲染 1 个 .pp-topbar')
-  assert(byClass(tree, 'pp-shell').length === 1, '应渲染 .pp-shell 容器')
-  // v3 照 Apifox 用 240px 常驻文字菜单（docs/apifox-visual-parity-spec.md §12.1）
-  assert(byClass(tree, 'pp-sider').length === 1, '应有左侧文字菜单 .pp-sider')
+  assert(byClass(tree, 'pp-shell').length === 1, '应渲染恰好 1 个 .pp-shell（单列主区，不再切列数）')
+  // 常驻侧栏整列已删：Apifox 实测只有「rail 80 + 页面左面板 270 + 主区」一列 270
+  assert(byClass(tree, 'pp-sider').length === 0,
+    '常驻侧栏 .pp-sider 已删除（live-measure.md §10「删掉 .pp-sider 那一列」，两列 270 合计 540px 压主区）')
   assert(byClass(tree, 'pp-main-v2').length === 1, '应有主区 .pp-main-v2')
   // 主页签条 44px 必须存在（Apifox .layoutTabBar）
   assert(byClass(tree, 'pp-tabbar').length === 1, '应有主页签条 .pp-tabbar')
-  // 已废弃骨架类必须彻底消失
-  for (const gone of ['pp-rail', 'pp-flyout', 'pp-body-3col', 'pp-col-right', 'pp-col-left', 'pp-tabs']) {
+  // 已废弃骨架类必须彻底消失（pp-rail 于 v4 按 live-measure.md §6 复活为外层 80px 图标轨，
+  // 已从本清单移出，改在下方「外层 80px 图标轨」用例里正向断言）
+  for (const gone of ['pp-flyout', 'pp-body-3col', 'pp-col-right', 'pp-col-left', 'pp-tabs']) {
     assert(byClass(tree, gone).length === 0, 'v3 不应再有 ' + gone)
   }
   // v3 删掉了独立说明行 .pp-page-head：顶栏面包屑 + 页签条 + 页面内页头已经两层，
@@ -319,50 +324,89 @@ t('骨架容器 v3：.pp-workbench-v2 包 .pp-topbar + .pp-shell（240px 侧栏 
   assert(byClass(tree, 'pp-page-head').length === 0, 'v3 不应再有 .pp-page-head 说明行')
 })
 
-t('侧栏菜单：5 个分组标题 + 12 条路由，当前路由 data-active=true', async () => {
+t('rail 浮层菜单：点 rail 项后出现 .pp-menu[data-depth="1"]，内含该组全部路由链接（live-measure.md §10 二级浮层）', async () => {
   loc.hash = '#/history'
-  const { tree, mod } = await render()
-  const groups = byClass(tree, 'pp-sider-group')
-  assert(groups.length === 5, '侧栏应有 5 个分组标题，实际 ' + groups.length)
-  const items = byClass(tree, 'pp-sider-item').filter((n) => n.type === 'a')
-  assert(items.length === 12, '侧栏应有 12 条路由条目，实际 ' + items.length)
-  const actives = items.filter((n) => String(n.props['data-active']) === 'true')
-  assert(actives.length === 1, '当前路由应恰好 1 条激活，实际 ' + actives.length)
+  const first = await render()
+  const ex = first.mod.exports
+  // 12 条路由不再常驻：未点 rail 项时没有任何浮层
+  assert(byClass(first.tree, 'pp-menu').length === 0, '未点 rail 项时不应有浮层（12 条路由已不常驻）')
+  const group = ex.groupOfRoute('history')
+  const groupIdx = ex.NAV_GROUPS.findIndex((g) => g.id === group.id)
+  assert(groupIdx >= 0, 'history 应归属某个 NAV_GROUPS 分组，实际 ' + group.id)
+  const second = await activateRail(first.stub, first.tree, groupIdx)
+  const menus = byClass(second.tree, 'pp-menu')
+  assert(menus.length === 1, '点 rail 项后应恰好 1 个 .pp-menu 浮层，实际 ' + menus.length)
+  assert(String(menus[0].props['data-depth']) === '1',
+    '浮层应为 data-depth="1"（rail 下第一级浮层，live-measure.md §10），实际 ' + String(menus[0].props['data-depth']))
+  const items = byClass(menus[0], 'pp-menu-item').filter((n) => n.type === 'a')
+  const hashes = items.map((n) => String(n.props.href))
+  for (const name of group.routes) {
+    assert(hashes.some((h) => h.indexOf('#/' + name) === 0),
+      '浮层缺当前分组（' + group.id + '）路由 ' + name + '，实际 ' + hashes.join(','))
+  }
+  assert(items.length === group.routes.length,
+    '浮层条目数应等于该组路由数 ' + group.routes.length + '，实际 ' + items.length)
+  // 当前路由在浮层里可定位（href 命中）
+  const activeHash = '#/' + ex.parseHash(loc.hash).name
+  assert(hashes.some((h) => h.indexOf(activeHash) === 0),
+    '当前路由 ' + activeHash + ' 应能在浮层里定位，实际 ' + hashes.join(','))
   // 路由条目必须是 <a> 且带 hash，直接可读文字（不靠 title）
   for (const n of items) assert(n.type === 'a' && String(n.props.href).indexOf('#/') === 0, '路由条目应为带 hash 的 <a>')
-  const quality = mod.exports.NAV_GROUPS.find((g) => g.id === 'quality')
+  const quality = ex.NAV_GROUPS.find((g) => g.id === 'quality')
   assert(quality && quality.routes.indexOf('history') >= 0, 'history 应归入 quality 分组')
 })
 
-t('侧栏常驻：所有分组与路由一次全显示，无需点击展开', async () => {
-  loc.hash = '#/overview'
-  const { tree } = await render()
-  // Apifox 侧栏是常驻文字菜单：分组内路由始终可见，没有「点开才看到」的二级
-  const items = byClass(tree, 'pp-sider-item').filter((n) => n.type === 'a')
-  assert(items.length === 12, '侧栏应一次显示全部 12 条路由，实际 ' + items.length)
+t('rail 浮层：未点击时不存在，点击后一次显示该组全部路由（live-measure.md §10「12 条路由改为 rail 项点击后的二级浮层」）', async () => {
+  loc.hash = '#/history'
+  const first = await render()
+  const ex = first.mod.exports
+  // 常驻侧栏已删：路由不再「始终可见」，只有点开 rail 项才出现
+  assert(byClass(first.tree, 'pp-menu').length === 0, '未点击时不应有浮层（常驻侧栏已删，live-measure.md §10）')
+  const group = ex.groupOfRoute('history')
+  const idx = ex.NAV_GROUPS.findIndex((g) => g.id === group.id)
+  const second = await activateRail(first.stub, first.tree, idx)
+  const menu = byClass(second.tree, 'pp-menu')[0]
+  assert(menu, '点 rail 项后应出现浮层')
+  const items = byClass(menu, 'pp-menu-item').filter((n) => n.type === 'a')
+  assert(items.length === group.routes.length,
+    '浮层应一次显示当前分组全部 ' + group.routes.length + ' 条路由，实际 ' + items.length)
   const labels = items.map((n) => collectText(n))
-  for (const must of ['接口文档', '调试发送', '自动化测试']) {
-    assert(labels.some((l) => l.indexOf(must) >= 0 || must.indexOf(l) >= 0), '侧栏应显示「' + must + '」类文字标签')
+  for (const name of group.routes) {
+    const label = ex.zh['nav.' + name]
+    assert(label, '缺少文案键 nav.' + name)
+    assert(labels.some((l) => l.indexOf(label) >= 0), '浮层应显示「' + label + '」文字标签，实际 ' + labels.join('|'))
   }
-  assert(byClass(tree, 'pp-main-v2').length === 1, '主区应存在')
+  assert(byClass(second.tree, 'pp-main-v2').length === 1, '主区应存在')
 })
 
-t('侧栏跳转：每条路由条目都带可用 hash 链接', async () => {
+t('rail 浮层跳转：每个 .pp-menu-item 都带 #/ 开头的 hash 链接，点条目即跳转（live-measure.md §10）', async () => {
   loc.hash = '#/overview'
-  const { tree, mod } = await render()
-  const items = byClass(tree, 'pp-sider-item').filter((n) => n.type === 'a')
-  // Apifox 侧栏是原生 <a href="#/...">：浏览器直接改 hash，不需要 onClick 拦截
+  const first = await render()
+  const ex = first.mod.exports
+  const apiIdx = ex.NAV_GROUPS.findIndex((g) => g.id === 'api')
+  assert(apiIdx >= 0, 'NAV_GROUPS 应有 api 分组')
+  const second = await activateRail(first.stub, first.tree, apiIdx)
+  const menu = byClass(second.tree, 'pp-menu')[0]
+  assert(menu, '点 rail 项后应出现浮层')
+  const items = byClass(menu, 'pp-menu-item').filter((n) => n.type === 'a')
+  assert(items.length > 0, '浮层不应为空')
+  // 浮层条目是原生 <a href="#/...">：浏览器直接改 hash，不需要额外的路由表
   for (const n of items) {
     const href = String(n.props.href)
-    assert(href.indexOf('#/') === 0, '条目 href 应以 #/ 开头，实际 ' + href)
+    assert(href.indexOf('#/') === 0, '浮层条目 href 应以 #/ 开头，实际 ' + href)
+  }
+  const routeHashes = ex.ROUTES.map((r) => r.hash)
+  for (const n of items) {
+    const href = String(n.props.href)
+    assert(routeHashes.some((h) => href.indexOf(h) === 0), '浮层条目 ' + href + ' 不是 ROUTES 里的路由')
   }
   const debugItem = items.find((n) => String(n.props.href) === '#/debug')
-  assert(debugItem, '侧栏应有「调试」条目')
+  assert(debugItem, 'api 组浮层应有「调试」条目')
   const testItem = items.find((n) => String(n.props.href) === '#/test')
-  assert(testItem, '侧栏应有「自动化测试」条目')
-  // 12 条路由与 ROUTES 定义一一对应
-  const routes = mod.exports.ROUTES
-  assert(items.length === routes.length, '侧栏条目数应与 ROUTES 一致（' + routes.length + '），实际 ' + items.length)
+  assert(!testItem, 'api 组浮层不应含其他分组的 #/test 条目')
+  // 点条目 → onPick → goto：hash 跳到该条目
+  debugItem.props.onClick({ preventDefault() {} })
+  assert(loc.hash === '#/debug', '点浮层条目应跳到 #/debug，实际 ' + loc.hash)
 })
 
 t('帮助卡片：顶栏 ? 按钮是唯一入口，展开当前页说明', async () => {
@@ -372,8 +416,9 @@ t('帮助卡片：顶栏 ? 按钮是唯一入口，展开当前页说明', async
   const helpBtns = collectNodes(first.tree).filter((n) => n.type === 'button'
     && n.props.title === first.mod.exports.zh['aside.about'])
   assert(helpBtns.length === 1, '帮助入口应只有顶栏 1 个，实际 ' + helpBtns.length)
-  assert(byClass(first.tree, 'pp-sider-item').every((n) => n.type === 'a'),
-    '侧栏不应再有按钮型条目（「当前页面」按钮已删）')
+  // 常驻侧栏条目已删（live-measure.md §10）：路由叶子只在 rail 浮层里以 <a> 出现
+  assert(byClass(first.tree, 'pp-sider-item').length === 0,
+    '不应再有常驻侧栏条目 .pp-sider-item（12 条路由已迁到 rail 浮层，「当前页面」按钮也已删）')
   helpBtns[0].props.onClick()
   const second = await render(first.stub)
   const card = byClass(second.tree, 'pp-help-card')[0]
@@ -459,11 +504,14 @@ t('主题切换：写 localStorage postapi.settings.theme、切 data-theme、同
   store.clear()
 })
 
-t('所有路由都用同一 v2 骨架（无按页切换列数）', async () => {
+t('所有路由都用同一 v2 骨架（rail + 单列主区，无按页切换列数）', async () => {
   for (const item of ['overview', 'doc', 'debug', 'mock', 'schema', 'env', 'history', 'test', 'import', 'flow', 'search', 'settings']) {
     loc.hash = '#/' + item
     const { tree } = await render()
-    assert(byClass(tree, 'pp-sider').length === 1, item + ' 应有侧栏菜单')
+    assert(byClass(tree, 'pp-rail').length === 1, item + ' 应有外层图标轨 .pp-rail')
+    assert(byClass(tree, 'pp-workbench-main').length === 1, item + ' 应有主体列 .pp-workbench-main')
+    // 常驻侧栏整列已删（live-measure.md §10）：12 条路由都只有 rail + 页面 panel 一列 270
+    assert(byClass(tree, 'pp-sider').length === 0, item + ' 不应再有常驻侧栏 .pp-sider')
     assert(byClass(tree, 'pp-tabbar').length === 1, item + ' 应有页签条')
     assert(byClass(tree, 'pp-main-v2').length === 1, item + ' 应有主区')
     assert(byClass(tree, 'pp-body-3col').length === 0, item + ' 不应有 v1 三段式')
@@ -545,6 +593,139 @@ t('打包产物：无裸 React.createElement、不 require react/jsx-runtime', a
   const { code } = await loadShell()
   assert(!code.includes('React.createElement'), '产物出现裸 React.createElement（应走 jsx-shim 工厂）')
   assert(!code.includes('react/jsx-runtime'), '产物不应 require react/jsx-runtime')
+})
+
+/* ---------------- v4：外层 80px 图标轨 + 侧栏三层（live-measure.md §6 §7 §8#13~17） ---------------- */
+
+/** 点第 index 个图标轨项（rail 项是 <button>，只走 onClick），返回重渲染结果。 */
+async function activateRail(stub, tree, index) {
+  const items = byClass(tree, 'pp-rail-item')
+  const item = items[index]
+  assert(item, '找不到第 ' + index + ' 个 .pp-rail-item（实际 ' + items.length + ' 个）')
+  // live-measure.md §10：rail 一级项是 <button>，点击在该项右侧开二级浮层，不再用 <a href> 直跳
+  assert(item.type === 'button', '图标轨项应为 <button>（点击开二级浮层），实际 ' + item.type)
+  const onClick = item.props && item.props.onClick
+  assert(typeof onClick === 'function', '图标轨项缺 onClick（浮层开关，live-measure.md §10）')
+  onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: null, target: null })
+  return render(stub)
+}
+
+t('外层 80px 图标轨：5 项全部渲染，图标在上文字在下（live-measure.md §6 五项 / §8#13）', async () => {
+  loc.hash = '#/overview'
+  const { tree, mod } = await render()
+  const items = byClass(tree, 'pp-rail-item')
+  assert(items.length === 5, '图标轨应有 5 项（接口管理/自动化测试/分享文档/请求历史/项目设置），实际 ' + items.length)
+  assert(byClass(tree, 'pp-rail').length === 1, '应有 1 个 .pp-rail 容器')
+  assert(mod.exports.NAV_GROUPS.length === 5, 'NAV_GROUPS 应为 5 组，实际 ' + mod.exports.NAV_GROUPS.length)
+  // 每项内部：Icon 在前、.pp-rail-label 在后（CSS 已 flex column）
+  for (const item of items) {
+    const inner = collectNodes(item)
+    const iconAt = inner.findIndex((n) => cls(n).split(/\s+/).includes('pp-rail-icon') || n.type === 'svg')
+    const labelAt = inner.findIndex((n) => cls(n).split(/\s+/).includes('pp-rail-label'))
+    assert(iconAt >= 0, '图标轨项缺图标（.pp-rail-icon 或 svg）')
+    assert(labelAt >= 0, '图标轨项缺文字 .pp-rail-label（live-measure.md §6 图标下 12px 文字）')
+    assert(iconAt < labelAt, '图标轨项内顺序应为图标在前、文字在后')
+  }
+  // 当前分组恰好 1 项激活（实现可用 data-active 或 aria-current）
+  const isActive = (n) => String(n.props['data-active']) === 'true'
+    || n.props['aria-current'] === 'page' || n.props['aria-current'] === 'true'
+  const actives = items.filter(isActive)
+  assert(actives.length === 1, '当前分组应恰好 1 项激活，实际 ' + actives.length)
+})
+
+t('图标轨切换分组：点第 N 项后浮层里只有该组的路由（数量 === routesOfGroup(N).length）（live-measure.md §6 五项 / §10 浮层）', async () => {
+  loc.hash = '#/overview'
+  const first = await render()
+  const ex = first.mod.exports
+  const idx = 1
+  const second = await activateRail(first.stub, first.tree, idx)
+  const menu = byClass(second.tree, 'pp-menu')[0]
+  assert(menu, '点第 ' + (idx + 1) + ' 个 rail 项后应出现浮层')
+  const items = byClass(menu, 'pp-menu-item').filter((n) => n.type === 'a')
+  const group = ex.NAV_GROUPS[idx]
+  const expect = ex.routesOfGroup(group)
+  assert(expect.length > 0, 'routesOfGroup(' + group.id + ') 不应为空')
+  assert(items.length === expect.length,
+    '浮层条目数应等于 routesOfGroup(' + group.id + ').length = ' + expect.length + '，实际 ' + items.length)
+  const hashes = items.map((n) => String(n.props.href))
+  for (const r of expect) {
+    assert(hashes.some((h) => h.indexOf(r.hash) === 0),
+      '浮层缺「' + group.id + '」组路由 ' + r.name + '，实际 ' + hashes.join(','))
+  }
+  // 其他分组的独有路由不得出现在浮层里（= 只显示该分组的路由）
+  const others = ex.NAV_GROUPS.filter((g) => g.id !== group.id)
+    .reduce((acc, g) => acc.concat(g.routes), [])
+  const leaked = others.filter((name) => hashes.some((h) => h.indexOf('#/' + name) === 0))
+  assert(leaked.length === 0, '浮层里混入其他分组路由：' + leaked.join(','))
+  const isActive = (n) => String(n.props['data-active']) === 'true'
+    || n.props['aria-current'] === 'page' || n.props['aria-current'] === 'true'
+  const activeRail = byClass(second.tree, 'pp-rail-item').filter(isActive)
+  assert(activeRail.length === 1, '切换后图标轨应恰好 1 项激活，实际 ' + activeRail.length)
+})
+
+t('rail 浮层开关：点 rail 项出现浮层，再点同一项收起（.pp-menu 数量 0→1→0）（live-measure.md §10）', async () => {
+  loc.hash = '#/overview'
+  const first = await render()
+  const ex = first.mod.exports
+  const idx = ex.NAV_GROUPS.findIndex((g) => g.id === 'api')
+  assert(idx >= 0, 'NAV_GROUPS 应有 api 分组')
+  assert(byClass(first.tree, 'pp-menu').length === 0, '初始不应有浮层')
+  const opened = await activateRail(first.stub, first.tree, idx)
+  assert(byClass(opened.tree, 'pp-menu').length === 1,
+    '点 rail 项后应有 1 个浮层，实际 ' + byClass(opened.tree, 'pp-menu').length)
+  const closed = await activateRail(first.stub, opened.tree, idx)
+  assert(byClass(closed.tree, 'pp-menu').length === 0,
+    '再点同一 rail 项应收起浮层，实际 ' + byClass(closed.tree, 'pp-menu').length)
+  // 切到另一项 = 换浮层内容，仍只有 1 个浮层
+  const next = await activateRail(first.stub, closed.tree, (idx + 1) % ex.NAV_GROUPS.length)
+  assert(byClass(next.tree, 'pp-menu').length === 1,
+    '切到另一 rail 项应换成该组浮层（仍 1 个），实际 ' + byClass(next.tree, 'pp-menu').length)
+})
+
+t('主体列 .pp-workbench-main 包住顶栏 + shell（图标轨右侧，live-measure.md §6「顶栏从 x=80 开始」/ §8#14）', async () => {
+  loc.hash = '#/doc'
+  const { tree } = await render()
+  assert(byClass(tree, 'pp-workbench-main').length === 1, '应有 1 个 .pp-workbench-main 主体列')
+  const main = byClass(tree, 'pp-workbench-main')[0]
+  const inner = collectNodes(main)
+  assert(inner.some((n) => cls(n).split(/\s+/).includes('pp-topbar')), '主体列内应含 .pp-topbar')
+  assert(inner.some((n) => cls(n).split(/\s+/).includes('pp-shell')), '主体列内应含 .pp-shell')
+  // 顶栏不能再直接挂在 .pp-workbench-v2 下（否则落在图标轨那一列）
+  const root = collectNodes(tree).find((n) => cls(n).split(/\s+/).includes('pp-workbench-v2'))
+  assert(root, '根元素应带 .pp-workbench-v2')
+  const directTopbar = (root.children || []).some((c) => c && typeof c === 'object'
+    && cls(c).split(/\s+/).includes('pp-topbar'))
+  assert(!directTopbar, '.pp-topbar 不应直接挂在 .pp-workbench-v2 下（会落进图标轨那一列）')
+  // 图标轨与主体列是兄弟节点
+  const rootKids = (root.children || []).filter((c) => c && typeof c === 'object')
+  const names = rootKids.map((c) => cls(c).split(/\s+/)[0])
+  assert(names.indexOf('pp-rail') >= 0, '.pp-workbench-v2 直接子节点应含 .pp-rail，实际 ' + names.join(','))
+  assert(names.indexOf('pp-workbench-main') >= 0, '.pp-workbench-v2 直接子节点应含 .pp-workbench-main，实际 ' + names.join(','))
+})
+
+t('页面左面板项目名行：.pp-sider-title 只在页面 .pp-panel 内、恰好 1 个且在 .pp-sider-head 之前（live-measure.md §7 §9；该类现属 PageSidebar）', async () => {
+  const { exports: ex } = await loadShell()
+  // 复刻 PageSidebar 三段式（pages/components/PageSidebar.jsx）：项目名行 → 滚动区（搜索行 + 内容）
+  ex.pageRegistry.register('flow', () => reactFacade.createElement('nav', { className: 'pp-panel' },
+    reactFacade.createElement('div', { className: 'pp-sider-title' }, 'PostAPI'),
+    reactFacade.createElement('div', { className: 'pp-sider-tree' },
+      reactFacade.createElement('div', { className: 'pp-sider-head' }, 'SEARCH'))))
+  loc.hash = '#/flow'
+  const { tree } = await render()
+  // 常驻侧栏已删（live-measure.md §10）：项目名行只能来自页面左面板，shell 不得再长出一份
+  assert(byClass(tree, 'pp-sider').length === 0,
+    '常驻侧栏 .pp-sider 已删除，项目名行不应再由 shell 提供（live-measure.md §10）')
+  const titles = byClass(tree, 'pp-sider-title')
+  assert(titles.length === 1, '有左面板的页面应有 1 个项目名行 .pp-sider-title，实际 ' + titles.length)
+  const panels = byClass(tree, 'pp-panel')
+  assert(panels.length === 1, 'flow 页应渲染 1 个页面左面板 .pp-panel，实际 ' + panels.length)
+  assert(byClass(panels[0], 'pp-sider-title').length === 1,
+    '项目名行必须在页面左面板 .pp-panel 内（PageSidebar 契约），不能挂在 shell 上')
+  const nodes = collectNodes(panels[0])
+  const titleAt = nodes.indexOf(byClass(panels[0], 'pp-sider-title')[0])
+  const headAt = nodes.indexOf(byClass(panels[0], 'pp-sider-head')[0])
+  assert(titleAt >= 0 && headAt >= 0 && titleAt < headAt,
+    '项目名行应排在搜索头之前（live-measure.md §7 y 49 项目名 / y 97 搜索区）')
 })
 
 /* ---------------- 直接执行块 ---------------- */

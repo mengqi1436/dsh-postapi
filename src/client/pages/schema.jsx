@@ -137,6 +137,7 @@ export function SchemaPage(props) {
   const [checkResult, setCheckResult] = useState(null)
   const [example, setExample] = useState('')
   const [pendingDelete, setPendingDelete] = useState('')
+  const [schemaFilter, setSchemaFilter] = useState('')
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
 
@@ -312,9 +313,46 @@ export function SchemaPage(props) {
 
   const parsed = safeParse(text)
   const fields = schemaFields(parsed)
+  const projectName = (projects.find((p) => p.id === projectId) || {}).name || '默认项目'
 
   return (
-    <div className="pp-scope pp-page" data-page="schema" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="schema" ref={rootRef}>
+      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内。
+          与 overview / doc / debug / history / search / settings 逐字同构。
+          此前是「页头横跨全宽 + 页头下才两栏」，左面板从 y195 才开始，与 Apifox「左面板 y41 通高」不符。 */}
+      <div className="pp-split">
+        <nav className="pp-panel" aria-label="数据模型树">
+          <div className="pp-sider-title">
+            <span className="pp-sider-title-name">{projectName}</span>
+            <span className="pp-sider-title-tag">{schemas.length} 个模型</span>
+          </div>
+          <div className="pp-sider-tree">
+            <div className="pp-sider-head">
+              <input className="pp-input pp-input-sm" type="search" placeholder="搜索模型" value={schemaFilter}
+                aria-label="搜索模型"
+                onChange={(e) => setSchemaFilter(e.target.value)} />
+              <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={blank}>+ 新建模型</button>
+            </div>
+            <div className="pp-tree">
+              {grouped.map(([label, list]) => (
+                <div key={label}>
+                  <div className="pp-tree-group">{label}</div>
+                  {list.filter((s) => !schemaFilter.trim() || String(s.name || s.id).includes(schemaFilter.trim())).map((s) => (
+                    <div key={s.id} className="pp-tree-row" data-active={s.id === currentId ? 'true' : 'false'}
+                      onClick={() => pick(s)}>
+                      <span className="pp-ellipsis">{s.name || s.id}</span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+            {schemas.length === 0 ? (
+              <EmptyState text="暂无数据模型" hint="点上方「+ 新建模型」创建第一个模型" />
+            ) : null}
+          </div>
+        </nav>
+
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">数据模型</span>
         <div className="pp-overview-actions">
@@ -339,39 +377,17 @@ export function SchemaPage(props) {
         {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
         {notice ? <div className="pp-note pp-note-ok">{notice}</div> : null}
 
-        <div className="pp-debug-layout">
-          {/* 左：目录 → 模型 两级树（Apifox 数据模型树） */}
-          <nav className="pp-panel" aria-label="数据模型树">
-            <div className="pp-env-side-head">
-              <span className="pp-card-title">数据模型</span>
-              <button className="pp-btn pp-btn-sm pp-btn-ghost pp-btn-accent" onClick={blank}>+ 新建模型</button>
-            </div>
-            <div className="pp-tree">
-              {grouped.map(([label, list]) => (
-                <div key={label}>
-                  <div className="pp-tree-group">{label}</div>
-                  {list.map((s) => (
-                    <div key={s.id} className="pp-tree-row" data-active={s.id === currentId ? 'true' : 'false'}
-                      onClick={() => pick(s)}>
-                      <span className="pp-ellipsis">{s.name || s.id}</span>
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-            {schemas.length === 0 ? (
-              <EmptyState text="暂无数据模型" hint="点上方「+ 新建模型」创建第一个模型" />
-            ) : null}
-          </nav>
-
-          {/* 右：基本信息 + Schema 编辑（树 / 源码双模式）+ 示例与校验 */}
-          <div className="pp-pane">
+        {/* 右列内容：基本信息 + Schema 编辑（树 / 源码双模式）+ 示例与校验（左面板已在 .pp-split 第一列） */}
+        <div>
             <div className="pp-io-head">
               <span className="pp-io-title">{currentId ? '编辑模型' : '新建模型'}</span>
-              <div className="pp-seg">
-                <button data-active={mode === 'tree' ? 'true' : 'false'} onClick={() => setMode('tree')}>树模式</button>
-                <button data-active={mode === 'source' ? 'true' : 'false'} onClick={() => setMode('source')}>源码模式</button>
-              </div>
+            </div>
+            {/* 编辑器二级页签：48px（live-measure §2） */}
+            <div className="pp-tabs pp-tabs-lg">
+              <button className="pp-tab" data-active={mode === 'tree' ? 'true' : 'false'}
+                onClick={() => setMode('tree')}>字段树</button>
+              <button className="pp-tab" data-active={mode === 'source' ? 'true' : 'false'}
+                onClick={() => setMode('source')}>源码</button>
             </div>
             <div className="pp-form-grid" style={{ marginBottom: 'var(--sp-3)' }}>
               <label className="pp-form-label">名称</label>
@@ -390,10 +406,10 @@ export function SchemaPage(props) {
                   <thead>
                     <tr>
                       <th>字段名</th>
-                      <th style={{ width: '96px' }}>类型</th>
-                      <th style={{ width: '64px' }}>必填</th>
+                      <th style={{ width: 'var(--col-md)' }}>类型</th>
+                      <th style={{ width: 'var(--col-sm)' }}>必填</th>
                       <th>说明</th>
-                      <th style={{ width: '140px' }}>示例</th>
+                      <th style={{ width: 'var(--col-lg)' }}>示例</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -433,7 +449,8 @@ export function SchemaPage(props) {
 
             <div className="pp-card-title" style={{ marginTop: 'var(--sp-4)' }}>示例数据</div>
             <pre className="pp-pre pp-pre-scroll">{example || '（点「生成示例」按当前 JSON Schema 生成）'}</pre>
-          </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>

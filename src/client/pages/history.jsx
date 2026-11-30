@@ -96,6 +96,8 @@ export function HistoryPage(props) {
   const [detailId, setDetailId] = useState('')
   const [pendingClear, setPendingClear] = useState(false)
   const [method, setMethod] = useState('')
+  // 左面板搜索框：按 URL / 方法过滤历史列表（不影响右侧表格的方法筛选）
+  const [keyword, setKeyword] = useState('')
 
   useEffect(() => { applyTheme(rootRef.current) }, [])
 
@@ -173,11 +175,67 @@ export function HistoryPage(props) {
     }
   }
 
+
+  // 左面板列表：时间倒序、最多 200 条（与设置页 historyLimit 默认值一致）
+  const HISTORY_LIMIT = 200
+  const kw = String(keyword || '').trim().toLowerCase()
+  const sorted = entries.slice().sort((a, b) => String((b && b.at) || '').localeCompare(String((a && a.at) || '')))
+  const sideRows = sorted
+    .filter((e) => !kw
+      || String((e && e.url) || '').toLowerCase().includes(kw)
+      || String((e && e.method) || '').toLowerCase().includes(kw))
+    .slice(0, HISTORY_LIMIT)
+
+  // 左面板（live-measure §9：项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
+  const currentProject = projects.find((p) => p && p.id === projectId)
+  const sidePanel = (
+    <nav className="pp-panel" aria-label="历史记录">
+      <div className="pp-sider-title">
+        <span className="pp-sider-title-name">{currentProject ? (currentProject.name || currentProject.id) : '默认项目'}</span>
+        <span className="pp-sider-title-tag">{sideRows.length + ' 条'}</span>
+      </div>
+      <div className="pp-sider-tree">
+        <div className="pp-sider-head">
+          <input
+            className="pp-input pp-input-sm"
+            type="search"
+            value={keyword}
+            placeholder="搜索 URL / 方法"
+            aria-label="搜索历史"
+            onChange={(e) => setKeyword(e.target.value)}
+          />
+          <button className="pp-btn pp-btn-sm pp-btn-danger" onClick={clear}>
+            {pendingClear ? '确认清空' : '清空历史'}
+          </button>
+        </div>
+        {sideRows.map((e) => (
+          <div
+            key={e.id}
+            className="pp-tree-node"
+            data-active={detailId === e.id ? 'true' : 'false'}
+            onClick={() => setDetailId(detailId === e.id ? '' : e.id)}
+          >
+            <span className="pp-method" data-method={e.method}>{e.method}</span>
+            <span className="pp-ellipsis">{e.url || '-'}</span>
+            <span className={pillClass(statusTone(e.status))}>{e.status}</span>
+          </div>
+        ))}
+        {sideRows.length === 0 ? (
+          <EmptyState text="暂无历史记录" hint="在调试页发送请求后自动记录" />
+        ) : null}
+      </div>
+    </nav>
+  )
+
   const rows = entries.filter((e) => matchesMethod(e, method))
   const detail = entries.find((e) => e.id === detailId)
 
   return (
-    <div className="pp-scope pp-page" data-page="history" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="history" ref={rootRef}>
+      {/* 两栏（live-measure §9）：左历史列表 270 + 右表格/详情 */}
+      <div className="pp-split">
+        {sidePanel}
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">请求历史</span>
         <div className="pp-overview-actions">
@@ -187,11 +245,15 @@ export function HistoryPage(props) {
             <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
           </select>
+          {/* 方法筛选在页头（Apifox 历史列表顶部筛选与刷新同一行） */}
+          <label className="pp-meta">方法</label>
+          <select className="pp-select pp-input-sm" value={method} onChange={(e) => setMethod(e.target.value)}>
+            {METHODS.map((m) => <option key={m || 'all'} value={m}>{m || '全部'}</option>)}
+          </select>
           <button className="pp-btn" onClick={() => load(projectId)}>刷新</button>
-          <button className="pp-btn pp-btn-danger" onClick={clear}>{pendingClear ? '确认清空' : '清空历史'}</button>
         </div>
       </div>
-      <div className="pp-overview-content">
+      <div className="pp-overview-content" style={{ padding: 'var(--sp-4) var(--sp-5)' }}>
         <div className="pp-toolbar">
           <span className="pp-meta">
             {isMock
@@ -199,10 +261,6 @@ export function HistoryPage(props) {
               : '数据来源：api.storage（getHistory / clearHistory）'}
           </span>
           <span className="pp-toolbar-spacer" />
-          <label className="pp-meta">方法</label>
-          <select className="pp-select pp-input-sm" value={method} onChange={(e) => setMethod(e.target.value)}>
-            {METHODS.map((m) => <option key={m || 'all'} value={m}>{m || '全部'}</option>)}
-          </select>
           <span className="pp-meta">{rows.length} / {entries.length} 条</span>
         </div>
         {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
@@ -213,13 +271,13 @@ export function HistoryPage(props) {
             <table className="pp-table">
               <thead>
                 <tr>
-                  <th style={{ width: '150px' }}>时间</th>
-                  <th style={{ width: '80px' }}>方法</th>
+                  <th style={{ width: 'var(--col-xl)' }}>时间</th>
+                  <th style={{ width: 'var(--col-sm)' }}>方法</th>
                   <th>URL</th>
-                  <th style={{ width: '70px' }}>状态</th>
-                  <th style={{ width: '80px' }}>耗时</th>
-                  <th style={{ width: '90px' }}>大小</th>
-                  <th style={{ width: '110px' }}>操作</th>
+                  <th style={{ width: 'var(--col-sm)' }}>状态</th>
+                  <th style={{ width: 'var(--col-sm)' }}>耗时</th>
+                  <th style={{ width: 'var(--col-md)' }}>大小</th>
+                  <th style={{ width: 'var(--col-lg)' }}>操作</th>
                 </tr>
               </thead>
               <tbody>
@@ -267,6 +325,8 @@ export function HistoryPage(props) {
             <EmptyState text="选中一行查看请求与响应详情" hint="点表格任意一行，或在「操作」列点「详情」" />
           </div>
         )}
+      </div>
+        </div>
       </div>
     </div>
   )

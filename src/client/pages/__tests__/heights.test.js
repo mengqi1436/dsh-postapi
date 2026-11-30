@@ -27,7 +27,7 @@ const REGISTERED_PAGES = [
 // 图标 / 滚动条 / 菜单行 也是合规的尺寸 token：它们的语义是"图形尺寸"而非"控件高度"，
 // 此前白名单漏掉它们，导致 .pp-tree-icon / .pp-sider-icon / .pp-menu-arrow / .pp-menu-sep 等
 // 8 处纯图形元素被误报（页面内联高度一直是 0 违规）。
-const TOKEN_HEIGHT_RE = /^var\(--(ctl-h|ctl-h-sm|ctl-h-lg|row-h|tree-row-h|pill-h|topbar-h|tabbar-h|tabbar-lg|toolbar-h|sider-item-h|sider-group-h|hit|sider-w|content-max-w|icon|icon-sm|icon-lg|scrollbar|menu-item-h)\)$/
+const TOKEN_HEIGHT_RE = /^var\(--(ctl-h|ctl-h-sm|ctl-h-lg|row-h|tree-row-h|tree-group-h|pill-h|topbar-h|tabbar-h|tabbar-lg|toolbar-h|sider-item-h|sider-group-h|sider-top-h|tabs-h|tabs-ink-h|rail-w|rail-item-h|rail-icon|rail-logo-h|rail-foot-icon|hit|sider-w|content-max-w|icon|icon-sm|icon-lg|scrollbar|menu-item-h)\)$/
 const AUTO_VALUES = new Set(['100%', 'auto', 'inherit', 'fit-content', 'min-content', 'max-content'])
 
 function checkHeightValue(value) {
@@ -59,18 +59,24 @@ export function run() {
   const css = readFileSync(CSS_FILE, 'utf8')
   const tokenDefs = {
     '--ctl-h': /--ctl-h:\s*32px/.test(css),
-    '--ctl-h-sm': /--ctl-h-sm:\s*24px/.test(css),
+    '--ctl-h-sm': /--ctl-h-sm:\s*32px/.test(css),
     '--ctl-h-lg': /--ctl-h-lg:\s*40px/.test(css),
     '--row-h': /--row-h:\s*32px/.test(css),
-    '--tree-row-h': /--tree-row-h:\s*22px/.test(css),
+    '--tree-row-h': /--tree-row-h:\s*29px/.test(css),
     '--pill-h': /--pill-h:\s*22px/.test(css),
-    '--topbar-h': /--topbar-h:\s*48px/.test(css),
+    '--topbar-h': /--topbar-h:\s*40px/.test(css),
     '--tabbar-h': /--tabbar-h:\s*44px/.test(css),
-    '--sider-w': /--sider-w:\s*240px/.test(css),
-    '--sider-item-h': /--sider-item-h:\s*32px/.test(css),
-    '--sider-group-h': /--sider-group-h:\s*24px/.test(css),
+    '--sider-w': /--sider-w:\s*270px/.test(css),
+    '--sider-item-h': /--sider-item-h:\s*29px/.test(css),
+    '--sider-group-h': /--sider-group-h:\s*35px/.test(css),
     '--content-max-w': /--content-max-w:\s*1512px/.test(css),
-    '--hit': /--hit:\s*28px/.test(css),
+    '--hit': /--hit:\s*32px/.test(css),
+    '--tree-group-h': /--tree-group-h:\s*35px/.test(css),
+    '--sider-top-h': /--sider-top-h:\s*56px/.test(css),
+    '--rail-w': /--rail-w:\s*56px/.test(css),
+    '--rail-item-h': /--rail-item-h:\s*48px/.test(css),
+    '--rail-icon': /--rail-icon:\s*20px/.test(css),
+    '--rail-logo-h': /--rail-logo-h:\s*56px/.test(css),
   }
   for (const [name, ok] of Object.entries(tokenDefs)) {
     checks++
