@@ -18,9 +18,10 @@ import { createAgentTool } from './agent-tool.js'
 import { appendFileSync } from 'node:fs'
 
 /** cordis 受控 ctx：宿主按此清单注入服务，未声明的属性访问会直接抛错（without inject）。 */
-// tools 是可选服务（cordis 反射读取）：进 inject 会让未提供 tools 的宿主整插件不激活，
-// 故不进 inject，用 ctx.tools?.register 软注册（与 dsh-db-tool 的可选读取同形态）。
-export const inject = ['webServer', 'connection']
+// tools 必须列入 inject：cordis 受控 ctx 只允许读取 inject 声明过的属性，
+// 未声明属性的访问直接抛错（without inject），?. 与 if 守卫拦不住；
+// inject 满足但宿主运行期未注册 tools 的极老宿主由第 104 行守卫兜底。
+export const inject = ['webServer', 'connection', 'tools']
 
 /**
  * 自诊断日志路径：仅当 POSTAPI_DEBUG_LOG 指定具体文件时才落盘。
