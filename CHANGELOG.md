@@ -6,7 +6,7 @@
 
 ### 变更
 
-- **移除 Apifox 溯源注释与文案**：源码中标注 Apifox 设计来源的注释与 UI 文案全部清理，保留功能性导入互操作（Apifox JSON 导入链路不变）；ParamTable 的 datalist/Fragment 结构与外框样式注释融合保留。
+- **移除 Apifox 溯源注释、文案与取证文档**：源码中标注 Apifox 设计来源的注释与 UI 文案全部清理，删除 docs/apifox-research/* 等 Apifox 取证研究文档并清理 6 处残留引用，中性化 3 处「Apifox 风格/复刻」标题；保留功能性导入互操作（Apifox JSON 导入链路不变）；ParamTable 的 datalist/Fragment 结构与外框样式注释融合保留。
 
 ### 测试
 
