@@ -101,7 +101,7 @@ locale/                      zh.json / en.json
 dist/client.js               构建产物（esbuild 打包，随包发布）
 tests/                       26 套件 500 用例（node 直跑，无测试框架依赖）
 scripts/smoke-host.mjs       宿主端到端冒烟 30 项
-docs/                        契约、视觉规格、功能矩阵、排查报告
+docs/                        契约、功能矩阵、排查报告
 ```
 
 ## 构建与验证
