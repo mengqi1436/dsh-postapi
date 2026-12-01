@@ -3,7 +3,7 @@
  * 全功能复测对比（对照 docs/feature-matrix.md 的 18 个功能域 + 桥契约）。
  *
  * 每个功能点都在真实服务上端到端跑一遍（临时落盘目录 + 本地 HTTP/WS 目标服务），
- * 逐项断言并输出「Apifox 能力 → 结果 → 证据」表。任一 FAIL 即非零退出。
+ * 逐项断言并输出「功能点 → 结果 → 证据」表。任一 FAIL 即非零退出。
  *
  * 用法：node scripts/parity-retest.mjs
  */
@@ -298,7 +298,7 @@ async function protocolEndpoints(storage, request, wsClient, target) {
   })
   await check('gRPC/Socket.IO 占位回落 HTTP（设计边界：协议未支持提示由 UI 层负责）', async () => {
     const res = await request.send({ method: 'GET', url: target.base + '/hello' })
-    assert.equal(res.status, 200, 'HTTP 回落应可发送（feature-matrix §5 边界）')
+    assert.equal(res.status, 200, 'HTTP 回落应可发送（设计边界）')
     return 'HTTP 回落 200'
   })
 }
@@ -488,7 +488,7 @@ async function authDomain(storage, request, target) {
     return 'header/query 两落点'
   })
   await check('auth 类型枚举位（oauth2/digest 占位）', async () => {
-    // 与 Apifox 对齐：none/bearer/basic/apikey 真注入，oauth2/digest 为类型位（发送回落为无注入）
+    // none/bearer/basic/apikey 真注入，oauth2/digest 为类型位（发送回落为无注入）
     const res = await request.send({ method: 'GET', url: target.base + '/echo', auth: { type: 'oauth2' } })
     assert.equal(JSON.parse(res.body).auth, '')
     return 'oauth2 无注入（占位语义）'
@@ -499,7 +499,7 @@ async function authDomain(storage, request, target) {
 
 async function prePostAndDb(storage, request, target, db) {
   domain('9 前置/后置操作 + 数据库')
-  await check('前置脚本 pm.variables.set → 变量进 URL（Apifox 语义：先跑脚本再定稿请求）', async () => {
+  await check('前置脚本 pm.variables.set → 变量进 URL（语义：先跑脚本再定稿请求）', async () => {
     const res = await request.send({
       method: 'GET',
       url: target.base + '/echo?uid={{myId}}',
@@ -927,7 +927,7 @@ async function exportDomain(storage) {
 
 async function codegenDomain(codegenMod) {
   domain('16 代码生成')
-  await check('listLanguages ≥ 8 且覆盖 Apifox 主力语言', async () => {
+  await check('listLanguages ≥ 8 且覆盖主力语言', async () => {
     const langs = codegenMod.listLanguages()
     assert.ok(langs.length >= 8, '应有 ≥8 种')
     for (const need of ['curl', 'fetch', 'axios', 'python', 'go']) assert.ok(langs.includes(need), '缺 ' + need)
@@ -998,7 +998,7 @@ async function settingsDomain(storage) {
       assert.ok(k in DEFAULT_SETTINGS, 'DEFAULT_SETTINGS 应含 ' + k)
     }
     const keys = Object.keys(DEFAULT_SETTINGS)
-    assert.ok(!keys.some((k) => /member|sync|cloud/i.test(k)), '不应有云端协作字段（实现边界 §5）')
+    assert.ok(!keys.some((k) => /member|sync|cloud/i.test(k)), '不应有云端协作字段（实现边界）')
     return keys.join(',')
   })
   await check('saveFlow 流程图落盘读回', async () => {
@@ -1059,7 +1059,7 @@ async function bridgeDomain(storage, request, basePath) {
       }
       return 'NOT_WIRED'
     })
-    await check('非 JSON body → 400 INVALID_ARGUMENT（契约 §5 参数错误）', async () => {
+    await check('非 JSON body → 400 INVALID_ARGUMENT（契约参数错误）', async () => {
       const r = await new Promise((resolve, reject2) => {
         const payload = Buffer.from('not-json', 'utf8')
         const req2 = http.request(ok.base + PREFIX + '/storage/createProject', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Length': String(payload.length) } }, (res) => {

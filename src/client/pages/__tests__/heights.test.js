@@ -1,4 +1,4 @@
-// heights.test.js — 等高一致性静态检查（契约 §7「所有控件高度来自 token」）
+// heights.test.js — 等高一致性静态检查（契约：所有控件高度来自 token）
 // 双模式运行：
 //   1) node src/client/pages/__tests__/heights.test.js  —— 自建 mini runner 直接执行（参考 tests/run.js 模式）
 //   2) vitest 环境 —— import { run } 后在 test() 中断言 run().failures.length === 0（lead 统一接线）
@@ -23,7 +23,7 @@ const REGISTERED_PAGES = [
 ]
 
 // 允许的高度值：尺寸 token 引用 / 含 token 或 100% 的 calc / 自适应关键字
-// 尺寸 token 家族：主控件 / 小控件 / 大控件 / 行 / 胶囊 / 顶栏（Apifox 版新增三档控件高）
+// 尺寸 token 家族：主控件 / 小控件 / 大控件 / 行 / 胶囊 / 顶栏（新增三档控件高）
 // 图标 / 滚动条 / 菜单行 也是合规的尺寸 token：它们的语义是"图形尺寸"而非"控件高度"，
 // 此前白名单漏掉它们，导致 .pp-tree-icon / .pp-sider-icon / .pp-menu-arrow / .pp-menu-sep 等
 // 8 处纯图形元素被误报（页面内联高度一直是 0 违规）。
@@ -53,7 +53,7 @@ export function run() {
   const failures = []
   let checks = 0
 
-  // 1) 尺寸 token 定义存在且取值正确（契约 §5）
+  // 1) 尺寸 token 定义存在且取值正确（契约）
   if (!existsSync(CSS_FILE)) {
     failures.push('design-tokens.css 不存在')
     return { failures, checks }

@@ -1,4 +1,4 @@
-// ResponsePanel — 响应面板（Apifox 六页签：Body / Headers / Cookies / 实际请求 / 测试结果 / 控制台）
+// ResponsePanel — 响应面板（六页签：Body / Headers / Cookies / 实际请求 / 测试结果 / 控制台）
 // resp 结构严格对齐 host request.send 返回值：
 //   { status, statusText, headers, body, bodySize, timeMs, truncated?, error?,
 //     request?: { method, url, headers, body }, tests?: [{ name, passed, error? }],
@@ -10,7 +10,7 @@ import { EmptyState } from './EmptyState.jsx'
 import { ParamTable } from './ParamTable.jsx'
 import { StatusPill, statusToneClass } from './StatusPill.jsx'
 
-/** 六个页签，顺序即 Apifox 顺序。 */
+/** 六个页签，顺序固定。 */
 export const RESPONSE_TABS = [
   { id: 'body', label: 'Body' },
   { id: 'headers', label: 'Headers' },
@@ -20,7 +20,7 @@ export const RESPONSE_TABS = [
   { id: 'logs', label: '控制台' },
 ]
 
-/** 只有这两个页签的标题后面挂数量徽标（Apifox 同款）。 */
+/** 只有这两个页签的标题后面挂数量徽标。 */
 export const COUNTED_TABS = ['headers', 'tests']
 
 /** 页签标题：Headers / 测试结果 带计数，如「Headers (8)」。 */
@@ -118,8 +118,7 @@ function shellQuote(text) {
 }
 
 /**
- * 请求快照（resp.request）→ cURL 命令。
- * Apifox 响应状态条上有 copyForAI（把调试信息交给 AI 分析），我们用 cURL 替代：
+ * 请求快照（resp.request）→ cURL 命令：
  * 把「实际发出去的请求」原样还原成可粘贴复跑的命令。
  * 无快照 / 无 url 时返回空串，调用方据此走页面内提示（不弹窗）。
  */
@@ -180,7 +179,7 @@ export function ResponsePanel({ resp, sending = false, onCancel }) {
   /** 复制响应体。 */
   const copyBody = () => writeClipboard(bodyText(resp ? resp.body : ''), '复制失败')
 
-  /** 复制为 cURL：Apifox 状态条上的 copyForAI 位（把实际请求原样还原成可复跑命令）。 */
+  /** 复制为 cURL：把实际请求原样还原成可复跑命令。 */
   const copyCurl = () => {
     const cmd = buildCurl(resp ? resp.request : null)
     if (!cmd) {
@@ -200,8 +199,8 @@ export function ResponsePanel({ resp, sending = false, onCancel }) {
   if (!resp) {
     return (
       <div data-response-panel="">
-        {/* 响应区标题行（Apifox 实测：顶部「返回响应」标题 + 右侧「校验响应 成功 (200)」下拉，
-            live-measure §3）。未发送时状态位显示「—」。 */}
+        {/* 响应区标题行：顶部「返回响应」标题 + 右侧「校验响应 成功 (200)」下拉。
+            未发送时状态位显示「—」。 */}
         <div className="pp-resp-head">
           <span className="pp-resp-title">返回响应</span>
           <div className="pp-toolbar-inline">
@@ -310,7 +309,7 @@ export function ResponsePanel({ resp, sending = false, onCancel }) {
               </span>
               <span className="pp-ellipsis">{item && item.name ? String(item.name) : '-'}</span>
               {item && item.error ? <span className="pp-meta">{errText(item.error)}</span> : null}
-              {/* 行尾 24×24 图标按钮（Apifox .action-qW72Ta 同尺寸）：展开该条断言的完整 JSON */}
+              {/* 行尾 24×24 图标按钮：展开该条断言的完整 JSON */}
               <button
                 type="button"
                 className="pp-json-viewer-btn"

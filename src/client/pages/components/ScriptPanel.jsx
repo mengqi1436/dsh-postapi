@@ -3,11 +3,11 @@
 // 任何一处改动都回传**完整新 value 对象**（debug.jsx 用 setDraft(prev => ({ ...prev, ...next }))
 // 直接合并，所以这里不能传 patch）。
 // 断言表抽在 AssertTable.jsx：ScriptPanel 内部复用它，同时对外导出常量供测试单独断言。
-// 提取变量表（Apifox processor.label.extraVariable）在本文件内实现，列宽走 --col-* token，
+// 提取变量表在本文件内实现，列宽走 --col-* token，
 // 与 ParamTable 的表格风格一致；它只在调用方显式给出 extractors 字段时渲染，
 // 这样既不改动既有 value 的字段集合，也能在接线后直接可用。
 //
-// 版式对齐 Apifox（前置操作 / 后置操作两个页签共用本组件）：
+// 版式（前置操作 / 后置操作两个页签共用本组件）：
 //   .pp-group-title 块标题（3px 主色竖线）→ textarea → .pp-meta 提示
 //   .pp-dashline 虚线分隔块与块
 //   断言 / 提取变量 表格套 .pp-table-wrap 外框
@@ -22,7 +22,7 @@ export { ASSERT_SOURCES, ASSERT_OPS }
 export const EMPTY_SCRIPT_VALUE = { preScript: '', postScript: '', assertions: [], waitMs: 0 }
 
 /**
- * 提取变量表列：变量名 / 提取路径 / 操作（Apifox processor.label.extraVariable）。
+ * 提取变量表列：变量名 / 提取路径 / 操作。
  * 与断言表同口径（表格内编辑、无边框单元格输入），但单独一张表、不挂 .pp-table-wide，
  * 避免与断言表的定位断言（pp-table-wide 恰一张）冲突。
  */
@@ -122,7 +122,7 @@ function ExtractTable({ rows, onChange }) {
       </tbody>
     </table>
   )
-  // 有行才套 .pp-table-wrap（Apifox .tableWrapper 外框）。空表只有一行灰字 + 添加行，
+  // 有行才套 .pp-table-wrap（1px 外框 + 圆角）。空表只有一行灰字 + 添加行，
   // 套外框等于多一个空壳；同时 tests/prepost.test.js 断言 ScriptPanel 树里 .pp-table-wrap 恰 1 个
   //（断言表那张），空表不套才能让该断言继续成立。
   return list.length === 0 ? table : <div className="pp-table-wrap">{table}</div>
@@ -147,7 +147,7 @@ export function ScriptPanel({ value, onChange, showExtractors = true, showPre = 
     if (typeof onChange === 'function') onChange({ ...current, ...next })
   }
 
-  // 每块收成 { key, node }，渲染时块与块之间插一条 .pp-dashline（Apifox .dashLine）。
+  // 每块收成 { key, node }，渲染时块与块之间插一条 .pp-dashline（虚线分隔）。
   // 这样「关掉某一块」时不会留下悬空虚线，块间距也永远一致。
   const blocks = []
   if (showPre) {
@@ -203,7 +203,7 @@ export function ScriptPanel({ value, onChange, showExtractors = true, showPre = 
       </div>
     ),
   })
-  // 提取变量（Apifox processor.label.extraVariable）：与断言表并列的一段处理器表格。
+  // 提取变量：与断言表并列的一段处理器表格。
   // 默认渲染；调用方可用 showExtractors={false} 关掉（例如前置操作页不需要提取变量）。
   // 未传入 extractors 时按空表处理，用户新增后 emit 才带上该字段。
   if (showExtractors) {

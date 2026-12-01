@@ -1,5 +1,5 @@
 // ParamTable — 参数表（doc 页只读展示 / debug 页可编辑，四组参数共用一套列定义）
-// Apifox 规格：固定列宽 + table-layout:fixed，横向滚动由调用方的 .pp-table-wrap 承担，
+// 规格：固定列宽 + table-layout:fixed，横向滚动由调用方的 .pp-table-wrap 承担，
 // 窄容器里是整体滚动而不是列被压塌；单元格内编辑用无边框 .pp-cell-input，聚焦才显边框。
 // 可选 suggest（query => [{ key, value, description }]）：key 列挂 <datalist> 常用建议，
 // 选中建议时把该条的 value / description 回填到本行空字段；suggest 缺省时渲染与原行为完全一致。
@@ -7,20 +7,19 @@ import { useState } from 'react'
 import { EmptyState } from './EmptyState.jsx'
 
 /**
- * 列定义：Apifox 实测参数表表头只有 4 列 —— 参数名 · 参数值 · 类型 · 说明
- * （docs/apifox-research/live-measure.md §3「参数表列头 4 列」），外加行首复选框列
+ * 列定义：参数表表头只有 4 列 —— 参数名 · 参数值 · 类型 · 说明，外加行首复选框列
  * 与行尾图标按钮列（操作列由组件按可编辑态追加，不计入 columns）。
  *
  * 与旧六列版的差异（均为对齐实测）：
  *   · 「必填」不再是独立列 —— 改成参数名旁的红色 *（.pp-required-mark），行数据 required 字段照旧保留；
- *   · 「示例值」不再是独立列 —— 值列就是示例值（Apifox 参数值列即示例值）。
- * 宽度按 Apifox 实测列宽等比复刻（live-measure §3「参数表列宽 4 / 32 / 432 / 561 / 120 / 982 / 32」）：
+ *   · 「示例值」不再是独立列 —— 值列就是示例值。
+ * 宽度按实测列宽等比复刻（4 / 32 / 432 / 561 / 120 / 982 / 32）：
  *   复选框 32（dsh 用 40，给勾选框留点击区）
  *   参数名 : 参数值 = 432 : 561 ≈ 1 : 1.30  → 20% : 26%（百分比随容器宽度保持比例）
  *   类型固定 --col-lg（120px）
- *   说明吃剩余（Apifox 同为剩余列，实测 982）
+ *   说明吃剩余（同为剩余列，实测 982）
  * 旧实现 key/value/description 三列都是 auto，fixed 布局下均分，导致参数值列和参数名一样窄、
- * 说明列被压到和参数名同级——与 Apifox 的「值比名宽、说明最宽」完全不同，故改百分比。
+ * 说明列被压到和参数名同级——不符合「值比名宽、说明最宽」的形态，故改百分比。
  * 最小宽度由 minWidth 兜住（fixed 布局下窄容器整表横向滚动，列不被压塌）。
  */
 export const COLUMN_META = {
@@ -31,20 +30,20 @@ export const COLUMN_META = {
   description: { title: '说明', width: 'auto', minWidth: 72 },
 }
 
-/** 参数类型选项（Apifox 同一套）。 */
+/** 参数类型选项。 */
 export const PARAM_TYPES = ['string', 'integer', 'number', 'boolean', 'array', 'object']
 
 /** 参数表默认列：debug 页与 doc 页共用；操作列由组件按可编辑态追加，不计入 columns。 */
 export const DEFAULT_COLUMNS = ['enabled', 'key', 'value', 'type', 'description']
 
-/** 新增行模板（契约 §2 endpoint.params 行结构）。 */
+/** 新增行模板（endpoint.params 行结构）。 */
 export function blankParamRow() {
   return { key: '', value: '', enabled: true, type: 'string', required: false, description: '' }
 }
 
 /** 无宽度列（auto）与缺省列的兜底最小宽（fixed 布局下由 min-width 兜住）。 */
 // 五列最小宽合计 40+140+120+120+72 = 492，可编辑态再加操作列 48 = 540；
-// 侧栏主区实测 494~840px，只有 494 时整表横向滚动——这是 Apifox 同款行为，
+// 侧栏主区实测 494~840px，只有 494 时整表横向滚动，
 // 但空表时不该出现表头 + 大片空白，见下方空表分支。
 const DEFAULT_MIN_WIDTH = 72
 const OP_WIDTH = 48
@@ -97,7 +96,7 @@ export function tableMinWidth(columns, editable) {
   return total
 }
 
-/** 必填红星：Apifox 必填参数在参数名后跟一个红色 *（不再单列「必填」列）。 */
+/** 必填红星：必填参数在参数名后跟一个红色 *（不再单列「必填」列）。 */
 function requiredMark(row) {
   return row && row.required ? <span key="req" className="pp-required-mark">*</span> : null
 }
@@ -120,7 +119,7 @@ function renderCell(col, row, index, editable, patch, ctx) {
   const value = row ? row[col] : undefined
 
   if (col === 'enabled') {
-    // 行首启用复选框：只读态同样画复选框（disabled），与 Apifox 只读参数表一致。
+    // 行首启用复选框：只读态同样画复选框（disabled），与可编辑态一致。
     return (
       <input
         type="checkbox"
@@ -141,7 +140,7 @@ function renderCell(col, row, index, editable, patch, ctx) {
     return [cellInput(meta, value, onChange, ctx ? ctx.suggestId : undefined), mark]
   }
   if (!editable) {
-    // 只读态与可编辑态口径一致：type 空值按 string 展示（Apifox 从不显示裸 '-'），其它列仍用 '-'。
+    // 只读态与可编辑态口径一致：type 空值按 string 展示（不显示裸 '-'），其它列仍用 '-'。
     const blank = value == null || value === ''
     const text = blank ? (col === 'type' ? 'string' : '-') : String(value)
     return <span className={meta.mono ? 'pp-table-mono' : undefined}>{text}</span>
@@ -212,7 +211,7 @@ export function ParamTable({
 
   // 可编辑的空表：不画表头（一行表头 + 一个「+ 添加」按钮会占满整块高度、
   // 在窄容器里还把「描述/操作」两列挤出可视区），只留一条紧凑的添加入口。
-  // 对齐 Apifox：参数表无数据时只有表尾那条「+ 添加参数」虚线行（live-measure §3「表尾」），
+  // 参数表无数据时只有表尾那条「+ 添加参数」虚线行，
   // 不渲染 .pp-empty 整块空态插画——所以这里绝不能回落到 EmptyState。
   // 注意：外层的 1px 边框 + 圆角由调用方的 .pp-table-wrap 提供，本组件不得再画表格外框。
   if (list.length === 0 && editable) {
@@ -236,7 +235,7 @@ export function ParamTable({
     : null
 
   // 表格自身不画左右/外框边框（无 border 声明，只有 th/td 的 border-bottom 行分隔）：
-  // 外框由调用方的 .pp-table-wrap（Apifox .tableWrapper 1px + 圆角）承担，避免双线。
+  // 外框由调用方的 .pp-table-wrap（1px 边框 + 圆角）承担，避免双线。
   return (
     <table className="pp-table pp-table-params" data-param-table style={{ minWidth: tableMinWidth(columns, editable) }}>
       <thead>
@@ -257,7 +256,7 @@ export function ParamTable({
             ))}
             {editable ? (
               <td data-col="op">
-                {/* 行尾 24×24 图标按钮（Apifox .action-qW72Ta 同尺寸），不再是「删除」文字按钮 */}
+                {/* 行尾 24×24 图标按钮，不再是「删除」文字按钮 */}
                 <button className="pp-json-viewer-btn" title="删除该行" onClick={() => remove(index)}>×</button>
               </td>
             ) : null}

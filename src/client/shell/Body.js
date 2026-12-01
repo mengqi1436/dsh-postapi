@@ -1,15 +1,14 @@
 /**
- * PostAPI 页签 body（sidebar.right.pane.tab 席位）：Apifox 同构工作台骨架。
+ * PostAPI 页签 body（sidebar.right.pane.tab 席位）：工作台骨架。
  *
- * 规范：docs/apifox-visual-parity-spec.md（全部数值取自 Apifox 2.8.55 的 CSS 原文）
- *   结构 = 80px 图标轨 + 主体列（40px 顶栏 + 主区：44px 页签条 + 页面）。
+ * 结构 = 80px 图标轨 + 主体列（40px 顶栏 + 主区：44px 页签条 + 页面）。
  *   历史：v1 是 240px 左树 + 主区 + 240px 右栏三段式，窄容器里必然拥挤；
  *   v2 换成 64px 图标轨 + 浮层二级菜单，解决了宽度但图标认不出功能、二级要多点一次；
- *   v3 照 Apifox 用 240px 常驻文字菜单，与图标轨并排后两列 270 把主区压到 1090；
- *   v5（当前，live-measure §10）：常驻侧栏整列删除，Apifox 实测只有「图标轨 80 +
+ *   v3 用 240px 常驻文字菜单，与图标轨并排后两列 270 把主区压到 1090；
+ *   v5（当前）：常驻侧栏整列删除，布局收敛为「图标轨 80 +
  *   页面左面板 270 + 主区」一列 270，12 条路由改为 rail 项点击后弹出的二级浮层菜单。
  *
- * 路由形态：#/overview、#/doc/:endpointId、#/debug、#/flow、#/settings…（契约 §3）。
+ * 路由形态：#/overview、#/doc/:endpointId、#/debug、#/flow、#/settings…。
  * 颜色 / 字号 / 尺寸一律引用 design-tokens.css 的 var(--*) token，内联 style 只写 layout。
  */
 import { createElement, useEffect, useMemo, useRef, useState } from 'react'
@@ -21,7 +20,6 @@ import { NEW_MENU, actionHash } from './menu.js'
 const THEME_KEY = 'postapi.settings.theme'
 const ENV_KEY = 'postapi.settings.env'
 
-/** 12 条路由（顺序 = 契约 §3 页面清单）。 */
 /**
  * 12 条路由。每条自带 icon：此前侧栏所有条目复用「所属分组」的图标，
  * 导致文档 / 调试 / Mock 三个图标一模一样、数据模型 / 环境也一样，等于没有图标。
@@ -109,7 +107,7 @@ export function Icon({ name, size = 20 }) {
 }
 
 /**
- * 三级菜单树（Apifox「+」同构）。
+ * 三级菜单树。
  *
  * 结构：一个面板里渲染当前层的全部项；有 children 的项点击后把该层 id 记进
  * openPath，下一层面板以绝对定位浮出到父项左侧（.pp-menu .pp-menu 的 CSS 规则）。
@@ -136,7 +134,7 @@ function MenuTree({ items, openPath, onOpen, onPick, depth = 1, pos }) {
     const r = el.getBoundingClientRect()
     const w = 200 // 与 --menu-w 一致
     const gap = 4
-    // 默认向左开；左侧放不下就向右翻（Apifox 同样按边界翻转）
+    // 默认向左开；左侧放不下就向右翻
     const left = r.left - w - gap >= gap ? r.left - w - gap : r.right + gap
     // 垂直对齐到触发项上沿，并夹到视口内（面板高按最多 12 项估）
     const maxTop = (typeof window !== 'undefined' ? window.innerHeight : 800) - 12 * 32 - 16
@@ -294,7 +292,7 @@ function Placeholder({ route }) {
  * 页面说明行已删除。
  *
  * 原来顶栏「总览」→ 页签条「总览」→ 说明行「项目总览：项目卡片…」→ 页面内
- * 「项目总览」四层标题叠在一起，是当前最明显的视觉噪音。Apifox 只有两层：
+ * 「项目总览」四层标题叠在一起，是当前最明显的视觉噪音。改后只留两层：
  * 页签条（当前打开的工作项）+ 页头标题（18px/700，带动作区）。
  * 说明文案保留在帮助卡片里（侧栏底部「当前页面」），不再常驻占一行高度。
  */
@@ -399,8 +397,8 @@ export function PostApiBody({ useTabInfo }) {
   }
   const toggleHelp = () => setHelpOpen((prev) => !prev)
   /**
-   * 图标轨点击：在该项右侧弹出该分组的全部路由（Apifox「rail 一级项 → 该功能下的资源树」
-   * 两层结构，live-measure §10）。再点同一项 = 收起，切到别的项 = 换浮层内容。
+   * 图标轨点击：在该项右侧弹出该分组的全部路由。
+   * 再点同一项 = 收起，切到别的项 = 换浮层内容。
    */
   const toggleRailMenu = (group, el) => {
     const same = railMenu === group.id
@@ -442,9 +440,9 @@ export function PostApiBody({ useTabInfo }) {
 
   return (
     <div className="pp-scope pp-workbench-v2" data-theme={theme} data-route={route.name} ref={shellRef}>
-      {/* 外层 80px 图标轨（Apifox .container-u0LQY9，live-measure §6 §8#13）：贯穿全高，
-          是 .pp-workbench-v2 的第一列；顶栏与 shell 在第二列，顶栏因此天然从 x=80 开始
-          （§8#14），不需要任何 margin 补偿。项内顺序 Icon 在上、文字在下（CSS flex column）。 */}
+      {/* 外层 80px 图标轨：贯穿全高，
+          是 .pp-workbench-v2 的第一列；顶栏与 shell 在第二列，顶栏因此天然从 x=80 开始，
+          不需要任何 margin 补偿。项内顺序 Icon 在上、文字在下（CSS flex column）。 */}
       <div className="pp-rail">
         <div className="pp-rail-col">
           <div className="pp-rail-logo"><Icon name="layers" size={20} /></div>
@@ -485,7 +483,7 @@ export function PostApiBody({ useTabInfo }) {
       </div>
       {/* 主体列：顶栏（--topbar-h）+ shell（--sider-w 侧栏 + 主区） */}
       <div className="pp-workbench-main">
-      {/* 顶栏：Apifox 是「产品标识 + 面包屑（分组/当前页）+ 搜索 + 动作」。
+      {/* 顶栏：「产品标识 + 面包屑（分组/当前页）+ 搜索 + 动作」。
           原来这里还单独显示当前页名，与页签条、页面页头三重重复，已去掉。 */}
       <header className="pp-topbar">
         <span className="pp-topbar-brand">
@@ -507,7 +505,7 @@ export function PostApiBody({ useTabInfo }) {
           onChange={(event) => setKeyword(event.target.value)}
           onKeyDown={onSearchKey}
         />
-        {/* 新建：三级下拉菜单（Apifox 左侧「+」同构），面板贴按钮下方右缘对齐。 */}
+        {/* 新建：三级下拉菜单，面板贴按钮下方右缘对齐。 */}
         <span className="pp-menu-anchor">
           <button className="pp-btn pp-btn-sm pp-btn-primary" type="button"
             ref={menuBtnRef}
@@ -540,13 +538,13 @@ export function PostApiBody({ useTabInfo }) {
         </button>
       </header>
       <div className="pp-shell">
-        {/* 常驻侧栏整列已删除（live-measure §10）：Apifox 只有「图标轨 80 + 页面左面板 270
+        {/* 常驻侧栏整列已删除：布局只剩「图标轨 80 + 页面左面板 270
             + 主区」一列 270，12 条路由改由 rail 项点击后的二级浮层承载，
             页面自己的 .pp-panel 就是那唯一一列 270。
             （origin/master 曾有常驻文字菜单侧栏：其导航功能由 rail 浮层的
             NAV_GROUPS + routesOfGroup 同一套数据承载，两侧 NAV_GROUPS/ROUTES 定义完全一致。） */}
         <main className="pp-main-v2">
-          {/* 页签条：Apifox 主页签条 44px（docs/apifox-visual-parity-spec.md §6）。
+          {/* 页签条：44px。
               当前只承载「当前页」一个页签，结构按卡片式页签建好，后续多开接口时直接复用。 */}
           <div className="pp-tabbar" role="tablist" aria-label={zh[active.labelKey]}>
             <button type="button" className="pp-tabbar-item" role="tab"

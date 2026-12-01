@@ -185,7 +185,7 @@ tests.push({
     for (const value of [undefined, {}, { type: 'binary' }, { type: null }]) {
       const tree = await render(value)
       assert.equal(selectOf(tree).props.value, 'none', '缺省/非法 type 应回落 none')
-      // Apifox .request-body-none-wrap 是纯文字居中（无卡片、无插画），
+      // none 空态是纯文字居中（无卡片、无插画），
       // 故断言 .pp-request-none 而不是 EmptyState 的 .pp-empty。
       assert.ok(find(tree, (n) => hasClass(n, 'pp-request-none')), 'none 应渲染 .pp-request-none 纯文字空态')
       const text = textOf(tree)
@@ -209,7 +209,7 @@ tests.push({
     const table = find(tree, (n) => n.type === 'table')
     assert.ok(table, 'form 应渲染 table（ParamTable）')
     const cols = collectNodes(table).filter((n) => n.type === 'th').map((th) => th.props['data-col'])
-    assert.deepEqual(cols, ['enabled', 'key', 'value', 'type', 'description', 'op'], '列定义应为五列 + 操作列（live-measure §3：参数名·参数值·类型·说明）')
+    assert.deepEqual(cols, ['enabled', 'key', 'value', 'type', 'description', 'op'], '列定义应为五列 + 操作列（参数名·参数值·类型·说明）')
     const keyCells = collectNodes(table).filter((n) => n.type === 'td' && n.props['data-col'] === 'key')
     assert.equal(keyCells.length, fields.length, 'key 单元格数应等于 fields 行数')
     assert.equal(keyCells[0].children[0].props.value, 'name', '首行 key 应回显 fields[0].key')

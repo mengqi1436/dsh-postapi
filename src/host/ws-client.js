@@ -25,7 +25,7 @@ function headersToObject(input) {
   return out
 }
 
-/** http(s) → ws(s) 归一：Apifox 允许粘 http 地址调 WS。 */
+/** http(s) → ws(s) 归一：允许直接粘 http 地址调 WS。 */
 function normalizeWsUrl(url) {
   return String(url || '')
     .replace(/^https:\/\//i, 'wss://')

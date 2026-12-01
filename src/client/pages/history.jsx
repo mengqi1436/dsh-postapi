@@ -1,10 +1,8 @@
-// history.jsx — 请求历史页（对齐 Apifox 2.8.55 async_http_request_history：历史表 + 状态胶囊 + 详情抽屉）
+// history.jsx — 请求历史页（历史表 + 状态胶囊 + 详情抽屉）
 // 自注册：模块求值期入队 __postapiQueue
 // 数据：api.storage.listProjects / getProject / getHistory / clearHistory
-// Apifox 取证（.research/apifox/app/dist/renderer/17888.b25d262e.async.js + async_http_request_history.f1b86d50.css）：
-//   历史是一张等高表格（时间 / 方法 / 名称 / URL / 状态 / 耗时 / 大小），点行开右侧详情；
+// 页面结构：历史是一张等高表格（时间 / 方法 / 名称 / URL / 状态 / 耗时 / 大小），点行开右侧详情；
 //   状态用胶囊三档（2xx 绿 / 4xx 橙 / 其余红），清空是危险动作需二次确认。
-// 视觉基线：docs/apifox-visual-parity-spec.md —— .pp-table / .pp-pill（三档）/ .pp-meta / .pp-pane
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
@@ -52,7 +50,7 @@ export function statusTone(status) {
   return 'error'
 }
 
-/** 胶囊类名：三档状态色映射到 .pp-pill-ok / -warn / -bad（Apifox 胶囊无底色，仅同色边框文字）。 */
+/** 胶囊类名：三档状态色映射到 .pp-pill-ok / -warn / -bad（胶囊无底色，仅同色边框文字）。 */
 export function pillClass(tone) {
   if (tone === 'success') return 'pp-pill pp-pill-ok'
   if (tone === 'warning') return 'pp-pill pp-pill-warn'
@@ -70,7 +68,7 @@ export function replayPayload(entry) {
   }
 }
 
-/** 方法分组过滤（Apifox 历史列表顶部的方法筛选）。 */
+/** 方法分组过滤（历史列表顶部的方法筛选）。 */
 export function matchesMethod(entry, method) {
   if (!method) return true
   return String((entry && entry.method) || '').toUpperCase() === String(method).toUpperCase()
@@ -144,7 +142,7 @@ export function HistoryPage(props) {
     boot()
   }, [])
 
-  // 行点击回填调试页：写回放快照后跳转（Apifox 点历史行即重开该请求）
+  // 行点击回填调试页：写回放快照后跳转（点历史行即重开该请求）
   const replay = (entry) => {
     try {
       localStorage.setItem(REPLAY_KEY, JSON.stringify(replayPayload(entry)))
@@ -190,7 +188,7 @@ export function HistoryPage(props) {
       || String((e && e.method) || '').toLowerCase().includes(kw))
     .slice(0, HISTORY_LIMIT)
 
-  // 左面板（live-measure §9：项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
+  // 左面板（项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
   const currentProject = projects.find((p) => p && p.id === projectId)
   const sidePanel = (
     <nav className="pp-panel" aria-label="历史记录">
@@ -246,7 +244,7 @@ export function HistoryPage(props) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="history" ref={rootRef}>
-      {/* 两栏（live-measure §9）：左历史列表 270 + 右表格/详情 */}
+      {/* 两栏：左历史列表 270 + 右表格/详情 */}
       <div className="pp-split">
         {sidePanel}
         <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
@@ -259,7 +257,7 @@ export function HistoryPage(props) {
             <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
           </select>
-          {/* 方法筛选在页头（Apifox 历史列表顶部筛选与刷新同一行） */}
+          {/* 方法筛选在页头（与刷新同一行） */}
           <label className="pp-meta">方法</label>
           <select className="pp-select pp-input-sm" value={method} onChange={(e) => setMethod(e.target.value)}>
             {METHODS.map((m) => <option key={m || 'all'} value={m}>{m || '全部'}</option>)}

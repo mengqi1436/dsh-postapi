@@ -1,7 +1,7 @@
-# Apifox UI 一致性审计报告
+# UI 一致性审计报告
 
 > 审计角色：teammate `ui-audit`（独立审计，未改动任何页面实现）
-> 视觉基线：`docs/apifox-design-spec.md`；token 落点：`src/client/pages/design-tokens.css`
+> token 落点：`src/client/pages/design-tokens.css`
 > 分支：`feature/apifox-ui-parity`
 > **审计时点：2026-11-18 19:45（Asia/Shanghai）** —— shell-frame / pages-a2 / pages-b2 三任务均已 completed，页面与骨架定稿后取数。
 > 复现命令：`node tests/ui-audit.test.js`

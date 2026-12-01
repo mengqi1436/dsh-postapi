@@ -1,18 +1,17 @@
-// overview.jsx — 项目总览（按 Apifox 2.8.55 async_project_overview 同构重建）
+// overview.jsx — 项目总览
 // 自注册：模块求值期入队 __postapiQueue，ensureGlobals 统一重放（注册表就绪顺序无关）
 // 数据：api.storage.listProjects / getProject / createProject / renameProject / deleteProject
 // 失败一律页面内显示错误文案（不弹窗）；api 缺失时渲染文件内 mock 并标注「示例数据」
 //
-// Apifox 结构（.research/apifox/app/dist/renderer/32636.00189f99.async.js 取证）：
-//   .container-LUodZ0      → .pp-overview-content（沿用；侧栏主区窄，不再套 1200 上限）
-//   .card-R2lvj9           → .pp-ov-summary（统计卡：标题「统计」+ 大数字 + 描述 + 统计网格）
-//   .projectSummary__num   → .pp-ov-summary-num（24px / 34px 行高）
-//   .statisticsContainer   → .pp-stats（沿用；起跳 minmax 96px，窄栏两列）
-//   .container-FmdDnj      → .pp-ov-modules（计数条 + 左功能区 + 右动作栏）
-//   .counts-Q2yB8W         → .pp-ov-counts（原 24/38/28% 固定比例在窄栏挤压，改 auto 分配 + 1px 竖线）
-//   .functions-VkPW1t      → .pp-ov-functions（flex / gap 20 / margin-top 20）
-//   .rightAction-CUSGuy    → .pp-ov-action（padding 8 / radius 8 / hover 换底）
-//   .card-WoMhzt           → .pp-ov-card（功能卡：标题 + 说明 + 动作 + 右下角水印图标）
+// 页面结构：
+//   .pp-overview-content（侧栏主区窄，不再套 1200 上限）
+//   .pp-ov-summary（统计卡：标题「统计」+ 大数字 + 描述 + 统计网格；数字 24px / 34px 行高）
+//   .pp-stats（起跳 minmax 96px，窄栏两列）
+//   .pp-ov-modules（计数条 + 左功能区 + 右动作栏）
+//   .pp-ov-counts（原 24/38/28% 固定比例在窄栏挤压，改 auto 分配 + 1px 竖线）
+//   .pp-ov-functions（flex / gap 20 / margin-top 20）
+//   .pp-ov-action（padding 8 / radius 8 / hover 换底）
+//   .pp-ov-card（功能卡：标题 + 说明 + 动作 + 右下角水印图标）
 //
 // 默认态纪律：没有任何项目时「当前项目」保持空，不预填 id / 名称，由用户自己新建或打开。
 import React, { useEffect, useRef, useState } from 'react'
@@ -22,7 +21,7 @@ import { ContextMenu } from './components/ContextMenu.jsx'
 
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['overview', OverviewPage]) // 注册表就绪前入队
 
-// —— mock（契约 §2 project.json 结构子集）——
+// —— mock（project.json 结构子集）——
 // 仅在 api.storage 缺失时用于渲染结构示例，且不参与任何写操作（currentId 恒为空）。
 const MOCK_PROJECTS = [
   { id: 'proj_sample01', name: '示例项目 A', updatedAt: '2026-11-17T10:20:00.000Z' },
@@ -86,7 +85,7 @@ export function overviewStats(projects, project) {
 }
 
 /**
- * 模块计数（Apifox .counts-Q2yB8W 三块：接口数 / 文档数 / 数据模型数）。
+ * 模块计数（三块：接口数 / 文档数 / 数据模型数）。
  * 文档数与接口数同源（一个接口一条文档），数据模型取 project.schemas。
  */
 export function moduleCounts(project) {
@@ -100,7 +99,7 @@ export function moduleCounts(project) {
 }
 
 /**
- * 用例覆盖计数（Apifox .count3-i_jRC1：单接口用例 / 调试用例 / 场景用例）。
+ * 用例覆盖计数（单接口用例 / 调试用例 / 场景用例）。
  * 三个数都是「当前项目对象里实际存在的条目数」，缺失即 0，不做估算。
  */
 export function caseCounts(project) {
@@ -123,7 +122,7 @@ const SHORTCUTS = [
   { hash: '#/test', label: '自动化测试' },
 ]
 
-/** Apifox 右栏动作（projectModule.action.*）：文档分享 / 站点发布 / 代码生成 / 导入 / 导出 / 更多设置。 */
+/** 右栏动作（projectModule.action.*）：文档分享 / 站点发布 / 代码生成 / 导入 / 导出 / 更多设置。 */
 const ACTIONS = [
   { key: 'shareDoc', label: '分享文档', hash: '#/doc' },
   { key: 'docSite', label: '发布文档站', hash: '#/doc' },
@@ -133,7 +132,7 @@ const ACTIONS = [
   { key: 'more', label: '更多设置', hash: '#/settings' },
 ]
 
-/** Apifox 功能卡（cardShareDoc / cardAutoImport / cardCodeGeneration 三张）。 */
+/** 功能卡三张：分享列表 / 自动导入 / 代码生成。 */
 const FEATURE_CARDS = [
   { key: 'share', title: '分享列表', info: '将接口文档以 URL 形式分享出去，方便外部团队在线查看', action: '新建分享', hash: '#/doc' },
   { key: 'autoImport', title: '自动导入', info: '自动将 OpenAPI（Swagger）或 apiDoc 格式的在线 URL 接口数据定时导入', action: '立即导入', hash: '#/import' },
@@ -348,10 +347,10 @@ export function OverviewPage(props) {
   const cases = caseCounts(project)
   const hasCurrent = Boolean(currentId)
 
-  // 左面板：项目列表（live-measure §9：一级路由左面板恒为「项目名行 40 + 搜索 56 + 内容」）
+  // 左面板：项目列表（一级路由左面板恒为「项目名行 40 + 搜索 56 + 内容」）
   const projectKeyword = String(projectFilter || '').trim().toLowerCase()
   const visibleProjects = cards.filter((p) => !projectKeyword || String(p.name || '').toLowerCase().includes(projectKeyword))
-  // 左面板（live-measure §9：一级路由左面板恒为「项目名行 40 + 搜索行 56 + 内容」，
+  // 左面板（一级路由左面板恒为「项目名行 40 + 搜索行 56 + 内容」，
   // 与 components/PageSidebar.jsx 同一 DOM 结构，此处内联以便页内直接持有列表行）。
   const sidePanel = (
     <nav className="pp-panel" aria-label="项目列表">
@@ -394,7 +393,7 @@ export function OverviewPage(props) {
   )
   return (
     <div className="pp-scope pp-page-flush" data-page="overview" ref={rootRef}>
-      {/* 两栏（live-measure §9）：左面板 270 项目列表 + 右内容。右列贴边，不再套卡片。 */}
+      {/* 两栏：左面板 270 项目列表 + 右内容。右列贴边，不再套卡片。 */}
       <div className="pp-split">
         {sidePanel}
         <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
@@ -414,7 +413,7 @@ export function OverviewPage(props) {
         {error ? <p className="pp-error-text">{error}</p> : null}
         {notice ? <p className="pp-muted">{notice}</p> : null}
 
-        {/* Apifox .card-R2lvj9「统计」卡：大数字 + 描述 + 四块统计 */}
+        {/* 「统计」卡：大数字 + 描述 + 四块统计 */}
         <section className="pp-card pp-ov-summary">
           <div className="pp-card-title">统计</div>
           <div className="pp-ov-summary-num">{stats.endpointCount}</div>
@@ -441,7 +440,7 @@ export function OverviewPage(props) {
           </div>
         </section>
 
-        {/* Apifox .container-FmdDnj 模块卡：计数条 + 左功能区 + 右动作栏 */}
+        {/* 模块卡：计数条 + 左功能区 + 右动作栏 */}
         <section className="pp-card pp-ov-modules">
           <div className="pp-ov-counts">
             <div className="pp-ov-count">
@@ -520,7 +519,7 @@ export function OverviewPage(props) {
           </div>
         </section>
 
-        {/* Apifox 功能卡三张（card-WoMhzt 同构） */}
+        {/* 功能卡三张 */}
         <div className="pp-ov-cards">
           {FEATURE_CARDS.map((c) => (
             <div key={c.key} className="pp-card pp-ov-card">
@@ -531,7 +530,7 @@ export function OverviewPage(props) {
           ))}
         </div>
 
-        {/* 项目列表：Apifox 项目卡片网格 */}
+        {/* 项目列表：项目卡片网格 */}
         <div className="pp-overview-grid">
           {cards.map((p) => (
             <div

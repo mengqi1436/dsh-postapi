@@ -1,6 +1,6 @@
-// PageSidebar — 全站左面板统一外壳（Apifox .panel-group-panel-wrapper 同构）。
+// PageSidebar — 全站左面板统一外壳。
 //
-// 实测依据（docs/apifox-research/live-measure.md §9）：Apifox 五个一级路由的左面板几何完全相同，
+// 全站五个一级路由的左面板几何完全相同，
 // 结构恒定为「项目名行 40 + 滚动区（搜索行 56 + 内容）」。此前 dsh 各页左面板五花八门
 // （有的没有头部、有的头部只有搜索、overview/history/search 干脆没有左面板），
 // 这里抽成一个组件，让 12 页左面板视觉与层级完全一致。
@@ -23,12 +23,12 @@ export function PageSidebar({ title, tag, search, onSearch, searchPlaceholder, a
   const hasSearch = typeof onSearch === 'function'
   return (
     <nav className="pp-panel" aria-label={label || title || '侧栏'}>
-      {/* 第 1 行：项目名 + 分支（Apifox .container-Bxjone 254×40，live-measure §7 §9） */}
+      {/* 第 1 行：项目名 + 分支（254×40） */}
       <div className="pp-sider-title">
         <span className="pp-sider-title-name">{title}</span>
         {tag ? <span className="pp-sider-title-tag">{tag}</span> : null}
       </div>
-      {/* 滚动区：搜索行吸顶 + 内容（Apifox .flex-1.overflow-y-auto，live-measure §9） */}
+      {/* 滚动区：搜索行吸顶 + 内容 */}
       <div className="pp-sider-tree">
         {hasSearch ? (
           <div className="pp-sider-head">

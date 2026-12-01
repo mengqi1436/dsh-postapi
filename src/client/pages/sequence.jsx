@@ -24,7 +24,7 @@ const FRAME_PAD_BOTTOM = 24
 const BOTTOM_PAD = 28
 const LEGEND_H = 44
 
-// —— 颜色角色：全部引用 Apifox token（见 docs/apifox-design-spec.md §1）——
+// —— 颜色角色：全部引用项目 token ——
 const INK = 'var(--fg)'
 const MUTED = 'var(--fg-secondary)'
 const ACCENT = 'var(--accent)'

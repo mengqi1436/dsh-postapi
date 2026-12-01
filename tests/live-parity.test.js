@@ -1,12 +1,11 @@
 /**
- * tests/live-parity.test.js — 与 Apifox 运行时实测值对齐的断言
+ * tests/live-parity.test.js — 与运行时实测基线对齐的断言
  *
  * 独立运行：node tests/live-parity.test.js
  * lead 接线：tests/run.js 里 optionalSuite('live-parity.test.js', 'tests') 后逐条 await t.fn()。
  *
- * 唯一权威依据：docs/apifox-research/live-measure.md
- * （playwright-cli 接管用户真实登录的 Apifox，getBoundingClientRect + getComputedStyle 实测，视口 2560×1223）。
- * 每条断言在注释里注明依据章节，值冲突时以该文档为准。
+ * 基线依据：对真实运行界面做 getBoundingClientRect + getComputedStyle 实测（视口 2560×1223）。
+ * 每条断言在注释里注明依据，值冲突时以实测基线为准。
  *
  * 依赖：仅 node 内置模块 + esbuild（与 build.mjs 同款解析），不新增依赖、不写临时文件。
  */
@@ -273,104 +272,104 @@ async function renderWithoutApi(entry, pageName) {
 export const tests = []
 const t = (name, fn) => tests.push({ name: 'live-parity: ' + name, fn })
 
-t('顶栏 40：--topbar-h 解析为 40px（live-measure.md §1 .webTitleBar 高 40）', () => {
+t('顶栏 40：--topbar-h 解析为 40px（顶栏高 40）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const raw = cssVarValue(css, '--topbar-h')
   assert(raw !== null, '--topbar-h 未定义')
   const actual = resolveLen(css, raw)
-  assert(actual === '40px', '--topbar-h 应为 40px（live-measure.md §1「.webTitleBar 高 40」/ §4#1），实际 ' + actual)
+  assert(actual === '40px', '--topbar-h 应为 40px（顶栏高 40），实际 ' + actual)
 })
 
-t('左面板 270：--sider-w 解析为 270px（live-measure.md §1 左面板宽 270）', () => {
+t('左面板 270：--sider-w 解析为 270px（左面板宽 270）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const raw = cssVarValue(css, '--sider-w')
   assert(raw !== null, '--sider-w 未定义')
   const actual = resolveLen(css, raw)
-  assert(actual === '270px', '--sider-w 应为 270px（live-measure.md §1「左面板 270px」/ §4#2），实际 ' + actual)
+  assert(actual === '270px', '--sider-w 应为 270px（左面板宽 270），实际 ' + actual)
 })
 
-t('树行 29 / 分组 35：--tree-row-h 与 --tree-group-h（live-measure.md §1 树行）', () => {
+t('树行 29 / 分组 35：--tree-row-h 与 --tree-group-h（树行基线）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const rowRaw = cssVarValue(css, '--tree-row-h')
   assert(rowRaw !== null, '--tree-row-h 未定义')
   const row = resolveLen(css, rowRaw)
-  assert(row === '29px', '--tree-row-h 应为 29px（live-measure.md §1「普通行高 29px」/ §4#4），实际 ' + row)
+  assert(row === '29px', '--tree-row-h 应为 29px（普通行高 29px），实际 ' + row)
   const groupRaw = cssVarValue(css, '--tree-group-h')
-  assert(groupRaw !== null, '--tree-group-h 未定义（live-measure.md §1「分组行高 35px」）')
+  assert(groupRaw !== null, '--tree-group-h 未定义（分组行高 35px）')
   const group = resolveLen(css, groupRaw)
-  assert(group === '35px', '--tree-group-h 应为 35px（live-measure.md §1 分组行 35px），实际 ' + group)
+  assert(group === '35px', '--tree-group-h 应为 35px（分组行 35px），实际 ' + group)
 })
 
-t('外层底色 #f2f4f7：--bg-app（live-measure.md §1 bg rgb(242,244,247) / §4#12）', () => {
+t('外层底色 #f2f4f7：--bg-app（rgb(242,244,247)）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const raw = cssVarValue(css, '--bg-app')
   assert(raw !== null, '--bg-app 未定义')
   assert(String(raw).toLowerCase() === '#f2f4f7',
-    '--bg-app 应为 #f2f4f7（rgb(242,244,247)，live-measure.md §1 外层容器底色），实际 ' + raw)
+    '--bg-app 应为 #f2f4f7（rgb(242,244,247)），实际 ' + raw)
 })
 
-t('树行文字：.pp-tree-row 字号 var(--fs-14) + 颜色 var(--fg)（live-measure.md §1 字号 14 / rgb(52,64,84)）', () => {
+t('树行文字：.pp-tree-row 字号 var(--fs-14) + 颜色 var(--fg)（字号 14 / rgb(52,64,84)）', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const bodies = ruleBodies(rules, '.pp-tree-row')
   assert(bodies.length > 0, '.pp-tree-row 规则缺失')
   const joined = bodies.join('\n')
-  assert(/font-size\s*:\s*var\(--fs-14\)/.test(joined), '.pp-tree-row 缺 font-size: var(--fs-14)（live-measure.md §1「字号 14px」/ §4#5）')
-  assert(/color\s*:\s*var\(--fg\)(?![\w-])/.test(joined), '.pp-tree-row 缺 color: var(--fg)（live-measure.md §1「文字色 rgb(52,64,84)」）')
+  assert(/font-size\s*:\s*var\(--fs-14\)/.test(joined), '.pp-tree-row 缺 font-size: var(--fs-14)（字号 14px）')
+  assert(/color\s*:\s*var\(--fg\)(?![\w-])/.test(joined), '.pp-tree-row 缺 color: var(--fg)（文字色 rgb(52,64,84)）')
 })
 
-// 五轮修正（live-measure §7 §9）：早前记的「头部 56」其实是左面板顶部整体的高度
-//   56 = padding-top 8 + 项目名行 40（.container-Bxjone）+ gap 8
-// 搜索行本身只有 32（Apifox .px-2 y97 h32 = --ctl-h），项目名行由 .pp-sider-title 单独承担 40。
-t('侧栏搜索行 32 + 项目名行 40：.pp-sider-head 解析为 32px、.pp-sider-title 解析为 40px（live-measure §7 §9 五轮修正）', () => {
+// 五轮修正：早前记的「头部 56」其实是左面板顶部整体的高度
+//   56 = padding-top 8 + 项目名行 40 + gap 8
+// 搜索行本身只有 32（y97 h32 = --ctl-h），项目名行由 .pp-sider-title 单独承担 40。
+t('侧栏搜索行 32 + 项目名行 40：.pp-sider-head 解析为 32px、.pp-sider-title 解析为 40px（五轮修正）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const rules = allRules(css)
   const head = ruleBody(rules, '.pp-sider-head')
-  assert(head !== null, '.pp-sider-head 规则缺失（live-measure §9 搜索行 .px-2 y97 h32）')
+  assert(head !== null, '.pp-sider-head 规则缺失（搜索行 y97 h32）')
   const h = propOf(css, head, 'height') || propOf(css, head, 'min-height')
   assert(h !== null, '.pp-sider-head 缺 height/min-height')
   assert(h === '32px',
-    '.pp-sider-head 高度应为 32px（= --ctl-h，live-measure §9 搜索行 y97 h32；' +
+    '.pp-sider-head 高度应为 32px（= --ctl-h，搜索行 y97 h32；' +
     '56 是「8 padding + 40 项目名行 + 8 gap」的整体，不是搜索行本身），实际 ' + h)
   // 项目名行仍必须是 40（原第 21 条断言保留，这里再确认一次，两条互不替代）
   const title = ruleBody(rules, '.pp-sider-title')
-  assert(title !== null, '.pp-sider-title 规则缺失（live-measure §7 .container-Bxjone 254 × 40）')
+  assert(title !== null, '.pp-sider-title 规则缺失（项目名行 254 × 40）')
   const th = propOf(css, title, 'height') || propOf(css, title, 'min-height')
   assert(th !== null, '.pp-sider-title 缺 height/min-height')
-  assert(th === '40px', '.pp-sider-title 高度应为 40px（= --ctl-h-lg，live-measure §7），实际 ' + th)
+  assert(th === '40px', '.pp-sider-title 高度应为 40px（= --ctl-h-lg），实际 ' + th)
 })
 
-t('二级页签 48：.pp-tabs-lg 覆盖 --tabs-h 为 var(--tabbar-lg)=48px（live-measure.md §2 二级页签 48）', () => {
+t('二级页签 48：.pp-tabs-lg 覆盖 --tabs-h 为 var(--tabbar-lg)=48px（二级页签 48 档）', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const body = ruleBody(rules, '.pp-tabs-lg')
-  assert(body !== null, '.pp-tabs-lg 规则缺失（live-measure.md §2 二级页签 48 档 / §4#7）')
+  assert(body !== null, '.pp-tabs-lg 规则缺失（二级页签 48 档）')
   // 两档共用 --tabs-h：48 档只覆盖变量，不另写一套 nav/tab 规格（否则两档长得不一样）
   assert(/--tabs-h\s*:\s*var\(--tabbar-lg\)/.test(body), '.pp-tabs-lg 应只声明 --tabs-h: var(--tabbar-lg)（48 档），实际：' + body.trim().slice(0, 120))
   const token = /--tabbar-lg\s*:\s*([0-9.]+)px/.exec(css)
-  assert(token && Number(token[1]) === 48, '--tabbar-lg 应为 48px（live-measure.md §2 .httpApi_tabConfig_container 48），实际 ' + (token ? token[1] : 'missing'))
+  assert(token && Number(token[1]) === 48, '--tabbar-lg 应为 48px（二级页签 48），实际 ' + (token ? token[1] : 'missing'))
 })
 
-t('请求行 sticky：.pp-url-row 含 position: sticky 且 top: 0（live-measure.md §3 .main-input-bar sticky）', () => {
+t('请求行 sticky：.pp-url-row 含 position: sticky 且 top: 0', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const bodies = ruleBodies(rules, '.pp-url-row')
   assert(bodies.length > 0, '.pp-url-row 规则缺失')
   const joined = bodies.join('\n')
-  assert(/position\s*:\s*sticky/.test(joined), '.pp-url-row 缺 position: sticky（live-measure.md §3 / §4#9）')
+  assert(/position\s*:\s*sticky/.test(joined), '.pp-url-row 缺 position: sticky')
   assert(/(?:^|;)\s*top\s*:\s*0/.test(joined), '.pp-url-row 缺 top: 0（sticky 无 top 不生效）')
 })
 
-t('发送区三按钮等宽：.pp-send-bar 存在且含 min-width: var(--debug-action-w)（live-measure.md §3 发送区三按钮）', () => {
+t('发送区三按钮等宽：.pp-send-bar 存在且含 min-width: var(--debug-action-w)（发送区三按钮）', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const bodies = ruleBodies(rules, '.pp-send-bar')
-  assert(bodies.length > 0, '.pp-send-bar 规则缺失（live-measure.md §3「发送 · 暂存 · 保存为用例」三按钮 / §4#10）')
+  assert(bodies.length > 0, '.pp-send-bar 规则缺失（发送 · 暂存 · 保存为用例 三按钮）')
   const joined = bodies.join('\n')
   assert(/min-width\s*:\s*var\(--debug-action-w\)/.test(joined),
     '.pp-send-bar 缺 min-width: var(--debug-action-w)（三按钮等宽约束），实际规则体：' + joined.trim().slice(0, 160))
@@ -378,7 +377,7 @@ t('发送区三按钮等宽：.pp-send-bar 存在且含 min-width: var(--debug-a
   assert(children.length > 0, '.pp-send-bar 下缺子规则（按钮样式）')
 })
 
-t('参数表 5 列：DEFAULT_COLUMNS = enabled/key/value/type/description，不含 required（live-measure.md §3 四列 + 行首复选框 / §4#11）', async () => {
+t('参数表 5 列：DEFAULT_COLUMNS = enabled/key/value/type/description，不含 required（四列 + 行首复选框）', async () => {
   const src = read(PARAM_FILE)
   assert(src.length > 0, 'components/ParamTable.jsx 不存在')
   const stub = makeStub()
@@ -387,13 +386,13 @@ t('参数表 5 列：DEFAULT_COLUMNS = enabled/key/value/type/description，不�
   const cols = mod.exports.DEFAULT_COLUMNS
   assert(Array.isArray(cols), 'ParamTable 未导出 DEFAULT_COLUMNS 数组')
   assert(cols.length === 5, 'DEFAULT_COLUMNS 应为 5 列（enabled/key/value/type/description），实际 ' + cols.length + '：' + JSON.stringify(cols))
-  assert(cols.indexOf('required') < 0, 'DEFAULT_COLUMNS 不应含 required（live-measure.md §3 实测列头只有 参数名/参数值/类型/说明）')
+  assert(cols.indexOf('required') < 0, 'DEFAULT_COLUMNS 不应含 required（列头只有 参数名/参数值/类型/说明）')
   for (const need of ['enabled', 'key', 'value', 'type', 'description']) {
     assert(cols.indexOf(need) >= 0, 'DEFAULT_COLUMNS 缺列 ' + need + '：' + JSON.stringify(cols))
   }
 })
 
-t('参数表列宽按 Apifox 实测比例：参数名 20% / 参数值 26%（432:561 ≈ 1:1.30），类型固定 --col-lg（live-measure.md §3「列宽 4/32/432/561/120/982/32」）', async () => {
+t('参数表列宽比例：参数名 20% / 参数值 26%（432:561 ≈ 1:1.30），类型固定 --col-lg', async () => {
   const stub = makeStub()
   activeStub = stub
   const mod = await loadPage(PARAM_FILE)
@@ -405,20 +404,20 @@ t('参数表列宽按 Apifox 实测比例：参数名 20% / 参数值 26%（432:
   }
   const key = num(meta.key && meta.key.width)
   const value = num(meta.value && meta.value.width)
-  assert(key !== null, '参数名列宽应为百分比（Apifox 432/1960），实际 ' + (meta.key && meta.key.width))
-  assert(value !== null, '参数值列宽应为百分比（Apifox 561/1960），实际 ' + (meta.value && meta.value.width))
-  // Apifox 实测 432 : 561 = 1 : 1.2986；百分比口径 20 : 26 = 1 : 1.30，误差 < 0.02
+  assert(key !== null, '参数名列宽应为百分比（432/1960），实际 ' + (meta.key && meta.key.width))
+  assert(value !== null, '参数值列宽应为百分比（561/1960），实际 ' + (meta.value && meta.value.width))
+  // 实测 432 : 561 = 1 : 1.2986；百分比口径 20 : 26 = 1 : 1.30，误差 < 0.02
   const ratio = value / key
   assert(Math.abs(ratio - 561 / 432) < 0.02,
-    '参数值/参数名 列宽比应约 1.30（Apifox 561/432），实际 ' + ratio.toFixed(3) + '（' + key + '% / ' + value + '%）')
-  assert(value > key, '参数值列必须比参数名列宽（Apifox 561 > 432），实际 ' + value + '% vs ' + key + '%')
+    '参数值/参数名 列宽比应约 1.30（561/432），实际 ' + ratio.toFixed(3) + '（' + key + '% / ' + value + '%）')
+  assert(value > key, '参数值列必须比参数名列宽（561 > 432），实际 ' + value + '% vs ' + key + '%')
   assert(String(meta.type && meta.type.width) === 'var(--col-lg)',
-    '类型列宽应为 var(--col-lg)（Apifox 120px），实际 ' + (meta.type && meta.type.width))
+    '类型列宽应为 var(--col-lg)（120px），实际 ' + (meta.type && meta.type.width))
   assert(String(meta.description && meta.description.width) === 'auto',
-    '说明列应吃剩余宽度（Apifox 982 = 剩余），实际 ' + (meta.description && meta.description.width))
+    '说明列应吃剩余宽度（982 = 剩余），实际 ' + (meta.description && meta.description.width))
 })
 
-t('8 页签内容区按 Apifox 原文：.pp-request-none padding 24 / .pp-table-head padding 7 12 / 首元素不叠加上边距 / .pp-debug-tabbody 不叠 margin-top（live-measure.md §12）', () => {
+t('8 页签内容区：.pp-request-none padding 24 / .pp-table-head padding 7 12 / 首元素不叠加上边距 / .pp-debug-tabbody 不叠 margin-top', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const declOf = (sel, prop) => {
@@ -431,17 +430,17 @@ t('8 页签内容区按 Apifox 原文：.pp-request-none padding 24 / .pp-table-
     }
     return null
   }
-  // .request-body-none-wrap { text-align:center; padding:24px } —— 取原值，不做补偿
+  // 空态块 { text-align:center; padding:24px } —— 取原值，不做补偿
   const none = declOf('.pp-request-none', 'padding')
   assert(none !== null, '.pp-request-none 缺 padding')
   assert(none.includes('--sp-6') || none === '24px',
-    '.pp-request-none 的 padding 应为 24px（Apifox .request-body-none-wrap 原文），实际 ' + none)
-  // .headerLabel { border-bottom:1px solid; padding:7px 12px } —— 7 = 8 - 1
+    '.pp-request-none 的 padding 应为 24px（原文取值），实际 ' + none)
+  // 表头 { border-bottom:1px solid; padding:7px 12px } —— 7 = 8 - 1
   const head = declOf('.pp-table-head', 'padding')
   assert(head !== null, '.pp-table-head 缺 padding')
   assert(head.includes('- 1px') || head.includes('7px'),
-    '.pp-table-head 的 padding 应为 7px 12px（Apifox .headerLabel 原文），实际 ' + head)
-  // .subTitle 自带 margin-top:16，但页签内容区已有 padding-top:16，首元素必须清零，否则叠成 32
+    '.pp-table-head 的 padding 应为 7px 12px（原文取值），实际 ' + head)
+  // 分组标题自带 margin-top:16，但页签内容区已有 padding-top:16，首元素必须清零，否则叠成 32
   // 选择器组要按逗号拆开计数：一条规则可能同时覆盖 .pp-subtitle / .pp-group-title 等 4 个首元素
   const firstSelectors = []
   for (const x of rules) {
@@ -456,7 +455,7 @@ t('8 页签内容区按 Apifox 原文：.pp-request-none padding 24 / .pp-table-
     }
   }
   assert(firstSelectors.length >= 2,
-    '.pp-tab-pane 缺首元素 margin-top:0 规则（.pp-subtitle / .pp-group-title 的 Apifox margin-top 会与内容区 padding-top 叠加），实际命中 ' + firstSelectors.length + ' 条')
+    '.pp-tab-pane 缺首元素 margin-top:0 规则（.pp-subtitle / .pp-group-title 的 margin-top 会与内容区 padding-top 叠加），实际命中 ' + firstSelectors.length + ' 条')
   // .pp-debug-tabbody 不能再叠 margin-top（顶部间距由 .pp-tab-pane padding-top 提供）
   const tabbody = ruleBodies(rules, '.pp-debug-tabbody').join(String.fromCharCode(10))
   assert(tabbody.length > 0, '.pp-debug-tabbody 规则缺失')
@@ -467,8 +466,8 @@ t('8 页签内容区按 Apifox 原文：.pp-request-none padding 24 / .pp-table-
 t('debug 接线：debug.jsx 含 .pp-tabs-lg（请求页签 48 档）与 .pp-send-bar', () => {
   const src = read(DEBUG_FILE)
   assert(src.length > 0, 'debug.jsx 不存在')
-  assert(src.includes('pp-tabs-lg'), 'debug.jsx 未使用 .pp-tabs-lg（live-measure.md §2 请求页签 48 档）')
-  assert(src.includes('pp-send-bar'), 'debug.jsx 未使用 .pp-send-bar（live-measure.md §3 发送区三按钮）')
+  assert(src.includes('pp-tabs-lg'), 'debug.jsx 未使用 .pp-tabs-lg（请求页签 48 档）')
+  assert(src.includes('pp-send-bar'), 'debug.jsx 未使用 .pp-send-bar（发送区三按钮）')
 })
 
 t('渲染冒烟：debug.jsx 与 env.jsx 无 api 不崩，根 data-page 正确', async () => {
@@ -486,7 +485,7 @@ t('渲染冒烟：debug.jsx 与 env.jsx 无 api 不崩，根 data-page 正确', 
   }
 })
 
-/* ============ 外层 80px 图标轨 + 侧栏三层树（live-measure.md §6 §7 §8#13~17） ============ */
+/* ============ 外层图标轨 + 侧栏三层树 ============ */
 
 const BODY_FILE = path.join(REPO, 'src', 'client', 'shell', 'Body.js')
 const FOLDER_TREE_FILE = path.join(COMPONENTS, 'FolderTree.jsx')
@@ -499,11 +498,11 @@ function sliceBetween(src, fromKey, toKey) {
   return end < 0 ? src.slice(at) : src.slice(at, end)
 }
 
-t('图标轨 56：--rail-w 解析为 56px（刻意偏离 Apifox 的 80，见 live-measure.md §6 注）', () => {
+t('图标轨 56：--rail-w 解析为 56px（刻意从 80 收窄）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const raw = cssVarValue(css, '--rail-w')
-  assert(raw !== null, '--rail-w 未定义（图标轨宽，Apifox 80 / dsh 收窄为 56）')
+  assert(raw !== null, '--rail-w 未定义（图标轨宽，收窄为 56）')
   const actual = resolveLen(css, raw)
   assert(actual === '56px', '--rail-w 应为 56px（收窄后的图标轨宽），实际 ' + actual)
 })
@@ -513,24 +512,24 @@ t('图标轨项 48 高：.pp-rail-item 的 height 解析为 48px（随轨宽 56 
   assert(css.length > 0, 'design-tokens.css 不存在')
   const rules = allRules(css)
   const body = ruleBody(rules, '.pp-rail-item')
-  assert(body !== null, '.pp-rail-item 规则缺失（live-measure.md §6 nav-item 72×64）')
+  assert(body !== null, '.pp-rail-item 规则缺失（原始尺寸 72×64）')
   const h = propOf(css, body, 'height')
   assert(h !== null, '.pp-rail-item 缺 height')
   assert(h === '48px', '.pp-rail-item 高度应为 48px（var(--rail-item-h)），实际 ' + h)
 })
 
-t('图标轨文字 12：.pp-rail-label 字号解析为 12px（live-measure.md §6「文字 12px / 17px 行高」）', () => {
+t('图标轨文字 12：.pp-rail-label 字号解析为 12px（文字 12px / 17px 行高）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const rules = allRules(css)
   const body = ruleBody(rules, '.pp-rail-label')
-  assert(body !== null, '.pp-rail-label 规则缺失（live-measure.md §6 图标下 12px 文字）')
+  assert(body !== null, '.pp-rail-label 规则缺失（图标下 12px 文字）')
   const fs = propOf(css, body, 'font-size')
   assert(fs !== null, '.pp-rail-label 缺 font-size')
-  assert(fs === '12px', '.pp-rail-label 字号应为 12px（var(--fs-12)，live-measure.md §6），实际 ' + fs)
+  assert(fs === '12px', '.pp-rail-label 字号应为 12px（var(--fs-12)），实际 ' + fs)
 })
 
-t('顶栏从 x=80 起：.pp-workbench-v2 首列 var(--rail-w) + .pp-workbench-main 居第二列（live-measure.md §6「顶栏从 x=80 开始」/ §8#14）', () => {
+t('顶栏列起点：.pp-workbench-v2 首列 var(--rail-w) + .pp-workbench-main 居第二列', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const rules = allRules(css)
@@ -539,7 +538,7 @@ t('顶栏从 x=80 起：.pp-workbench-v2 首列 var(--rail-w) + .pp-workbench-ma
   const cols = propOf(css, shell, 'grid-template-columns')
   assert(cols !== null, '.pp-workbench-v2 缺 grid-template-columns')
   assert(/var\(\s*--rail-w\s*\)/.test(cols),
-    '.pp-workbench-v2 首列应为 var(--rail-w)（图标轨 80px），实际 ' + cols)
+    '.pp-workbench-v2 首列应为 var(--rail-w)（图标轨列），实际 ' + cols)
   assert(/minmax\(\s*0\s*,\s*1fr\s*\)/.test(cols),
     '.pp-workbench-v2 第二列应为 minmax(0, 1fr)（主体列），实际 ' + cols)
   const main = ruleBody(rules, '.pp-workbench-main')
@@ -555,53 +554,53 @@ t('顶栏从 x=80 起：.pp-workbench-v2 首列 var(--rail-w) + .pp-workbench-ma
   const jsx = src.slice(rootAt)
   const railAt = jsx.indexOf('pp-rail')
   const mainAt = jsx.indexOf('pp-workbench-main')
-  assert(railAt >= 0, 'Body.js 未渲染 .pp-rail（live-measure.md §8#13 外层图标轨缺失 → 新增）')
+  assert(railAt >= 0, 'Body.js 未渲染 .pp-rail（外层图标轨）')
   assert(mainAt >= 0, 'Body.js 未渲染 .pp-workbench-main')
   assert(railAt < mainAt, 'Body.js 里 .pp-rail 必须排在 .pp-workbench-main 之前（grid 第一列）')
 })
 
-t('图标轨 5 项：Body.js 含 .pp-rail / .pp-rail-item / .pp-rail-label，且轨内遍历 NAV_GROUPS（live-measure.md §6 五项 / §8#13）', () => {
+t('图标轨 5 项：Body.js 含 .pp-rail / .pp-rail-item / .pp-rail-label，且轨内遍历 NAV_GROUPS（五项导航）', () => {
   const src = read(BODY_FILE)
   assert(src.length > 0, 'shell/Body.js 不存在')
   for (const need of ['pp-rail', 'pp-rail-item', 'pp-rail-label']) {
-    assert(src.includes(need), 'Body.js 未使用 .' + need + '（live-measure.md §6 外层图标轨）')
+    assert(src.includes(need), 'Body.js 未使用 .' + need + '（外层图标轨）')
   }
   const rootAt = src.lastIndexOf('pp-workbench-v2')
   assert(rootAt >= 0, 'Body.js 未渲染 .pp-workbench-v2 根节点')
   const railSeg = sliceBetween(src.slice(rootAt), 'pp-rail', 'pp-workbench-main')
   assert(railSeg.length > 0, 'Body.js 找不到「图标轨 → 主体列」源码段（轨必须排在主体列之前）')
   assert(/NAV_GROUPS\s*\.\s*map\s*\(/.test(railSeg),
-    '图标轨段未用 NAV_GROUPS.map 渲染五项（live-measure.md §6「接口管理 / 自动化测试 / 分享文档 / 请求历史 / 项目设置」）')
+    '图标轨段未用 NAV_GROUPS.map 渲染五项（接口管理 / 自动化测试 / 分享文档 / 请求历史 / 项目设置）')
 })
 
-t('两层骨架：Body.js 含 .pp-rail-item（层 1，button 标签）+ rail 浮层复用 .pp-menu（层 2），且不再有常驻 .pp-sider（live-measure.md §10）', () => {
+t('两层骨架：Body.js 含 .pp-rail-item（层 1，button 标签）+ rail 浮层复用 .pp-menu（层 2），且不再有常驻 .pp-sider', () => {
   const src = read(BODY_FILE)
   assert(src.length > 0, 'shell/Body.js 不存在')
-  // 层 1：外层 80px 图标轨项，live-measure.md §10 起是 <button>（点击开浮层，不再是 <a href> 直跳）
+  // 层 1：外层图标轨项是 <button>（点击开浮层，不再是 <a href> 直跳）
   assert(src.includes('pp-rail-item'), 'Body.js 缺 .pp-rail-item（层 1 图标轨项）')
   assert(/className="pp-rail-item"[\s\S]{0,80}type="button"/.test(src),
-    'Body.js 的 .pp-rail-item 应为 <button> 标签（live-measure.md §10 rail 项点击开二级浮层）')
+    'Body.js 的 .pp-rail-item 应为 <button> 标签（rail 项点击开二级浮层）')
   // 层 2：12 条路由改为 rail 项点击后的二级浮层，复用 MenuTree 的 .pp-menu
   assert(src.includes('pp-menu'), 'Body.js 缺 .pp-menu（层 2 浮层容器，复用 MenuTree）')
   const railSeg = sliceBetween(src, 'pp-rail', 'pp-workbench-main')
   assert(railSeg.length > 0, 'Body.js 找不到「图标轨 → 主体列」源码段')
   assert(railSeg.includes('MenuTree'),
-    '图标轨段未挂 MenuTree 浮层（live-measure.md §10「复用现有 MenuTree 三级浮层实现」）')
+    '图标轨段未挂 MenuTree 浮层（复用现有 MenuTree 三级浮层实现）')
   assert(railSeg.includes('railMenuItems'),
-    '图标轨段未用 railMenuItems 把该组路由折成浮层叶子（live-measure.md §10）')
-  // 防回潮：常驻侧栏整列已删除，Body.js 不得再出现这三个类（live-measure.md §10「删掉 .pp-sider 那一列」）
+    '图标轨段未用 railMenuItems 把该组路由折成浮层叶子')
+  // 防回潮：常驻侧栏整列已删除，Body.js 不得再出现这三个类
   for (const gone of ['pp-sider"', 'pp-sider ', 'pp-sider-group', 'pp-sider-item']) {
-    assert(!src.includes(gone), 'Body.js 仍有常驻侧栏类 ' + gone.trim() + '（live-measure.md §10 已删除，防回潮）')
+    assert(!src.includes(gone), 'Body.js 仍有常驻侧栏类 ' + gone.trim() + '（已删除，防回潮）')
   }
   // 注意：.pp-sider-title / .pp-sider-head / .pp-sider-tree 仍由 pages/components/PageSidebar.jsx 使用，
   // 属于页面左面板（唯一那列 270），不在本条的删除范围内。
 })
 
-t('树缩进 16px：FolderTree.jsx 带 data-depth，缩进步长解析为 16px（live-measure.md §7「缩进步长 16px」/ §8#16）', () => {
+t('树缩进 16px：FolderTree.jsx 带 data-depth，缩进步长解析为 16px（缩进步长 16px）', () => {
   const src = read(FOLDER_TREE_FILE)
   assert(src.length > 0, 'components/FolderTree.jsx 不存在')
-  assert(src.includes('data-depth'), 'FolderTree.jsx 缺 data-depth（live-measure.md §7 三层树需带层级）')
-  assert(/paddingLeft/.test(src), 'FolderTree.jsx 缺 paddingLeft 缩进（live-measure.md §7 缩进步长 16px）')
+  assert(src.includes('data-depth'), 'FolderTree.jsx 缺 data-depth（三层树需带层级）')
+  assert(/paddingLeft/.test(src), 'FolderTree.jsx 缺 paddingLeft 缩进（缩进步长 16px）')
   assert(/calc\(/.test(src), 'FolderTree.jsx 的缩进应为 calc(...)（16px 步长 × 层级）')
   const css = read(CSS_FILE)
   const stepTok = (/INDENT_STEP\s*=\s*'var\(\s*(--[\w-]+)\s*\)'/.exec(src)
@@ -609,49 +608,49 @@ t('树缩进 16px：FolderTree.jsx 带 data-depth，缩进步长解析为 16px�
   assert(stepTok, 'FolderTree.jsx 未用 var(--sp-N) 表达缩进步长')
   const px = resolveLen(css, 'var(' + stepTok + ')')
   assert(px === '16px',
-    '缩进步长应为 16px（live-measure.md §7「tX 93 → 109 → 141 → 157」/ §8#16），' + stepTok + ' 解析为 ' + px)
+    '缩进步长应为 16px（逐级 16px 递增），' + stepTok + ' 解析为 ' + px)
 })
 
-t('计数拼进标题：FolderTree.jsx 不用独立计数元素 .pp-tree-row-count（live-measure.md §7「计数 名称(数字) 直接拼在标题里」）', () => {
+t('计数拼进标题：FolderTree.jsx 不用独立计数元素 .pp-tree-row-count（计数 名称(数字) 直接拼在标题里）', () => {
   const src = read(FOLDER_TREE_FILE)
   assert(src.length > 0, 'components/FolderTree.jsx 不存在')
   // 只看代码行：顶部注释里保留旧类名说明不算违规（注释不是渲染）
   const code = src.split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n')
   assert(code.indexOf('pp-tree-row-count') < 0,
-    'FolderTree.jsx 仍用独立计数元素 .pp-tree-row-count（Apifox 实测计数直接拼进标题文本，live-measure.md §7）')
+    'FolderTree.jsx 仍用独立计数元素 .pp-tree-row-count（计数直接拼进标题文本）')
   // 「名称(N)」：标题里出现括号字面量或模板插值括号，说明计数已拼进文本
   const joined = /['"]\(['"]/.test(code) || /\(\s*\$\{/.test(code) || /\(\s*'\s*\+/.test(code)
-  assert(joined, 'FolderTree.jsx 未见「名称(N)」拼接（live-measure.md §7 计数拼进标题）')
+  assert(joined, 'FolderTree.jsx 未见「名称(N)」拼接（计数拼进标题）')
 })
 
-t('项目名行 40：.pp-sider-title 高度解析为 40px（live-measure.md §7「.container-Bxjone 254 × 40」/ §8#17）', () => {
+t('项目名行 40：.pp-sider-title 高度解析为 40px（项目名行 254 × 40）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const rules = allRules(css)
   const body = ruleBody(rules, '.pp-sider-title')
-  assert(body !== null, '.pp-sider-title 规则缺失（live-measure.md §7 侧栏第 1 行项目名 40 高 / §8#17）')
+  assert(body !== null, '.pp-sider-title 规则缺失（侧栏第 1 行项目名 40 高）')
   const h = propOf(css, body, 'height') || propOf(css, body, 'min-height')
   assert(h !== null, '.pp-sider-title 缺 height/min-height')
-  assert(h === '40px', '.pp-sider-title 高度应为 40px（live-measure.md §7 254 × 40），实际 ' + h)
+  assert(h === '40px', '.pp-sider-title 高度应为 40px（254 × 40），实际 ' + h)
 })
 
-/* ============ 12 页左面板统一（live-measure.md §9） ============ */
+/* ============ 12 页左面板统一 ============ */
 
 /** 12 条工作台路由（与 shell/Body.js 的 NAV_ROUTES 一致；sequence 不在导航里）。 */
 const ALL_PAGES = ['overview', 'doc', 'debug', 'mock', 'schema', 'env', 'history', 'test', 'import', 'flow', 'search', 'settings']
 const SIDEBAR_FILE = path.join(COMPONENTS, 'PageSidebar.jsx')
 
-t('PageSidebar 组件：导出 PageSidebar，源码含项目名行 / 滚动区 / 搜索行三段（live-measure.md §9「左面板结构恒定」）', () => {
+t('PageSidebar 组件：导出 PageSidebar，源码含项目名行 / 滚动区 / 搜索行三段（左面板结构恒定）', () => {
   const src = read(SIDEBAR_FILE)
   assert(src.length > 0, 'components/PageSidebar.jsx 不存在')
   assert(/export\s+function\s+PageSidebar\s*\(/.test(src), 'PageSidebar.jsx 未导出 PageSidebar 函数')
   for (const cls of ['pp-sider-title', 'pp-sider-tree', 'pp-sider-head']) {
     assert(src.includes(cls),
-      'PageSidebar.jsx 缺 .' + cls + '（live-measure.md §9：左面板 = 项目名行 40 + 滚动区 + 搜索行 32）')
+      'PageSidebar.jsx 缺 .' + cls + '（左面板 = 项目名行 40 + 滚动区 + 搜索行 32）')
   }
 })
 
-t('12 页左面板统一：每页 import PageSidebar 或含 .pp-sider-title（live-measure.md §9「每个页面都是三段式，左面板结构恒定」）', () => {
+t('12 页左面板统一：每页 import PageSidebar 或含 .pp-sider-title（每个页面都是三段式，左面板结构恒定）', () => {
   const fails = []
   for (const name of ALL_PAGES) {
     const file = path.join(PAGES, name + '.jsx')
@@ -664,7 +663,7 @@ t('12 页左面板统一：每页 import PageSidebar 或含 .pp-sider-title（li
   assert(fails.length === 0, fails.join(' | '))
 })
 
-t('.pp-panel 是 flex 纵向容器：display:flex + flex-direction:column（live-measure.md §9「.item1-A9VOau 只有 2 个直接子元素」上下两段）', () => {
+t('.pp-panel 是 flex 纵向容器：display:flex + flex-direction:column（只有 2 个直接子元素：上下两段）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const bodies = ruleBodies(allRules(css), '.pp-panel').join('\n')
@@ -673,7 +672,7 @@ t('.pp-panel 是 flex 纵向容器：display:flex + flex-direction:column（live
   assert(/flex-direction\s*:\s*column/.test(bodies), '.pp-panel 应为 flex-direction:column（上下两段）')
 })
 
-t('.pp-sider-tree 独立滚动：overflow-y:auto + flex:1（live-measure.md §9 滚动区 y97→1214 吃满项目名行以下）', () => {
+t('.pp-sider-tree 独立滚动：overflow-y:auto + flex:1（滚动区吃满项目名行以下）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const bodies = ruleBodies(allRules(css), '.pp-sider-tree').join('\n')
@@ -682,7 +681,7 @@ t('.pp-sider-tree 独立滚动：overflow-y:auto + flex:1（live-measure.md §9 
   assert(/flex\s*:\s*1\b/.test(bodies), '.pp-sider-tree 缺 flex:1（吃满项目名行以下剩余高度）')
 })
 
-t('搜索行吸顶：.pp-sider-tree > .pp-sider-head 为 position:sticky + top:0（live-measure.md §9 搜索行 32 在滚动区顶部）', () => {
+t('搜索行吸顶：.pp-sider-tree > .pp-sider-head 为 position:sticky + top:0（搜索行 32 在滚动区顶部）', () => {
   const css = read(CSS_FILE)
   assert(css.length > 0, 'design-tokens.css 不存在')
   const body = ruleBody(allRules(css), '.pp-sider-tree > .pp-sider-head')
@@ -693,7 +692,7 @@ t('搜索行吸顶：.pp-sider-tree > .pp-sider-head 为 position:sticky + top:0
   assert(top === '0' || top === '0px', '搜索行应为 top:0，实际 ' + top)
 })
 
-t('12 页渲染冒烟：每页根 data-page 存在，有左面板的页 .pp-panel 恰好 1 个（live-measure.md §9「左面板永远存在」）', async () => {
+t('12 页渲染冒烟：每页根 data-page 存在，有左面板的页 .pp-panel 恰好 1 个（左面板永远存在）', async () => {
   const fails = []
   for (const name of ALL_PAGES) {
     const entry = path.join(PAGES, name + '.jsx')
@@ -786,7 +785,7 @@ t('复选框统一 16×16：input[type=checkbox] 走 --icon（浏览器默认 13
   assert(bodies.includes('height: var(--icon)'), '复选框高度应为 var(--icon)（16px）')
 })
 
-t('唯一例外：胶囊 .pp-url-bar（32）内嵌控件高 24 = calc(--ctl-h - --sp-1*2)，仍由 token 推导（Apifox .url-col padding 4 同构）', () => {
+t('唯一例外：胶囊 .pp-url-bar（32）内嵌控件高 24 = calc(--ctl-h - --sp-1*2)，仍由 token 推导（内边距 4 同构）', () => {
   const css = read(CSS_FILE)
   const rules = allRules(css)
   const declOf = (sel, prop) => {

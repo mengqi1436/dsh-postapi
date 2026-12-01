@@ -1,13 +1,10 @@
-// env.jsx — 环境与变量页（对齐 Apifox 2.8.55「环境管理」：左环境列表 + 右编辑区 + 全局变量 + 优先级）
+// env.jsx — 环境与变量页（左环境列表 + 右编辑区 + 全局变量 + 优先级）
 // 自注册：模块求值期入队 __postapiQueue
 // 数据：api.storage.listProjects / getProject / saveEnvironment / deleteEnvironment / saveGlobals
-// Apifox 取证（.research/apifox/app/dist/renderer/locale.zh-CN.b5edca87b11f70ed.js 的 environment.* 键族）：
-//   环境 = 一组服务；每个环境带「前置 URL」（environment.preUrl / baseUrl）与变量表；
-//   变量表列取自 environment.title.variableName / variableType / variableInitialValue /
-//   variableCurrentValue / securityType / description；优先级见 environment.manageModal.tips。
-//   本插件契约 §2 只存 { key, value, enabled, secret }，故「初始值 / 当前值」合并为「值」一列，
+// 页面模型：环境 = 一组服务；每个环境带「前置 URL」与变量表；
+//   变量表列为变量名 / 类型 / 值 / 密钥 / 描述；优先级说明独立一块。
+//   本插件契约只存 { key, value, enabled, secret }，故「初始值 / 当前值」合并为「值」一列，
 //   「类型」按值推断后只读展示——不新增落盘字段，不伪造未存储的数据。
-// 视觉基线：docs/apifox-visual-parity-spec.md —— .pp-env-layout / .pp-tree-row / .pp-table / .pp-priority-*
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
@@ -32,7 +29,7 @@ const MOCK_PROJECT = {
   globals: { variables: [{ key: 'userAgent', value: 'postapi/0.1.0', enabled: true, secret: false }] },
 }
 
-/** 变量表列（Apifox 环境变量表顺序；初始值/当前值合并见文件头说明）。
+/** 变量表列（环境变量表顺序；初始值/当前值合并见文件头说明）。
  *  列宽不内联：唯一来源是 design-tokens.css 的 .pp-table.pp-table-vars th:nth-child(n)
  *  规则（32% / auto / --col-xs / --col-xs / --col-sm / --col-xs），页面只管列顺序与语义。 */
 const VAR_COLUMNS = [
@@ -44,7 +41,7 @@ const VAR_COLUMNS = [
   { key: 'op', label: '操作' },
 ]
 
-/** 右编辑区页签（Apifox 把「环境变量 / 全局变量」放同一页，优先级说明独立一块） */
+/** 右编辑区页签（「环境变量 / 全局变量」放同一页，优先级说明独立一块） */
 const ENV_TABS = [
   { id: 'env', label: '环境变量' },
   { id: 'globals', label: '全局变量' },
@@ -69,7 +66,7 @@ export function normalizeVars(list) {
     }))
 }
 
-/** 变量类型：按值推断（只读展示，Apifox environment.title.variableType 的位置）。 */
+/** 变量类型：按值推断（只读展示）。 */
 export function inferVarType(value, secret) {
   if (secret === true) return 'secret'
   const raw = String(value === undefined || value === null ? '' : value).trim()
@@ -179,7 +176,7 @@ export function EnvPage(props) {
   }, [])
 
   const envs = Array.isArray(project && project.environments) ? project.environments : []
-  // 左面板项目名行（live-measure §9 第 1 行）：优先用已载入项目名，回落项目下拉里的名字
+  // 左面板项目名行（左面板第 1 行）：优先用已载入项目名，回落项目下拉里的名字
   const projectName = (project && project.name) || (projects.find((p) => p.id === projectId) || {}).name || '默认项目'
   const draftVars = normalizeVars(draft && draft.variables)
 
@@ -323,7 +320,7 @@ export function EnvPage(props) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="env" ref={rootRef}>
-      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内 */}
       <div className="pp-split">
         <nav className="pp-panel pp-env-side" aria-label="环境列表">
           <div className="pp-sider-title">
@@ -386,7 +383,7 @@ export function EnvPage(props) {
         {/* 右列内容：环境编辑区（页签分区）。左环境列表已在 .pp-split 第一列 */}
         <div className="pp-env-layout">
           <div className="pp-env-main">
-            {/* 页内二级页签：48px（live-measure §2 .httpApi_tabConfig_container） */}
+            {/* 页内二级页签：48px */}
             <div className="pp-tabs pp-tabs-lg">
               {ENV_TABS.map((t) => (
                 <button key={t.id} className="pp-tab" data-active={envTab === t.id ? 'true' : 'false'}
@@ -431,7 +428,7 @@ export function EnvPage(props) {
                 </div>
                 <div className="pp-meta" style={{ marginTop: 'var(--sp-2)' }}>
                   仅启用的变量参与 {'{{key}}'} 替换；密钥变量以密码显示。「类型」按值推断只读展示，
-                  Apifox 的「初始值 / 当前值」在本插件契约里合并为「值」一列（单一存储值）。
+                  「初始值 / 当前值」在本插件契约里合并为「值」一列（单一存储值）。
                 </div>
               </div>
             ) : null}

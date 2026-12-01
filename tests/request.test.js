@@ -1,4 +1,4 @@
-/** T3 请求服务测试：契约 §2 §7。node:http 本地 echo server，不依赖外网。 */
+/** T3 请求服务测试：按契约约定。node:http 本地 echo server，不依赖外网。 */
 import assert from 'node:assert/strict'
 import http from 'node:http'
 import { once } from 'node:events'
@@ -44,7 +44,7 @@ async function withEchoServer(fn) {
 
 export const tests = [
   {
-    name: 'request: 前置脚本 pm.variables.set 的变量参与请求模板替换（Apifox 语义）',
+    name: 'request: 前置脚本 pm.variables.set 的变量参与请求模板替换（前置脚本语义）',
     fn: () => withEchoServer(async (svc, base) => {
       const res = await svc.send({
         method: 'GET',

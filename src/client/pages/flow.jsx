@@ -1,9 +1,7 @@
-// flow.jsx — 测试场景编排 / 时序图页（对齐 Apifox 2.8.55 async_test_scenario：
-//   左步骤列表（可增删改序，显示序号 / 起止方 / 消息 / 动作）+ 右时序画布 + 下方属性面板）
+// flow.jsx — 测试场景编排 / 时序图页（左步骤列表（可增删改序，显示序号 / 起止方 / 消息 / 动作）+ 右时序画布 + 下方属性面板）
 // 哲学：diagram-design 4/10 密度；steps > 9 显示拆分提示（超过即拆两张图）
-// 自注册；数据契约 §2 project.flow.steps（含可选 op/guard/divider/headline 扩展字段）
+// 自注册；数据契约：project.flow.steps（含可选 op/guard/divider/headline 扩展字段）
 // 编排结果真接 api.storage.saveFlow(projectId, flow) 落盘；api 缺失时用 localStorage 草稿兜底
-// 视觉基线：docs/apifox-visual-parity-spec.md —— .pp-flow-layout / .pp-flow-side / .pp-seq-wrap / .pp-flow-props
 import React, { useEffect, useRef, useState } from 'react'
 import { SequenceDiagram, exportSequenceSvg } from './sequence.jsx'
 import { applyTheme } from './theme.js'
@@ -25,7 +23,7 @@ export function collectActors(steps) {
   return out
 }
 
-// 文件内 mock（契约 §2 flow 结构；后两条带 alt 片段扩展字段）——仅在 api.storage 缺失时展示
+// 文件内 mock（flow 结构；后两条带 alt 片段扩展字段）——仅在 api.storage 缺失时展示
 const DEFAULT_STEPS = [
   { actor: '页面', action: 'call', target: 'Storage', message: 'loadProject', note: '' },
   { actor: 'Storage', action: 'return', target: '页面', message: 'project', note: '' },
@@ -219,7 +217,7 @@ export function FlowPage(props) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="flow" ref={rootRef}>
-      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内 */}
       <div className="pp-split">
         <nav className="pp-panel pp-flow-side" aria-label="步骤列表">
           <div className="pp-sider-title">
@@ -293,7 +291,7 @@ export function FlowPage(props) {
           </div>
         )}
 
-        {/* Apifox 测试场景同构：左侧步骤列表（可增删改序）+ 右侧时序画布 + 下方属性面板 */}
+        {/* 页面布局：左侧步骤列表（可增删改序）+ 右侧时序画布 + 下方属性面板 */}
         {/* 右列内容：时序画布 + 属性面板。左步骤列表已在 .pp-split 第一列 */}
         <div className="pp-flow-layout">
 

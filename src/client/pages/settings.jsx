@@ -1,12 +1,9 @@
-// settings.jsx — 项目设置页（对齐 Apifox 2.8.55「项目设置」：左菜单 + 右分组表单）
+// settings.jsx — 项目设置页（左菜单 + 右分组表单）
 // 自注册：模块求值期入队 __postapiQueue
 // 存储路径由 host 构造参数注入（页面只读展示）；其余设置经 api.storage.saveProjectSettings 落盘
-// Apifox 取证（.research/apifox/app/dist/renderer/async_panel_settings.b8c96200.css）：
-//   .formItem-LC5_OA 行间距 16、.title-BHDEFI 组标题 14/500、.description-wJZyFP 组说明 14 次级色，
-//   每组是「标题 → 说明 → 若干表单行」；左侧是分组菜单（.pp-settings-menu）。
-// live-measure.md §9：左面板 270px（--sider-w）、项目名行 40（--ctl-h-lg）、搜索行 32（--ctl-h）、
+// 组结构：每组是「标题 → 说明 → 若干表单行」；左侧是分组菜单（.pp-settings-menu）。
+// 尺寸基线：左面板 270px（--sider-w）、项目名行 40（--ctl-h-lg）、搜索行 32（--ctl-h）、
 //   树/菜单行 29px（--tree-row-h）、分组行 35px（--tree-group-h）。
-// 视觉基线：docs/apifox-research/live-measure.md —— .pp-split / .pp-sider-head / .pp-settings-group
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme, readLocale, readTheme, saveLocale, saveTheme } from './theme.js'
 
@@ -74,7 +71,7 @@ export function SettingsPage(props) {
   const [isMock, setIsMock] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  // 默认「全部设置」：一屏看到所有分组（Apifox 左菜单点某项只显示该项，这里保留切换能力）
+  // 默认「全部设置」：一屏看到所有分组（左菜单点某项只显示该项，这里保留切换能力）
   const [group, setGroup] = useState('all')
   const [menuFilter, setMenuFilter] = useState('')
 
@@ -183,10 +180,9 @@ export function SettingsPage(props) {
 
   return (
     <div className="pp-scope pp-page-flush" data-page="settings" ref={rootRef}>
-      {/* 两栏标准形态（live-measure §9）：左面板 270 通高整列 + 右列内容，页头在右列内。
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内。
           与 overview / doc / debug / history / search 五页逐字同构——
-          此前 settings 是「页头横跨全宽 + 页头下才是两栏」，左面板从 y195 才开始，
-          与 Apifox「左面板 y41 通高」不符。 */}
+          此前 settings 是「页头横跨全宽 + 页头下才是两栏」，左面板从 y195 才开始。 */}
       <div className="pp-split">
         <nav className="pp-panel" aria-label="设置分组">
           <div className="pp-sider-title">
