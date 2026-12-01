@@ -2,6 +2,16 @@
 
 本项目版本遵循语义化版本；发布包见 https://www.npmjs.com/package/dsh-postapi 。
 
+## 0.3.1 — Apifox 版权注释清理
+
+### 变更
+
+- **移除 Apifox 溯源注释与文案**：源码中标注 Apifox 设计来源的注释与 UI 文案全部清理，保留功能性导入互操作（Apifox JSON 导入链路不变）；ParamTable 的 datalist/Fragment 结构与外框样式注释融合保留。
+
+### 测试
+
+- 合并后 500 用例 + 30 冒烟全过，dist/client.js 同步重建。
+
 ## 0.3.0 — 全页面重构 + 模型工具 + 宿主 inject 修复
 
 ### 新增
