@@ -2,6 +2,52 @@
 
 本项目版本遵循语义化版本；发布包见 https://www.npmjs.com/package/dsh-postapi 。
 
+## 0.3.0 — 全页面重构 + 模型工具 + 宿主 inject 修复
+
+### 新增
+
+- **模型工具 `PostAPI`**（`src/host/agent-tool.js`，经 `ctx.tools.register` 暴露）：11 个 action —— `list_projects` / `get_project` / `create_project` / `list_endpoints` / `get_endpoint` / `create_endpoint` / `update_endpoint` / `delete_endpoint` / `create_folder` / `import_openapi` / `send_request`。agent 可直接建接口落盘，返回体不含全量 endpoint body。
+- **样式类 `design-tokens.css` 扩到 493 个 `.pp-*`**：骨架页签激活态/竖线、调试台 URL 胶囊行与发送组、文档编辑器外壳、测试工具条与状态胶囊、场景页签条与 CLI 块、设置菜单与列表、环境条目与色块等。
+- 尺寸 token `--tabbar-lg: 48px`、`--toolbar-h: 50px`。
+
+### 变更
+
+- **总览页结构重建**：统计卡（24px 大数字 + 四块统计）、模块计数条（接口/文档/模型/单接口用例/场景用例）、右栏 6 动作、三张功能卡。
+- **当前项目默认空**：所有页面不再预填 `proj_demo01`，也不再自动打开列表首项；由用户在下拉里选择或点「打开」。
+- 接口文档 / 调试 / Mock / 环境 / 数据模型 / 历史 / 测试 / 导入导出 / 场景编排 / 搜索 / 设置 十一页结构重排。
+- `#/debug/:endpointId` 成为参数路由（此前只能靠 localStorage 传目标）。
+
+### 修复
+
+- **宿主加载即抛 `cannot get property "tools" without inject`（整插件异常）**：`src/host/index.js` 的 `inject` 清单缺 `tools`，cordis 受控 ctx 读取未声明属性直接抛错，`?.`/`if` 守卫拦不住；清单补入 `tools`（对齐 dsh-db-tool `lib/index.ts:75` 生产形态），新增 6 例受控 ctx 回归测试固化根因复现。取证与验证见 `docs/rootcause-tools-inject.md` / `docs/verify-tools-inject.md`。
+- **`index.json` 的 `updatedAt` 建项后永不更新**：`listProjects()` 是项目列表唯一读源，导致侧栏时间永远是建项时间。`saveProject` 现在同步索引条目。
+- **v1 索引升级写覆盖并发写（丢写）**：升级写挪进队列并重读磁盘，不再用陈旧快照回写。
+- **桥的 6 条老路由缺 `projectId` 返回 500**：`renameProject` / `deleteProject` / `saveEndpoint` / `deleteEndpoint` / `saveFolder` / `deleteFolder` 改为 400 `INVALID_ARGUMENT`。
+- **文档页空接口崩溃**：`ep` 为 null 时四个视图在 return 前构造 JSX 直接抛错，已加守卫。
+- `heights.test.js` 8 处历史告警清零（图标/滚动条/菜单行 token 纳入白名单），150 checks 全 PASS。
+
+### 验证
+
+- `node tests/run.js`：500 通过 / 0 失败（26 套件 = master 0.2.1 的 23 套 + 本线新增 debug-parity / live-parity / host-inject）
+- `node scripts/smoke-host.mjs`：30 项冒烟全过
+- `npm run retest`：90 项端到端对比断言全过（合并 0.2.1 功能线后复跑）
+## 0.2.1 — 全功能复测对比（压力 + 异变）修复
+
+### 修复
+
+- **Mock 接口级规则生效**：mock 页保存的 `endpoint.mock.rules` 此前被服务端忽略（只读项目级 `project.mocks`），现规则双来源合并；`endpoint.mock.enabled=false` 时接口级规则跳过。（复测域 10 + host-runtime 新增 2 用例）
+- **前置脚本变量参与请求**：`pm.variables.set` 设置的变量现在参与本次请求的 URL/params/headers/body 模板替换（先跑前置脚本再定稿请求的语义），脚本变量按 local 最高优先级。（request 新增用例）
+- **坏 JSON body → 400**：桥层非法 JSON / 非 JSON 对象 / 超 2MB 请求体由 500 INTERNAL 修正为 400 INVALID_ARGUMENT（契约 §5 参数错误）。（bridge 用例按契约更新）
+- **历史追加热路径**：`appendHistory` 不再全量 normalize 项目，`historyLimit` 轻量读取 + 进程内缓存（saveProjectSettings/deleteProject 失效）。5000 接口项目 1200 次追加 160.6s → 1.9s（83×）。（storage 新增用例）
+- **Mock 服务并发**：项目读取加 300ms TTL 缓存 + single-flight 合并并发加载（规则改动 300ms 内可见）。5000 接口项目 500 并发 mock 请求 114.7s → 6.5s（17.7×）。
+
+### 测试与工具
+
+- 新增 `npm run retest`（`scripts/parity-retest.mjs`）：对照 feature-matrix 18 功能域 + 桥契约的 90 项端到端断言（真实落盘 + 本地 HTTP/WS 目标服务）。
+- 新增 `npm run stress`（`scripts/stress-test.mjs`）：16 项阈值压测（5000 接口导入/导出/搜索、并发写、Mock 500 并发、20MB 截断、WS 洪泛、深嵌套 Schema、SQLite 万行、沙箱并发）。
+- 新增 `npm run mutation`（`scripts/mutation-test.mjs`）：`src/host` 核心逻辑异变测试（等价变异 + 全套测试验证击杀），总分门槛 60%；首次实测 330 变异体全部击杀（100%）。
+- 套件用例 338 → 342；报告见 `docs/full-parity-retest.md`。
+
 ## 0.2.0 — 功能对齐补齐与逐页功能测试
 
 ### 功能
@@ -15,7 +61,7 @@
 
 - 套件新增 host-grpc / host-drivers 等测试，用例 338 → 413；冒烟 30 项全过；dist/client.js 同步重建。
 
-## 0.1.0 — 核心功能对标 Apifox（WebSocket 调试 / 数据库操作 / Apifox·YApi 导入）
+## 0.1.0 — WebSocket 调试 / 数据库操作 / Apifox·YApi 导入
 
 ### 功能
 
@@ -31,7 +77,7 @@
 
 ## 0.0.1 — 首个 Demo 版本
 
-**定位**：DeepSeek Harness 插件，在官方右侧栏内复刻 Apifox 的接口工作区。数据以 JSON 落盘本地，不依赖云端账号。
+**定位**：DeepSeek Harness 插件，在官方右侧栏内提供接口工作区。数据以 JSON 落盘本地，不依赖云端账号。
 
 ### 功能
 

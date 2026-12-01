@@ -1,8 +1,7 @@
-// flow.jsx — 流程图页（Apifox 工作台：时序图容器 + 步骤编排表 + 拆分提示）
+// flow.jsx — 测试场景编排 / 时序图页（左步骤列表（可增删改序，显示序号 / 起止方 / 消息 / 动作）+ 右时序画布 + 下方属性面板）
 // 哲学：diagram-design 4/10 密度；steps > 9 显示拆分提示（超过即拆两张图）
-// 自注册；数据契约 §2 project.flow.steps（含可选 op/guard/divider/headline 扩展字段）
+// 自注册；数据契约：project.flow.steps（含可选 op/guard/divider/headline 扩展字段）
 // 编排结果真接 api.storage.saveFlow(projectId, flow) 落盘；api 缺失时用 localStorage 草稿兜底
-// 视觉基线：docs/apifox-design-spec.md —— .pp-seq-wrap / .pp-table / .pp-split-hint
 import React, { useEffect, useRef, useState } from 'react'
 import { SequenceDiagram, exportSequenceSvg } from './sequence.jsx'
 import { applyTheme } from './theme.js'
@@ -24,7 +23,7 @@ export function collectActors(steps) {
   return out
 }
 
-// —— mock flow（契约 §2 flow 结构；后两条带 alt 片段扩展字段）——
+// 文件内 mock（flow 结构；后两条带 alt 片段扩展字段）——仅在 api.storage 缺失时展示
 const DEFAULT_STEPS = [
   { actor: '页面', action: 'call', target: 'Storage', message: 'loadProject', note: '' },
   { actor: 'Storage', action: 'return', target: '页面', message: 'project', note: '' },
@@ -87,14 +86,16 @@ export function FlowPage(props) {
   const svgRef = useRef(null)
   const api = (props && props.api) || (typeof window !== 'undefined' ? window.__postapiApi : undefined)
   const storage = api && api.storage
-  const [projects, setProjects] = useState([{ id: 'proj_demo01', name: '订单中心' }])
-  const [projectId, setProjectId] = useState('proj_demo01')
-  const [flowName, setFlowName] = useState('接口调试时序')
-  const [steps, setSteps] = useState(() => loadDraft() || DEFAULT_STEPS)
+  // 默认态：项目列表为空、当前项目为空；无 api 时用文件内 mock 步骤（标注示例数据）
+  const [projects, setProjects] = useState([])
+  const [projectId, setProjectId] = useState('')
+  const [flowName, setFlowName] = useState('')
+  const [steps, setSteps] = useState([])
   const [isMock, setIsMock] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [activeIdx, setActiveIdx] = useState(0)
+  const [stepFilter, setStepFilter] = useState('')
   // 两段式删除（与 history 清空同款交互，不引弹窗）：第一次点标记待确认，误触有草稿兜底
   const [pendingDel, setPendingDel] = useState(false)
   const pickStep = (idx) => { setActiveIdx(idx); setPendingDel(false) }
@@ -104,27 +105,50 @@ export function FlowPage(props) {
     saveDraft(steps)
   }, [steps])
 
-  // 项目列表 + 当前项目 flow 载入（api 缺失时保持 mock 与草稿）
+  const applyMock = () => {
+    setIsMock(true)
+    setProjects([{ id: 'flow_sample_project', name: '示例项目' }])
+    setSteps(loadDraft() || DEFAULT_STEPS)
+    setFlowName('示例时序')
+    setActiveIdx(0)
+  }
+
+  const loadProject = async (id) => {
+    if (!storage || typeof storage.getProject !== 'function') { applyMock(); return }
+    if (!id) { setSteps([]); return }
+    try {
+      const loaded = await storage.getProject(id)
+      const flow = loaded && loaded.flow
+      if (flow && Array.isArray(flow.steps) && flow.steps.length > 0) {
+        setSteps(normalizeSteps(flow.steps))
+        setFlowName(flow.name || '')
+        setActiveIdx(0)
+        setIsMock(false)
+      } else {
+        setSteps([])
+        setFlowName('')
+        setActiveIdx(0)
+        setIsMock(false)
+      }
+    } catch (err) {
+      setError('加载项目失败：' + errText(err))
+    }
+  }
+
   useEffect(() => {
     const boot = async () => {
-      if (!storage || typeof storage.listProjects !== 'function') return
+      if (!storage || typeof storage.listProjects !== 'function') { applyMock(); return }
       try {
         const list = await storage.listProjects()
         if (Array.isArray(list) && list.length > 0) {
           setProjects(list)
           setProjectId(list[0].id)
-          setIsMock(false)
-          if (typeof storage.getProject === 'function') {
-            const loaded = await storage.getProject(list[0].id)
-            const flow = loaded && loaded.flow
-            if (flow && Array.isArray(flow.steps) && flow.steps.length > 0) {
-              setSteps(normalizeSteps(flow.steps))
-              setFlowName(flow.name || '接口调试时序')
-            }
-          }
+          await loadProject(list[0].id)
+          return
         }
+        setIsMock(false)
       } catch (err) {
-        setError('加载项目失败：' + errText(err))
+        setError('加载项目列表失败：' + errText(err))
       }
     }
     boot()
@@ -148,29 +172,12 @@ export function FlowPage(props) {
   }
   const remove = (i) => { setSteps(steps.filter((_, idx) => idx !== i)); setNotice('') }
   const add = () => {
-    setSteps(steps.concat([{ actor: '页面', action: 'call', target: 'Storage', message: '', note: '' }]))
+    const actors = collectActors(steps)
+    setSteps(steps.concat([{
+      actor: actors[0] || '页面', action: 'call', target: actors[1] || 'Storage', message: '', note: '',
+    }]))
+    setActiveIdx(steps.length)
     setNotice('')
-  }
-
-  const reloadProject = async (id) => {
-    if (!storage || typeof storage.getProject !== 'function') {
-      setError('当前桥未提供 api.storage.getProject')
-      return
-    }
-    setError('')
-    try {
-      const loaded = await storage.getProject(id)
-      const flow = loaded && loaded.flow
-      if (flow && Array.isArray(flow.steps)) {
-        setSteps(normalizeSteps(flow.steps))
-        setFlowName(flow.name || '接口调试时序')
-        setNotice('已载入项目流程图：' + (flow.name || '未命名'))
-      } else {
-        setNotice('该项目尚无流程图，可编辑后保存')
-      }
-    } catch (err) {
-      setError('载入流程图失败：' + errText(err))
-    }
   }
 
   const persist = async () => {
@@ -179,6 +186,7 @@ export function FlowPage(props) {
       return
     }
     setError('')
+    setNotice('')
     try {
       const payload = flowPayload(flowName, steps)
       await storage.saveFlow(projectId, payload)
@@ -208,53 +216,25 @@ export function FlowPage(props) {
   const actors = collectActors(steps)
 
   return (
-    <div className="pp-scope pp-page" data-page="flow" ref={rootRef}>
-      <div className="pp-overview-head">
-        <span className="pp-overview-title">流程图</span>
-        <div className="pp-overview-actions">
-          {/* 项目切换 32px 档放页头：与 history/test 页同律（工具条只留次级操作） */}
-          <select className="pp-select" value={projectId}
-            onChange={(e) => { setProjectId(e.target.value); reloadProject(e.target.value) }}>
-            {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
-          </select>
-          <span className="pp-pill">{steps.length} 步 · {actors.length} 参与方</span>
-          <button className="pp-btn pp-btn-primary" onClick={persist}>保存到项目</button>
-        </div>
-      </div>
-      <div className="pp-overview-content">
-        <div className="pp-toolbar">
-          <input className="pp-input pp-input-sm pp-flow-name" value={flowName}
-            placeholder="图名"
-            onChange={(e) => { setFlowName(e.target.value); setNotice('') }} />
-          <span className="pp-toolbar-spacer" />
-          <button className="pp-btn pp-btn-sm" onClick={exportSvg}>导出 SVG</button>
-          <button className="pp-btn pp-btn-sm" onClick={copyJson}>复制 JSON</button>
-
-          <span className="pp-meta">
-            {isMock
-              ? '示例数据 — api.storage.saveFlow 不可用，编排结果仅存本地草稿（' + DRAFT_KEY + '）'
-              : '数据来源：api.storage（getProject / saveFlow）'}
-          </span>
-        </div>
-        {error ? <p className="pp-error-text">{error}</p> : null}
-        {notice ? <p className="pp-note pp-note-ok">{notice}</p> : null}
-
-        {overBudget && (
-          <div className="pp-split-hint">
-            当前 {steps.length} 步，超过 9 步密度预算（4/10）——建议拆分为「主流程」与「分支/异常」两张图
+    <div className="pp-scope pp-page-flush" data-page="flow" ref={rootRef}>
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      <div className="pp-split">
+        <nav className="pp-panel pp-flow-side" aria-label="步骤列表">
+          <div className="pp-sider-title">
+            <span className="pp-sider-title-name">{flowName || '未命名场景'}</span>
+            <span className="pp-sider-title-tag">{steps.length} 步</span>
           </div>
-        )}
-
-        {/* Apifox 测试场景同构：左侧步骤列表（可增删改序）+ 右侧时序画布。
-            画布常驻可见，改任一步即时重绘；选中步骤在下方属性面板编辑。 */}
-        <div className="pp-flow-layout">
-          <nav className="pp-panel pp-flow-side" aria-label="步骤列表">
-            <div className="pp-flow-side-head">
-              <span className="pp-card-title">步骤</span>
-              <button className="pp-btn pp-btn-sm pp-btn-ghost pp-btn-accent" onClick={add}>+ 添加</button>
+          <div className="pp-sider-tree">
+            <div className="pp-sider-head">
+              <input className="pp-input pp-input-sm" placeholder="搜索步骤" value={stepFilter}
+                onChange={(e) => setStepFilter(e.target.value)} />
+              <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={add}>+ 添加</button>
             </div>
             <div className="pp-flow-steps">
-              {steps.map((s, i) => (
+            {steps.map((s, i) => {
+              const kw = stepFilter.trim()
+              if (kw && !String(s.message || '').includes(kw) && !String(s.actor || '').includes(kw)) return null
+              return (
                 <div key={i} className="pp-flow-step" data-active={i === activeIdx ? 'true' : 'false'}
                   onClick={() => pickStep(i)}>
                   <span className="pp-flow-step-no">{i + 1}</span>
@@ -264,12 +244,56 @@ export function FlowPage(props) {
                   </div>
                   <span className="pp-flow-step-act">{s.action}</span>
                 </div>
-              ))}
+              )
+            })}
               {steps.length === 0 ? (
                 <EmptyState text="暂无步骤" hint="点上方「+ 添加」开始编排" />
               ) : null}
             </div>
-          </nav>
+          </div>
+        </nav>
+
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
+      <div className="pp-overview-head">
+        <span className="pp-overview-title">流程图</span>
+        <div className="pp-overview-actions">
+          {/* 项目切换 32px 档放页头：与 history/test 页同律（工具条只留次级操作） */}
+          <select className="pp-select pp-input-sm" value={projectId}
+            onChange={(e) => { const v = e.target.value; setProjectId(v); loadProject(v) }}>
+            <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
+          </select>
+          <span className="pp-pill">{steps.length} 步 · {actors.length} 参与方</span>
+          <button className="pp-btn pp-btn-primary" onClick={persist}>保存到项目</button>
+        </div>
+      </div>
+      <div className="pp-overview-content">
+        <div className="pp-toolbar">
+
+          <input className="pp-input pp-input-sm pp-flow-name" value={flowName}
+            placeholder="场景名（如：下单主流程）"
+            onChange={(e) => { setFlowName(e.target.value); setNotice('') }} />
+          <span className="pp-toolbar-spacer" />
+          <button className="pp-btn pp-btn-sm" onClick={exportSvg}>导出 SVG</button>
+          <button className="pp-btn pp-btn-sm" onClick={copyJson}>复制 JSON</button>
+        </div>
+        <div className="pp-meta pp-flow-source">
+          {isMock
+            ? '示例数据 — api.storage 不可用，以下步骤为文件内 mock，编排结果仅存本地草稿（' + DRAFT_KEY + '）'
+            : '数据来源：api.storage（getProject / saveFlow）'}
+        </div>
+        {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
+        {notice ? <div className="pp-note pp-note-ok">{notice}</div> : null}
+
+        {overBudget && (
+          <div className="pp-split-hint">
+            当前 {steps.length} 步，超过 9 步密度预算（4/10）——建议拆分为「主流程」与「分支/异常」两张图
+          </div>
+        )}
+
+        {/* 页面布局：左侧步骤列表（可增删改序）+ 右侧时序画布 + 下方属性面板 */}
+        {/* 右列内容：时序画布 + 属性面板。左步骤列表已在 .pp-split 第一列 */}
+        <div className="pp-flow-layout">
 
           <div className="pp-flow-main">
             {/* 画布只用 .pp-seq-wrap（与 .pp-flow-canvas 重复的两套样式已合并到一处） */}
@@ -292,31 +316,31 @@ export function FlowPage(props) {
                 <div className="pp-card-title">步骤 {activeIdx + 1}</div>
                 <div className="pp-flow-prop-grid">
                   <label className="pp-form-label">发起方</label>
-                  <input className="pp-input pp-input-sm" value={active.actor}
+                  <input className="pp-input" value={active.actor}
                     list="pp-flow-actors" onChange={(e) => update(activeIdx, { actor: e.target.value })} />
                   <label className="pp-form-label">动作</label>
-                  <select className="pp-select pp-input-sm" value={active.action}
+                  <select className="pp-select" value={active.action}
                     onChange={(e) => update(activeIdx, { action: e.target.value })}>
                     {ACTIONS.map((a) => <option key={a} value={a}>{ACTION_LABEL[a] || a}</option>)}
                   </select>
                   <label className="pp-form-label">接收方</label>
-                  <input className="pp-input pp-input-sm" value={active.target || ''}
+                  <input className="pp-input" value={active.target || ''}
                     list="pp-flow-actors" onChange={(e) => update(activeIdx, { target: e.target.value })} />
                   <label className="pp-form-label">消息</label>
-                  <input className="pp-input pp-input-sm pp-input-mono" value={active.message || ''}
+                  <input className="pp-input pp-input-mono" value={active.message || ''}
                     onChange={(e) => update(activeIdx, { message: e.target.value })} />
                   <label className="pp-form-label">备注</label>
-                  <input className="pp-input pp-input-sm" value={active.note || ''}
+                  <input className="pp-input" value={active.note || ''}
                     onChange={(e) => update(activeIdx, { note: e.target.value })} />
                   <label className="pp-form-label">分支</label>
                   <div className="pp-flow-prop-row">
-                    <select className="pp-select pp-input-sm" value={active.op || ''}
+                    <select className="pp-select" value={active.op || ''}
                       onChange={(e) => update(activeIdx, { op: e.target.value || undefined })}>
                       <option value="">（无）</option>
                       <option value="alt">alt 条件分支</option>
                       <option value="opt">opt 可选片段</option>
                     </select>
-                    <input className="pp-input pp-input-sm pp-input-mono" value={active.guard || ''}
+                    <input className="pp-input pp-input-mono" value={active.guard || ''}
                       placeholder="[条件]"
                       onChange={(e) => update(activeIdx, { guard: e.target.value || undefined })} />
                   </div>
@@ -354,6 +378,8 @@ export function FlowPage(props) {
               </div>
             )}
           </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>

@@ -1,14 +1,14 @@
-// import.jsx — 导入导出 + 代码生成页（Apifox 工作台：导入卡片 + 导出按钮组 + 结果 pre）
+// import.jsx — 导入 / 导出 / 代码生成（页签分区（导入 / 导出 / 代码生成）+ 左格式列表 + 右内容，导入分「解析预览 → 保存到项目」两步）
 // 自注册：模块求值期入队 __postapiQueue
 // 数据：api.import.{openapi,postman,apifox,yapi,har,curl} / api.export.{openapi,postman,har,markdown} / api.codegen.run
+//      api.storage.listProjects / getProject / importBundle
 // 失败页面内显示错误文案（不弹窗）；结果统一渲染到可复制的 pre 块
-// 视觉基线：docs/apifox-design-spec.md —— .pp-card / .pp-btn 按钮组 / .pp-pre / .pp-select
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['import', ImportPage]) // 注册表就绪前入队
 
-/** 顶部页签（Apifox「导入导出数据」把导入 / 导出分成两页，代码生成单列一块） */
+/** 顶部页签（导入 / 导出 / 代码生成三分区） */
 const IO_TABS = [
   { id: 'import', label: '导入' },
   { id: 'export', label: '导出' },
@@ -24,12 +24,12 @@ const PH_APIFOX = ['{', '  "name": "Apifox 导出的项目",', '  "apiCollection
 const PH_YAPI = ['{', '  "name": "YApi 项目",', '  "list": [ { "title": "接口", "path": "/api/x", "method": "GET" } ]', '}'].join('\n')
 
 const IMPORT_KINDS = [
-  { id: 'openapi', label: 'OpenAPI / Swagger', hint: '粘贴 OpenAPI 3 或 Swagger 2 JSON/YAML 文本', placeholder: PH_OPENAPI },
-  { id: 'postman', label: 'Postman', hint: '粘贴 Postman Collection v2.1 JSON 文本', placeholder: PH_POSTMAN },
-  { id: 'apifox', label: 'Apifox JSON', hint: '粘贴 Apifox 导出的项目 JSON（apiCollection / items 树与 models 模型）', placeholder: PH_APIFOX },
-  { id: 'yapi', label: 'YApi', hint: '粘贴 YApi 数据管理导出的 JSON（list 接口数组）', placeholder: PH_YAPI },
-  { id: 'har', label: 'HAR', hint: '粘贴浏览器导出的 HAR JSON 文本', placeholder: PH_HAR },
-  { id: 'curl', label: 'cURL', hint: '粘贴 cURL 命令（可多条，逐行）', placeholder: PH_CURL },
+  { id: 'openapi', label: 'OpenAPI / Swagger', hint: '粘贴或选择 OpenAPI 3 / Swagger 2 JSON 文档', placeholder: PH_OPENAPI, accept: '.json,.yaml,.yml' },
+  { id: 'postman', label: 'Postman', hint: '粘贴或选择 Postman Collection v2.1 JSON', placeholder: PH_POSTMAN, accept: '.json' },
+  { id: 'apifox', label: 'Apifox JSON', hint: '粘贴或选择 Apifox 导出的项目 JSON（apiCollection / items 树与 models 模型）', placeholder: PH_APIFOX, accept: '.json' },
+  { id: 'yapi', label: 'YApi', hint: '粘贴或选择 YApi 数据管理导出的 JSON（list 接口数组）', placeholder: PH_YAPI, accept: '.json' },
+  { id: 'har', label: 'HAR', hint: '粘贴或选择浏览器导出的 HAR JSON', placeholder: PH_HAR, accept: '.json,.har' },
+  { id: 'curl', label: 'cURL', hint: '粘贴 cURL 命令（可多条，逐行）', placeholder: PH_CURL, accept: '.txt,.sh' },
 ]
 
 const EXPORT_KINDS = [
@@ -50,10 +50,10 @@ const LANGS = [
   { id: 'csharp', label: 'C#' },
 ]
 
+// 文件内 mock：仅在 api.* 缺失时用于渲染结构示例
 const MOCK_CURL = "curl -X GET 'https://api.example.test/api/v1/orders?page=1' -H 'Accept: application/json'"
-
 const MOCK_ENDPOINT = {
-  id: 'ep_1001', name: '查询订单列表', method: 'GET', url: 'https://api.example.test/api/v1/orders',
+  id: 'ep_sample01', name: '查询订单列表', method: 'GET', url: 'https://api.example.test/api/v1/orders',
   params: [{ key: 'page', value: '1', enabled: true }],
   headers: [{ key: 'Accept', value: 'application/json', enabled: true }],
   body: { type: 'none', content: '' },
@@ -90,8 +90,9 @@ export function ImportPage(props) {
   const rootRef = useRef(null)
   const api = (props && props.api) || (typeof window !== 'undefined' ? window.__postapiApi : undefined)
   const storage = api && api.storage
-  const [projects, setProjects] = useState([{ id: 'proj_demo01', name: '订单中心' }])
-  const [projectId, setProjectId] = useState('proj_demo01')
+  // 默认态：项目列表为空、当前项目为空（用户自己选）
+  const [projects, setProjects] = useState([])
+  const [projectId, setProjectId] = useState('')
   const [isMock, setIsMock] = useState(true)
   const [error, setError] = useState('')
   // 动作反馈（导入/导出/生成/复制）：挂在 io-main 内贴着触发按钮，不再上翻整页找结果
@@ -99,17 +100,20 @@ export function ImportPage(props) {
   const [notice, setNotice] = useState('')
   const [ioTab, setIoTab] = useState('import')
   const [importKind, setImportKind] = useState('openapi')
-  const [importText, setImportText] = useState(MOCK_CURL)
+  const [importText, setImportText] = useState('')
   const [importOut, setImportOut] = useState('')
   // 最近一次导入的 bundle（folders/endpoints/schemas 骨架），供「保存到项目」真正落盘
   const [bundle, setBundle] = useState(null)
+  const [fileName, setFileName] = useState('')
   const [exportKind, setExportKind] = useState('openapi')
   const [exportOut, setExportOut] = useState('')
   const [lang, setLang] = useState('curl')
   const [codeOut, setCodeOut] = useState('')
   const [busy, setBusy] = useState(false)
+  // 左面板搜索（搜索行 56）：按格式 / 语言名过滤当前页签的列表
+  const [formatFilter, setFormatFilter] = useState('')
 
-  useEffect(() => applyTheme(rootRef.current), [])
+  useEffect(() => { applyTheme(rootRef.current) }, [])
 
   // 顶栏「新建 → 导入」菜单落地：#/import?kind=<id> 预选导入格式（未知 kind 忽略）
   useEffect(() => {
@@ -122,12 +126,16 @@ export function ImportPage(props) {
 
   useEffect(() => {
     const boot = async () => {
-      if (!storage || typeof storage.listProjects !== 'function') return
+      if (!storage || typeof storage.listProjects !== 'function') {
+        setIsMock(true)
+        return
+      }
       try {
         const list = await storage.listProjects()
         if (Array.isArray(list) && list.length > 0) {
           setProjects(list)
-          setProjectId(list[0].id)
+          setIsMock(false)
+        } else {
           setIsMock(false)
         }
       } catch (err) {
@@ -141,7 +149,30 @@ export function ImportPage(props) {
     setImportKind(id)
     setImportOut('')
     setBundle(null)
+    setFileName('')
+    setError('')
     setActionError('')
+    setNotice('')
+  }
+
+  // 文件选择：读文本进 textarea（导入支持「粘贴」与「选文件」两种入口）
+  const pickFile = (file) => {
+    if (!file) return
+    const reader = typeof FileReader === 'function' ? new FileReader() : null
+    if (!reader) {
+      setError('当前环境不支持读取本地文件，请直接粘贴文本')
+      return
+    }
+    reader.onload = () => {
+      setImportText(String(reader.result || ''))
+      setFileName(file.name || '')
+      setImportOut('')
+      setBundle(null)
+      setError('')
+      setNotice('已载入文件：' + (file.name || '未命名') + '，点「开始导入」解析')
+    }
+    reader.onerror = () => setError('读取文件失败：' + errText(reader.error))
+    reader.readAsText(file)
   }
 
   const runImport = async () => {
@@ -191,6 +222,10 @@ export function ImportPage(props) {
     }
     if (!storage || typeof storage.importBundle !== 'function') {
       setActionError('当前桥未提供 api.storage.importBundle（契约 §5 POST /storage/importBundle）')
+      return
+    }
+    if (!projectId) {
+      setActionError('请先在页头选择目标项目')
       return
     }
     setBusy(true)
@@ -275,14 +310,73 @@ export function ImportPage(props) {
   const currentImport = IMPORT_KINDS.find((k) => k.id === importKind) || IMPORT_KINDS[0]
   const currentExport = EXPORT_KINDS.find((k) => k.id === exportKind) || EXPORT_KINDS[0]
   const currentLang = LANGS.find((l) => l.id === lang) || LANGS[0]
+  // 左面板当前页签的格式列表 + 关键字过滤（搜索只作用在列表，不影响已选格式）
+  const fmtKw = formatFilter.trim().toLowerCase()
+  const keepFmt = (label) => !fmtKw || String(label).toLowerCase().includes(fmtKw)
+  const kindList = ioTab === 'export' ? EXPORT_KINDS : ioTab === 'codegen' ? LANGS : IMPORT_KINDS
+  const projectName = (projects.find((p) => p.id === projectId) || {}).name || '默认项目'
+  const summary = bundle ? importSummary(bundle) : null
 
   return (
-    <div className="pp-scope pp-page" data-page="import" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="import" ref={rootRef}>
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内 */}
+      <div className="pp-split">
+        <nav
+          className="pp-panel pp-io-side"
+          aria-label={ioTab === 'export' ? '导出格式' : ioTab === 'codegen' ? '目标语言' : '导入格式'}
+        >
+          <div className="pp-sider-title">
+            <span className="pp-sider-title-name">{projectName}</span>
+            <span className="pp-sider-title-tag">{kindList.length} 个格式</span>
+          </div>
+          <div className="pp-sider-tree">
+            <div className="pp-sider-head">
+              <input
+                className="pp-input pp-input-sm"
+                type="search"
+                value={formatFilter}
+                placeholder={ioTab === 'codegen' ? '搜索语言' : '搜索格式'}
+                aria-label={ioTab === 'codegen' ? '搜索语言' : '搜索格式'}
+                onChange={(e) => setFormatFilter(e.target.value)}
+              />
+            </div>
+            {ioTab === 'import' ? (
+              <>
+                <div className="pp-io-side-title">导入来源</div>
+                {IMPORT_KINDS.filter((k) => keepFmt(k.label)).map((k) => (
+                  <button key={k.id} className="pp-io-item" data-active={importKind === k.id ? 'true' : 'false'}
+                    onClick={() => pickImportKind(k.id)}>{k.label}</button>
+                ))}
+              </>
+            ) : null}
+            {ioTab === 'export' ? (
+              <>
+                <div className="pp-io-side-title">导出格式</div>
+                {EXPORT_KINDS.filter((k) => keepFmt(k.label)).map((k) => (
+                  <button key={k.id} className="pp-io-item" data-active={exportKind === k.id ? 'true' : 'false'}
+                    onClick={() => setExportKind(k.id)}>{k.label}</button>
+                ))}
+              </>
+            ) : null}
+            {ioTab === 'codegen' ? (
+              <>
+                <div className="pp-io-side-title">目标语言</div>
+                {LANGS.filter((l) => keepFmt(l.label)).map((l) => (
+                  <button key={l.id} className="pp-io-item" data-active={lang === l.id ? 'true' : 'false'}
+                    onClick={() => setLang(l.id)}>{l.label}</button>
+                ))}
+              </>
+            ) : null}
+          </div>
+        </nav>
+
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">导入导出与代码生成</span>
         <div className="pp-overview-actions">
           <label className="pp-meta">项目</label>
           <select className="pp-select" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+            <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
             {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
           </select>
         </div>
@@ -290,16 +384,16 @@ export function ImportPage(props) {
       <div className="pp-overview-content">
         <div className="pp-toolbar">
           <span className="pp-meta">
-            {isMock ? '示例数据 — api 桥不可用，操作按钮会提示缺失的方法' : '数据来源：api.import / api.export / api.codegen'}
+            {isMock ? '示例数据 — api 桥不可用，操作按钮会提示缺失的方法' : '数据来源：api.import / api.export / api.codegen / api.storage.importBundle'}
           </span>
+          <span className="pp-toolbar-spacer" />
+          <span className="pp-meta">{projectId ? '目标项目：' + projectId : '未选择目标项目'}</span>
         </div>
-        {error ? <p className="pp-error-text">{error}</p> : null}
+        {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
 
-        {/* Apifox 导入导出同构：顶部页签分区（导入 / 导出 / 代码生成），
-            每区「左格式列表 + 右内容」。原来「导入 + 导出」两列并排各占 240px，
-            textarea 与按钮组都被压到换行；代码生成又单独占一整张卡，三块高度参差。 */}
         <div className="pp-io-layout">
-          <div className="pp-tabs">
+          {/* 三分区二级页签：48px */}
+          <div className="pp-tabs pp-tabs-lg">
             {IO_TABS.map((t) => (
               <button key={t.id} className="pp-tab" data-active={ioTab === t.id ? 'true' : 'false'}
                 onClick={() => setIoTab(t.id)}>{t.label}</button>
@@ -307,47 +401,25 @@ export function ImportPage(props) {
           </div>
 
           <div className="pp-io-body">
-            <nav className="pp-io-side" aria-label={ioTab === 'export' ? '导出格式' : ioTab === 'codegen' ? '目标语言' : '导入格式'}>
-              {ioTab === 'import' ? (
-                <>
-                  <div className="pp-io-side-title">导入来源</div>
-                  {IMPORT_KINDS.map((k) => (
-                    <button key={k.id} className="pp-io-item" data-active={importKind === k.id ? 'true' : 'false'}
-                      onClick={() => pickImportKind(k.id)}>{k.label}</button>
-                  ))}
-                </>
-              ) : null}
-              {ioTab === 'export' ? (
-                <>
-                  <div className="pp-io-side-title">导出格式</div>
-                  {EXPORT_KINDS.map((k) => (
-                    <button key={k.id} className="pp-io-item" data-active={exportKind === k.id ? 'true' : 'false'}
-                      onClick={() => setExportKind(k.id)}>{k.label}</button>
-                  ))}
-                </>
-              ) : null}
-              {ioTab === 'codegen' ? (
-                <>
-                  <div className="pp-io-side-title">目标语言</div>
-                  {LANGS.map((l) => (
-                    <button key={l.id} className="pp-io-item" data-active={lang === l.id ? 'true' : 'false'}
-                      onClick={() => setLang(l.id)}>{l.label}</button>
-                  ))}
-                </>
-              ) : null}
-            </nav>
-
+            {/* 右列内容：格式面板（导入 / 导出 / 代码生成）。左格式列表已在 .pp-split 第一列 */}
             <div className="pp-io-main">
               {ioTab === 'import' ? (
                 <>
                   <div className="pp-io-head">
                     <span className="pp-io-title">{currentImport.label}</span>
-                    <button className="pp-btn pp-btn-sm" onClick={() => setImportText('')} disabled={busy || !importText}>
+                    <button className="pp-btn pp-btn-sm" onClick={() => { setImportText(''); setImportOut(''); setBundle(null); setFileName('') }}
+                      disabled={busy || !importText}>
                       清空
                     </button>
                   </div>
                   <div className="pp-note">{currentImport.hint}</div>
-                  <textarea className="pp-textarea pp-io-input" value={importText}
+                  <div className="pp-toolbar-inline" style={{ marginTop: 'var(--sp-2)' }}>
+                    <label className="pp-meta">选择文件</label>
+                    <input className="pp-input pp-input-sm" type="file" accept={currentImport.accept}
+                      onChange={(e) => pickFile(e.target.files && e.target.files[0])} />
+                    {fileName ? <span className="pp-meta pp-ellipsis">{fileName}</span> : null}
+                  </div>
+                  <textarea className="pp-textarea pp-io-input" rows={10} value={importText}
                     placeholder={currentImport.placeholder}
                     onChange={(e) => setImportText(e.target.value)} />
                   <div className="pp-toolbar-inline">
@@ -356,15 +428,21 @@ export function ImportPage(props) {
                       title={bundle ? '' : '先点「开始导入」解析出结果后可保存'}>保存到项目</button>
                     <button className="pp-btn" onClick={() => copy(importOut, '导入结果')} disabled={!importOut}>复制结果</button>
                   </div>
-                  {bundle ? (
-                    <div className="pp-io-stats">
-                      <span className="pp-pill pp-pill-ok">已解析</span>
-                      <span className="pp-meta">接口 {importSummary(bundle).endpoints} 条</span>
-                      <span className="pp-meta">目录 {importSummary(bundle).folders} 个</span>
-                      <span className="pp-meta">模型 {importSummary(bundle).schemas} 个</span>
-                    </div>
-                  ) : null}
-                  {importOut ? <pre className="pp-pre pp-pre-scroll pp-io-pre">{importOut}</pre> : null}
+                  {/* 解析预览卡：导入「预览 → 保存到项目」两步中的预览块 */}
+                  <div className="pp-card" style={{ marginTop: 'var(--sp-3)' }}>
+                    <div className="pp-card-title">解析预览</div>
+                    {summary ? (
+                      <div className="pp-io-stats">
+                        <span className="pp-pill pp-pill-ok">已解析</span>
+                        <span className="pp-meta">接口 {summary.endpoints} 条</span>
+                        <span className="pp-meta">目录 {summary.folders} 个</span>
+                        <span className="pp-meta">模型 {summary.schemas} 个</span>
+                      </div>
+                    ) : (
+                      <p className="pp-meta">尚未解析：点「开始导入」后在此显示接口 / 目录 / 模型计数与原始返回</p>
+                    )}
+                    {importOut ? <pre className="pp-pre pp-pre-scroll pp-io-pre">{importOut}</pre> : null}
+                  </div>
                 </>
               ) : null}
 
@@ -383,7 +461,7 @@ export function ImportPage(props) {
                     <button className="pp-btn" onClick={() => copy(exportOut, '导出结果')} disabled={!exportOut}>复制结果</button>
                   </div>
                   <div className="pp-meta" style={{ marginTop: 'var(--sp-2)' }}>
-                    当前项目：{projectId} · 格式：{exportKind}
+                    当前项目：{projectId || '（未选择）'} · 格式：{exportKind}
                   </div>
                   {exportOut ? <pre className="pp-pre pp-pre-scroll pp-io-pre">{exportOut}</pre> : null}
                 </>
@@ -415,6 +493,8 @@ export function ImportPage(props) {
               </div>
             </div>
           </div>
+        </div>
+      </div>
         </div>
       </div>
     </div>

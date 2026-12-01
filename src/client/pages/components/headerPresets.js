@@ -21,7 +21,7 @@ export const COMMON_HEADERS = [
   { key: 'X-Forwarded-For', value: '', description: '代理链客户端 IP' },
 ]
 
-/** 建议下拉最多返回条数（与 Apifox 一致）。 */
+/** 建议下拉最多返回条数。 */
 const SUGGEST_LIMIT = 8
 
 /** 统一归一：null/undefined 转空串、去首尾空白、转小写（大小写不敏感的比较基准）。 */

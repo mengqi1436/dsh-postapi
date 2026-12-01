@@ -1,12 +1,12 @@
 /**
- * tests/ui-audit.test.js — Apifox UI 一致性审计（独立审计角色，不改页面实现）
+ * tests/ui-audit.test.js — UI 一致性审计（独立审计角色，不改页面实现）
  *
  * 运行：
  *   node tests/ui-audit.test.js        # 自建 mini runner，输出硬断言结果 + 问题清单
  *   import { tests, run } from './ui-audit.test.js'   # 供 tests/run.js / vitest 接线
  *
  * 断言分级（docs/ui-audit.md 同步记录）：
- *   HARD  token 完整性（spec §1 色板 + §2/§3 尺寸，逐项取值比对）
+ *   HARD  token 完整性（色板 + 尺寸刻度，逐项取值比对）
  *   HARD  类名规范（页面/组件/shell 的 className 必须在 design-tokens.css 有定义）
  *   SOFT  其余纪律项：只收集问题清单，不抛错、不阻塞并行开发
  *
@@ -40,7 +40,7 @@ export const SHELL_FILES = ['Body.js', 'registry.js', 'definition.js', 'locales.
 
 /* ============================ spec 基线（逐项） ============================ */
 
-/** spec §1 色板：token → 期望值（light 皮肤）。 */
+/** 色板基线：token → 期望值（light 皮肤）。 */
 export const SPEC_COLOR_TOKENS = {
   '--border': '#eaecf0',
   '--bg-hover': '#f2f4f7',
@@ -48,7 +48,8 @@ export const SPEC_COLOR_TOKENS = {
   '--fg': '#344054',
   '--fg-tertiary': '#98a2b3',
   '--accent': '#9373ee',
-  '--bg-app': '#f9fafb',
+  // 外层容器底色 #f2f4f7
+  '--bg-app': '#f2f4f7',
   '--error': '#f04438',
   '--method-delete': '#f04438',
   '--method-patch': '#ee46bc',
@@ -66,7 +67,7 @@ export const SPEC_COLOR_TOKENS = {
   '--method-other': '#06aed4',
 }
 
-/** spec §1 暗色皮肤四项（在 [data-theme="dark"] 块内）。 */
+/** 暗色皮肤四项基线（在 [data-theme="dark"] 块内）。 */
 export const SPEC_DARK_TOKENS = {
   '--bg-app': '#101828',
   '--bg-surface': '#1d2939',
@@ -74,28 +75,33 @@ export const SPEC_DARK_TOKENS = {
   '--fg': '#f9fafb',
 }
 
-/** spec §2 + §3 尺寸刻度：token → 期望值。 */
+/** 尺寸刻度：token → 期望值。 */
 export const SPEC_SIZE_TOKENS = {
   '--ctl-h': '32px',
-  '--ctl-h-sm': '24px',
+  '--ctl-h-sm': '32px',
   '--ctl-h-lg': '40px',
   '--row-h': '32px',
   '--pill-h': '22px',
-  // v3（docs/apifox-visual-parity-spec.md §1）：顶栏 48px、页签条 44px、左导航 240px
-  '--topbar-h': '48px',
+  // v4：顶栏 40px、左面板 270px、树行 29px / 分组行 35px；页签条 44px 未变
+  '--topbar-h': '40px',
   '--tabbar-h': '44px',
-  '--sider-w': '240px',
+  // v6：图标轨收窄（用户要求收窄 → 56 / 项 48×48）
+  '--rail-w': '56px',
+  '--rail-item-h': '48px',
+  '--sider-w': '270px',
   '--sider-pad': '20px',
-  '--sider-item-h': '32px',
-  '--sider-group-h': '24px',
-  '--tree-row-h': '22px',
+  // 侧栏菜单项沿用树行尺寸 29/35（侧栏菜单项本身未单独实测）
+  '--sider-item-h': '29px',
+  '--sider-group-h': '35px',
+  '--tree-row-h': '29px',
+  '--tree-group-h': '35px',
   '--content-max-w': '1512px',
   '--page-pad': '10px',
   '--layout-pad': '8px',
-  // 实体树面板与 Apifox sider 同宽
+  // 实体树面板与侧栏同宽
   '--panel-w': '240px',
   '--panel-w-max': '320px',
-  '--hit': '28px',
+  '--hit': '32px',
 
   '--z-flyout': '30',
   '--motion-fast': '120ms',
@@ -128,7 +134,7 @@ export const SPEC_SIZE_TOKENS = {
   '--scrollbar': '6px',
 }
 
-/** spec §6：旧 Vercel Geist 皮肤值，仓库内（除 spec 文档）不得残留。 */
+/** 旧 Vercel Geist 皮肤值，仓库内不得残留。 */
 export const LEGACY_SKIN_VALUES = ['#0070f3', '#eaeaea', '#fafafa']
 
 /* ============================== 基础读取工具 ============================== */
@@ -286,20 +292,20 @@ export function auditTokens() {
   for (const [name, value] of Object.entries(SPEC_COLOR_TOKENS)) {
     checks += 1
     if (!tokenDefined(css, name, value)) {
-      failures.push('design-tokens.css: 色板 token ' + name + ' 缺失或取值非 ' + value + '（spec §1）')
+      failures.push('design-tokens.css: 色板 token ' + name + ' 缺失或取值非 ' + value)
     }
   }
   const dark = darkBlock(css)
   for (const [name, value] of Object.entries(SPEC_DARK_TOKENS)) {
     checks += 1
     if (!tokenDefined(dark, name, value)) {
-      failures.push('design-tokens.css[data-theme=dark]: ' + name + ' 缺失或取值非 ' + value + '（spec §1 暗色）')
+      failures.push('design-tokens.css[data-theme=dark]: ' + name + ' 缺失或取值非 ' + value + '（暗色）')
     }
   }
   for (const [name, value] of Object.entries(SPEC_SIZE_TOKENS)) {
     checks += 1
     if (!tokenDefined(css, name, value)) {
-      failures.push('design-tokens.css: 尺寸 token ' + name + ' 缺失或取值非 ' + value + '（spec §2/§3）')
+      failures.push('design-tokens.css: 尺寸 token ' + name + ' 缺失或取值非 ' + value)
     }
   }
   return { checks, failures }
@@ -496,8 +502,11 @@ export function collectMethodBadges() {
 /** 布局骨架：Body.js 必须含 v2 骨架（.pp-workbench-v2 / .pp-topbar / .pp-shell / .pp-rail / .pp-main-v2 / .pp-page-head）。 */
 export function collectShellSkeleton() {
   const issues = []
-  // v3 骨架：图标轨（pp-rail/pp-flyout）已按 spec §12.6 删除，改为 240px 文字侧栏 + 44px 页签条
-  const targets = ['pp-workbench-v2', 'pp-topbar', 'pp-shell', 'pp-sider', 'pp-main-v2', 'pp-tabbar']
+  // v5 骨架：外层图标轨 + 主体列 + 单列主区。
+  // 常驻侧栏 .pp-sider 已删除（只保留一列 270 左面板），12 条路由改为 rail 项点击后的
+  // 二级浮层（.pp-menu），故这里断言 rail 项 + 浮层入口，不再断言 .pp-sider*。
+  const targets = ['pp-workbench-v2', 'pp-workbench-main', 'pp-rail', 'pp-rail-item', 'pp-rail-label',
+    'pp-topbar', 'pp-shell', 'pp-main-v2', 'pp-tabbar']
   const body = readText(path.join(SHELL, 'Body.js'))
   if (body === null) {
     return {
@@ -512,7 +521,7 @@ export function collectShellSkeleton() {
         file: 'src/client/shell/Body.js',
         line: 0,
         detail: '缺少 ' + t,
-        suggestion: '按 docs/apifox-visual-parity-spec.md：顶栏 48px + .pp-shell(grid: var(--sider-w) minmax(0,1fr)) + 240px 文字侧栏 + 44px 页签条',
+        suggestion: '骨架基线：顶栏 40px + .pp-shell(grid: var(--sider-w) minmax(0,1fr)) + 270px 文字侧栏 + 44px 页签条',
       })
     }
   }
@@ -537,7 +546,7 @@ export function collectLegacySkin() {
             file: rel(file),
             line: i + 1,
             detail: v + ' → ' + line.trim().slice(0, 100),
-            suggestion: '换 Apifox token：#9373ee 主色 / #f9fafb 底 / #eaecf0 边框 / var(--fg) 正文',
+            suggestion: '换现行 token：#9373ee 主色 / #f2f4f7 底 / #eaecf0 边框 / var(--fg) 正文',
           })
         }
       }
@@ -642,7 +651,7 @@ function assertNoFailures(label, result) {
 
 export const tests = [
   {
-    name: 'HARD token 完整性：spec §1 色板（含暗色四项）全部就位且取值一致',
+    name: 'HARD token 完整性：色板（含暗色四项）全部就位且取值一致',
     fn: async () => {
       const css = readText(CSS_FILE)
       if (css === null) throw new Error('design-tokens.css 不存在')
@@ -657,11 +666,11 @@ export const tests = [
         checks += 1
         if (!tokenDefined(dark, name, value)) failures.push('[dark] ' + name + ' ≠ ' + value)
       }
-      assertNoFailures('色板 token 缺失/取值偏离 spec §1', { checks, failures })
+      assertNoFailures('色板 token 缺失/取值偏离基线', { checks, failures })
     },
   },
   {
-    name: 'HARD token 完整性：spec §2/§3 尺寸刻度全部就位且取值一致',
+    name: 'HARD token 完整性：尺寸刻度全部就位且取值一致',
     fn: async () => {
       const css = readText(CSS_FILE)
       if (css === null) throw new Error('design-tokens.css 不存在')
@@ -671,7 +680,7 @@ export const tests = [
         checks += 1
         if (!tokenDefined(css, name, value)) failures.push(name + ' ≠ ' + value)
       }
-      assertNoFailures('尺寸 token 缺失/取值偏离 spec §2/§3', { checks, failures })
+      assertNoFailures('尺寸 token 缺失/取值偏离基线', { checks, failures })
     },
   },
   {
@@ -744,18 +753,20 @@ export const tests = [
     },
   },
   {
-    name: 'HARD Apifox 骨架一致性：顶栏/页签条/侧栏/树/内容宽/页面间距 token 就位',
+    name: 'HARD 骨架一致性：顶栏/页签条/侧栏/树/内容宽/页面间距 token 就位',
     fn: async () => {
       const css = readText(CSS_FILE)
       if (css === null) throw new Error('design-tokens.css 不存在')
+      // 值来源：骨架基线（视口 2560×1223）
       const skeleton = {
-        '--topbar-h': '48px',
+        '--topbar-h': '40px',
         '--tabbar-h': '44px',
-        '--sider-w': '240px',
+        '--sider-w': '270px',
         '--sider-pad': '20px',
-        '--sider-item-h': '32px',
-        '--sider-group-h': '24px',
-        '--tree-row-h': '22px',
+        '--sider-item-h': '29px',
+        '--sider-group-h': '35px',
+        '--tree-row-h': '29px',
+        '--tree-group-h': '35px',
         '--content-max-w': '1512px',
         '--page-pad': '10px',
         '--layout-pad': '8px',
@@ -764,7 +775,7 @@ export const tests = [
       for (const [name, value] of Object.entries(skeleton)) {
         if (!tokenDefined(css, name, value)) failures.push(name + ' 缺失或 ≠ ' + value)
       }
-      assertNoFailures('Apifox 骨架 token 偏离 spec §1', { checks: Object.keys(skeleton).length, failures })
+      assertNoFailures('骨架 token 偏离基线', { checks: Object.keys(skeleton).length, failures })
     },
   },
   {
@@ -774,29 +785,42 @@ export const tests = [
       if (css === null) throw new Error('design-tokens.css 不存在')
       const failures = []
       const row = ruleBody(css, '.pp-tree-row')
+      // 树行基线：普通行 29px、字号 14px、文字色 rgb(52,64,84)=var(--fg)
       const want = [
         [/height\s*:\s*var\(--tree-row-h\)/, 'height: var(--tree-row-h)'],
-        [/font-size\s*:\s*var\(--fs-12\)/, 'font-size: var(--fs-12)'],
-        [/color\s*:\s*var\(--fg-secondary\)/, 'color: var(--fg-secondary)'],
+        [/font-size\s*:\s*var\(--fs-14\)/, 'font-size: var(--fs-14)'],
+        [/color\s*:\s*var\(--fg\)(?![-\w])/, 'color: var(--fg)'],
       ]
       for (const [re, label] of want) {
         if (row === null || !re.test(row)) failures.push('.pp-tree-row 缺 ' + label)
       }
       const hover = ruleBody(css, '.pp-tree-row:hover')
       if (hover === null) failures.push('.pp-tree-row:hover 规则缺失')
-      else if (/background/.test(hover)) failures.push('.pp-tree-row:hover 出现 background（Apifox 树 hover 只变文字色）')
-      assertNoFailures('树规格偏离 spec §4', { checks: 4, failures })
+      else if (/background/.test(hover)) failures.push('.pp-tree-row:hover 出现 background（树 hover 只变文字色）')
+      assertNoFailures('树规格偏离基线', { checks: 4, failures })
     },
   },
   {
-    name: 'HARD 调试台规格：URL 行 40px / 分组标题 3px 主色竖线 / 胶囊圆角',
+    name: 'HARD 调试台规格：URL 行与全站控件同高 / 分组标题 3px 主色竖线 / 胶囊圆角',
     fn: async () => {
       const css = readText(CSS_FILE)
       if (css === null) throw new Error('design-tokens.css 不存在')
       const failures = []
+      // 输入行本身不设固定高度：32px 由灰底胶囊 .pp-url-bar 承担。行上再写死 height
+      // 会让胶囊与发送按钮错位，所以这里断言胶囊规格，并反向断言行上没有固定高度。
+      const urlBar = ruleBody(css, '.pp-url-bar')
+      if (urlBar === null || !/height\s*:\s*var\(--ctl-h\)/.test(urlBar)) {
+        failures.push('.pp-url-bar 缺 height: var(--ctl-h)')
+      }
+      if (urlBar === null || !/(?:^|;)\s*background\s*:/.test(urlBar)) {
+        failures.push('.pp-url-bar 缺 background（灰底胶囊）')
+      }
+      if (urlBar === null || !/border-radius\s*:/.test(urlBar)) {
+        failures.push('.pp-url-bar 缺 border-radius（圆角 8）')
+      }
       const urlRow = ruleBody(css, '.pp-url-row')
-      if (urlRow === null || !/height\s*:\s*var\(--ctl-h-lg\)/.test(urlRow)) {
-        failures.push('.pp-url-row 缺 height: var(--ctl-h-lg)')
+      if (urlRow !== null && /(?:^|;)\s*height\s*:/.test(urlRow)) {
+        failures.push('.pp-url-row 不应有固定 height（32px 由 .pp-url-bar 承担）')
       }
       const group = ruleBody(css, '.pp-group-title')
       if (group === null || !/border-left\s*:\s*3px\s+solid\s+var\(--accent\)/.test(group)) {
@@ -806,7 +830,7 @@ export const tests = [
       if (pill === null || !/border-radius\s*:/.test(pill)) {
         failures.push('.pp-url-pill 缺 border-radius')
       }
-      assertNoFailures('调试台规格偏离 spec §5', { checks: 3, failures })
+      assertNoFailures('调试台规格偏离基线', { checks: 6, failures })
     },
   },
   {
@@ -824,7 +848,7 @@ export const tests = [
         if (!/font-size\s*:\s*var\(--fs-18\)/.test(body)) failures.push(sel + ' 缺 font-size: var(--fs-18)')
         if (!/font-weight\s*:\s*700/.test(body)) failures.push(sel + ' 缺 font-weight: 700')
       }
-      assertNoFailures('页头规格偏离 spec §7', { checks: 4, failures })
+      assertNoFailures('页头规格偏离基线', { checks: 4, failures })
     },
   },
   {
@@ -920,6 +944,43 @@ export const tests = [
       }
 
       assertNoFailures('常用请求头建议链路不完整', { checks, failures })
+    },
+  },
+  {
+    name: 'HARD 图标轨与三层树类名：13 个 v4 新类全部在 design-tokens.css 定义',
+    fn: async () => {
+      const css = readText(CSS_FILE)
+      if (css === null) throw new Error('design-tokens.css 不存在')
+      const NEED = [
+        'pp-rail', 'pp-rail-col', 'pp-rail-logo', 'pp-rail-item', 'pp-rail-icon', 'pp-rail-label',
+        'pp-rail-divider', 'pp-rail-foot', 'pp-rail-foot-item',
+        'pp-workbench-main',
+        'pp-tree-node', 'pp-tree-caret',
+        'pp-sider-title',
+      ]
+      const defined = extractDefinedClasses(css)
+      const failures = []
+      for (const name of NEED) {
+        if (!defined.has(name)) failures.push('.' + name + ' 未在 design-tokens.css 定义')
+      }
+      assertNoFailures('图标轨/三层树类名缺失', { checks: NEED.length, failures })
+    },
+  },
+  {
+    name: 'HARD 图标轨尺寸：--rail-w 56 / --rail-item-h 48 进尺寸 token 表且取值一致',
+    fn: async () => {
+      const css = readText(CSS_FILE)
+      if (css === null) throw new Error('design-tokens.css 不存在')
+      const failures = []
+      // 图标轨收窄：轨宽 56（内层 48 + padding 4×2）/ nav-item 48 × 48
+      const want = { '--rail-w': '56px', '--rail-item-h': '48px' }
+      for (const [name, value] of Object.entries(want)) {
+        if (!Object.prototype.hasOwnProperty.call(SPEC_SIZE_TOKENS, name)) {
+          failures.push(name + ' 未登记进 SPEC_SIZE_TOKENS')
+        }
+        if (!tokenDefined(css, name, value)) failures.push(name + ' 缺失或 ≠ ' + value)
+      }
+      assertNoFailures('图标轨尺寸 token 偏离基线', { checks: 4, failures })
     },
   },
 ]

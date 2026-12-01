@@ -96,7 +96,6 @@
 
 | 角色 | 可写 |
 |---|---|
-| T1 apifox-rea | .research/apifox/**、docs/apifox-research/** |
 | T2 sidebar-shell | src/client/shell/**、src/client/index.js、docs/sidebar-notes.md、.research/sidebar/** |
 | T3 storage-core | src/host/**、tests/** |
 | T5 ui-pages | src/client/pages/**、docs/flow-reference/**、docs/ui-notes.md |

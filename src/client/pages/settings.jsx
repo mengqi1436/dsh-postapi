@@ -1,7 +1,9 @@
-// settings.jsx — 设置页（Apifox 工作台：表单行 + 只读存储路径 + 保存提示条）
+// settings.jsx — 项目设置页（左菜单 + 右分组表单）
 // 自注册：模块求值期入队 __postapiQueue
-// 存储路径由 host 构造参数注入（页面只读展示）；后四项经 api.storage.saveProjectSettings 落盘
-// 视觉基线：docs/apifox-design-spec.md —— .pp-form-row / .pp-form-label / .pp-input / .pp-note-ok
+// 存储路径由 host 构造参数注入（页面只读展示）；其余设置经 api.storage.saveProjectSettings 落盘
+// 组结构：每组是「标题 → 说明 → 若干表单行」；左侧是分组菜单（.pp-settings-menu）。
+// 尺寸基线：左面板 270px（--sider-w）、项目名行 40（--ctl-h-lg）、搜索行 32（--ctl-h）、
+//   树/菜单行 29px（--tree-row-h）、分组行 35px（--tree-group-h）。
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme, readLocale, readTheme, saveLocale, saveTheme } from './theme.js'
 
@@ -9,6 +11,16 @@ import { applyTheme, readLocale, readTheme, saveLocale, saveTheme } from './them
 
 const DEFAULT_STORE_ROOT = 'E:/User/文档/api'
 const DEFAULT_SETTINGS = { mockPort: 4010, proxyUrl: '', requestTimeoutMs: 30000, historyLimit: 200 }
+
+/** 设置分组（左侧菜单项；id 与渲染分组一一对应）。 */
+const GROUPS = [
+  { id: 'all', label: '全部设置' },
+  { id: 'basic', label: '基础信息' },
+  { id: 'request', label: '请求设置' },
+  { id: 'mock', label: 'Mock 设置' },
+  { id: 'data', label: '数据目录' },
+  { id: 'collab', label: '协作（规划中）' },
+]
 
 /** 项目设置规整：数字项转 number 并夹到合法区间，代理留空即无代理。 */
 export function normalizeSettings(raw) {
@@ -44,9 +56,11 @@ export function SettingsPage(props) {
   const rootRef = useRef(null)
   const api = (props && props.api) || (typeof window !== 'undefined' ? window.__postapiApi : undefined)
   const storage = api && api.storage
-  const [projects, setProjects] = useState([{ id: 'proj_demo01', name: '订单中心' }])
-  const [projectId, setProjectId] = useState('proj_demo01')
-  const [storeRoot, setStoreRoot] = useState(() => storeRootOf(api && api.storeRoot))
+  // 默认态：项目列表为空、当前项目为空（用户自己选）
+  const [projects, setProjects] = useState([])
+  const [projectId, setProjectId] = useState('')
+  // 存储根目录：props.storeRoot（宿主注入）优先，其次 api.storeRoot，最后契约默认值
+  const [storeRoot] = useState(() => storeRootOf((props && props.storeRoot) || (api && api.storeRoot)))
   const [theme, setTheme] = useState(readTheme)
   const [locale, setLocale] = useState(readLocale)
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
@@ -57,6 +71,9 @@ export function SettingsPage(props) {
   const [isMock, setIsMock] = useState(true)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  // 默认「全部设置」：一屏看到所有分组（左菜单点某项只显示该项，这里保留切换能力）
+  const [group, setGroup] = useState('all')
+  const [menuFilter, setMenuFilter] = useState('')
 
   useEffect(() => {
     applyTheme(rootRef.current)
@@ -66,6 +83,7 @@ export function SettingsPage(props) {
   // 4s 内没等到就保持本地草稿/默认值，不再无限轮询。
   useEffect(() => {
     if (api && typeof api.storeRoot === 'string' && api.storeRoot.trim()) return undefined
+    if (typeof setInterval !== 'function') return undefined // 渲染冒烟 stub 无定时器：跳过轮询（功能路径不受影响）
     let tries = 0
     const id = setInterval(() => {
       tries += 1
@@ -97,6 +115,8 @@ export function SettingsPage(props) {
               setSavedSnapshot(JSON.stringify(payload))
             }
           }
+        } else {
+          setIsMock(false)
         }
       } catch (err) {
         setError('加载设置失败：' + errText(err))
@@ -126,6 +146,7 @@ export function SettingsPage(props) {
       return
     }
     setError('')
+    setNotice('')
     try {
       const payload = normalizeSettings(settings)
       await storage.saveProjectSettings(projectId, payload)
@@ -143,6 +164,7 @@ export function SettingsPage(props) {
       return
     }
     setError('')
+    setNotice('')
     try {
       const loaded = await storage.getProject(id)
       if (loaded) setSettings(normalizeSettings(loaded.settings))
@@ -152,10 +174,50 @@ export function SettingsPage(props) {
     }
   }
 
+  const kw = menuFilter.trim()
+  const visibleGroups = GROUPS.filter((g) => !kw || g.label.includes(kw))
+  const projectName = (projects.find((p) => p.id === projectId) || {}).name || '默认项目'
+
   return (
-    <div className="pp-scope pp-page" data-page="settings" ref={rootRef}>
+    <div className="pp-scope pp-page-flush" data-page="settings" ref={rootRef}>
+      {/* 两栏标准形态：左面板 270 通高整列 + 右列内容，页头在右列内。
+          与 overview / doc / debug / history / search 五页逐字同构——
+          此前 settings 是「页头横跨全宽 + 页头下才是两栏」，左面板从 y195 才开始。 */}
+      <div className="pp-split">
+        <nav className="pp-panel" aria-label="设置分组">
+          <div className="pp-sider-title">
+            <span className="pp-sider-title-name">{projectName}</span>
+            <span className="pp-sider-title-tag">{GROUPS.length} 个分组</span>
+          </div>
+          <div className="pp-sider-tree">
+            <div className="pp-sider-head">
+              <input className="pp-input pp-input-sm" type="search" placeholder="搜索分组" value={menuFilter}
+                aria-label="搜索分组"
+                onChange={(e) => setMenuFilter(e.target.value)} />
+            </div>
+            {visibleGroups.map((g) => (
+              <div key={g.id} className="pp-settings-menu-item" data-active={group === g.id ? 'true' : 'false'}
+                onClick={() => { setGroup(g.id); setNotice('') }}>
+                {g.label}
+              </div>
+            ))}
+            {visibleGroups.length === 0 ? <div className="pp-meta">没有匹配的分组</div> : null}
+          </div>
+        </nav>
+
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
       <div className="pp-overview-head">
         <span className="pp-overview-title">设置</span>
+        <div className="pp-overview-actions">
+          <label className="pp-meta">项目</label>
+          <select className="pp-select" value={projectId}
+            onChange={(e) => { const v = e.target.value; setProjectId(v); reloadProject(v) }}>
+            <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
+          </select>
+          {dirty ? <span className="pp-pill pp-pill-warn">未保存</span> : null}
+          <button className="pp-btn pp-btn-primary" onClick={persist} disabled={!dirty}>保存项目设置</button>
+        </div>
       </div>
       <div className="pp-overview-content">
         <div className="pp-toolbar">
@@ -164,76 +226,111 @@ export function SettingsPage(props) {
               ? '示例数据 — api.storage 不可用，项目设置项为文件内默认值'
               : '数据来源：api.storage（getProject / saveProjectSettings）'}
           </span>
+          <span className="pp-toolbar-spacer" />
+          <span className="pp-meta">{projectId ? '当前项目：' + projectId : '未选择项目'}</span>
         </div>
-        {error ? <p className="pp-error-text">{error}</p> : null}
+        {error ? <div className="pp-note pp-note-bad">{error}</div> : null}
         {notice ? <div className="pp-note pp-note-ok">{notice}</div> : null}
 
-        <div className="pp-cols-2">
-          <div className="pp-pane">
-            <div className="pp-card-title">外观与存储</div>
-            <div className="pp-meta" style={{ marginBottom: 'var(--sp-3)' }}>
-              主题 / 语言选择即生效；存储路径由 host 注入只读。项目设置（右侧）需保存落盘。
-            </div>
-            <div className="pp-form-row">
-              <label className="pp-form-label">存储路径</label>
-              <input className="pp-input pp-input-mono" readOnly value={storeRoot} />
-            </div>
-            <div className="pp-form-grid">
-              <label className="pp-form-label">主题</label>
-              <select className="pp-select" value={theme} onChange={(e) => applyThemeChoice(e.target.value)}>
-                <option value="light">浅色</option>
-                <option value="dark">深色</option>
-              </select>
-              <label className="pp-form-label">语言</label>
-              <select className="pp-select" value={locale} onChange={(e) => applyLocaleChoice(e.target.value)}>
-                <option value="zh-CN">简体中文</option>
-                <option value="en">English</option>
-              </select>
-            </div>
-            <div className="pp-note" style={{ marginTop: 'var(--sp-3)' }}>
-              存储根目录由 host 构造参数注入（createStorageService(basePath)），页面只读展示，不可修改。
-            </div>
-          </div>
-  
-          <div className="pp-pane">
-            <div className="pp-card-title">项目设置</div>
-            <div className="pp-form-grid">
-              <label className="pp-form-label">项目</label>
-              <select className="pp-select" value={projectId}
-                onChange={(e) => { setProjectId(e.target.value); reloadProject(e.target.value) }}>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
-              </select>
-              <label className="pp-form-label">Mock 端口</label>
-              <input className="pp-input pp-input-mono" inputMode="numeric" value={settings.mockPort}
-                onBlur={() => patch(normalizeSettings(settings))}
-                onChange={(e) => patch({ mockPort: e.target.value })} />
-              <label className="pp-form-label">代理</label>
-              <input className="pp-input pp-input-mono" placeholder="http://127.0.0.1:7890（留空为直连）"
-                value={settings.proxyUrl} onChange={(e) => patch({ proxyUrl: e.target.value })} />
-              <label className="pp-form-label">超时 (ms)</label>
-              <input className="pp-input pp-input-mono" inputMode="numeric" value={settings.requestTimeoutMs}
-                onBlur={() => patch(normalizeSettings(settings))}
-                onChange={(e) => patch({ requestTimeoutMs: e.target.value })} />
-              <label className="pp-form-label">历史条数</label>
-              <input className="pp-input pp-input-mono" inputMode="numeric" value={settings.historyLimit}
-                onBlur={() => patch(normalizeSettings(settings))}
-                onChange={(e) => patch({ historyLimit: e.target.value })} />
-            </div>
-            {/* 保存动作收进它实际作用的面板：带未保存标记，不再与即改即存的外观项混在页头 */}
-            <div className="pp-form-actions">
-              {dirty ? <span className="pp-pill pp-pill-warn">未保存</span> : null}
-              <button className="pp-btn pp-btn-primary" onClick={persist} disabled={!dirty}>保存项目设置</button>
-            </div>
-          </div>
+        {/* 右列内容：分组表单（左面板已在 .pp-split 第一列）；数字项失焦按 normalizeSettings 规整（对齐 master 防脏值） */}
+        <div>
+            {group === 'all' || group === 'basic' ? (
+              <div className="pp-settings-group">
+                <div className="pp-settings-group-title">基础信息</div>
+                <p className="pp-settings-group-desc">外观与语言存在本机草稿（localStorage），不随项目文件同步</p>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">主题</label>
+                  <select className="pp-select" value={theme} onChange={(e) => applyThemeChoice(e.target.value)}>
+                    <option value="light">浅色</option>
+                    <option value="dark">深色</option>
+                  </select>
+                </div>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">语言</label>
+                  <select className="pp-select" value={locale} onChange={(e) => applyLocaleChoice(e.target.value)}>
+                    <option value="zh-CN">简体中文</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">项目</label>
+                  <span className="pp-meta">{projectId || '（未选择项目）'}</span>
+                </div>
+              </div>
+            ) : null}
+
+            {group === 'all' || group === 'request' ? (
+              <div className="pp-settings-group">
+                <div className="pp-settings-group-title">请求设置</div>
+                <p className="pp-settings-group-desc">发送请求时的超时、代理与历史保留条数</p>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">超时 (ms)</label>
+                  <input className="pp-input pp-input-mono" inputMode="numeric" value={settings.requestTimeoutMs}
+                    onBlur={() => patch(normalizeSettings(settings))}
+                    onChange={(e) => patch({ requestTimeoutMs: e.target.value })} />
+                </div>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">代理</label>
+                  <input className="pp-input pp-input-mono" placeholder="http://127.0.0.1:7890（留空为直连）"
+                    value={settings.proxyUrl} onChange={(e) => patch({ proxyUrl: e.target.value })} />
+                </div>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">历史条数</label>
+                  <input className="pp-input pp-input-mono" inputMode="numeric" value={settings.historyLimit}
+                    onBlur={() => patch(normalizeSettings(settings))}
+                    onChange={(e) => patch({ historyLimit: e.target.value })} />
+                </div>
+              </div>
+            ) : null}
+
+            {group === 'all' || group === 'mock' ? (
+              <div className="pp-settings-group">
+                <div className="pp-settings-group-title">Mock 设置</div>
+                <p className="pp-settings-group-desc">本地 Mock 服务监听端口（1~65535），保存后下次启动生效</p>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">Mock 端口</label>
+                  <input className="pp-input pp-input-mono" inputMode="numeric" value={settings.mockPort}
+                    onBlur={() => patch(normalizeSettings(settings))}
+                    onChange={(e) => patch({ mockPort: e.target.value })} />
+                </div>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">Mock 地址</label>
+                  <span className="pp-mono pp-ellipsis">
+                    {'http://127.0.0.1:' + normalizeSettings(settings).mockPort + '/mock/' + (projectId || '<projectId>')}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+
+            {group === 'all' || group === 'data' ? (
+              <div className="pp-settings-group">
+                <div className="pp-settings-group-title">数据目录</div>
+                <p className="pp-settings-group-desc">存储根目录由 host 构造参数注入（createStorageService(basePath)），页面只读展示</p>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">存储路径</label>
+                  <input className="pp-input pp-input-mono" readOnly value={storeRoot} />
+                </div>
+                <div className="pp-form-row">
+                  <label className="pp-form-label">项目文件</label>
+                  <span className="pp-mono pp-ellipsis">
+                    {storeRoot + '/' + (projectId || '<projectId>') + '/project.json'}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+
+            {group === 'all' || group === 'collab' ? (
+              <div className="pp-settings-group">
+                <div className="pp-settings-group-title">协作（规划中）</div>
+                <p className="pp-muted">
+                  成员管理、变更历史与审计日志为 P2 占位：本插件无服务端，不做云端账号 / 团队同步 / 审计日志。
+                </p>
+              </div>
+            ) : null}
         </div>
-  
-        <div className="pp-card">
-          <div className="pp-card-title">协作（规划中）</div>
-          <p className="pp-muted">
-            成员管理与变更历史为 P2 占位：本插件无服务端，不做云端账号 / 团队同步 / 审计日志。
-          </p>
+      </div>
+
         </div>
-      
       </div>
     </div>
   )

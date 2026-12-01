@@ -1,12 +1,12 @@
-// BodyEditor — 请求体编辑器（Apifox Body 页签：类型下拉 + 按类型切换编辑形态）
+// BodyEditor — 请求体编辑器（Body 页签：类型下拉 + 按类型切换编辑形态）
 // 受控组件：value = { type, content, fields }；任何改动都以「完整 value」回抛 onChange，
-// 切类型只改 type，不清空用户已填的 content / fields（Apifox 切回来内容还在）。
+// 切类型只改 type，不清空用户已填的 content / fields（切回来内容还在）。
 // 纪律：不写颜色/字号字面量（走 .pp-* 类与 token）；类名只用已存在的 .pp-* 与 .pp-body-*。
 import { EmptyState } from './EmptyState.jsx'
 import { ParamTable } from './ParamTable.jsx'
 import { JsonEditor } from './JsonEditor.jsx'
 
-/** Body 七种类型（Apifox Body 页签下拉口径，顺序即下拉顺序）。 */
+/** Body 七种类型（类型下拉口径，顺序即下拉顺序）。 */
 export const BODY_TYPES = [
   { id: 'none', label: 'none' },
   { id: 'form', label: 'form-data' },
@@ -17,8 +17,9 @@ export const BODY_TYPES = [
   { id: 'graphql', label: 'GraphQL' },
 ]
 
-/** 键值表列：与 debug 页其它参数组同一套列定义（操作列由 ParamTable 自己追加）。 */
-export const BODY_FIELD_COLUMNS = ['enabled', 'key', 'type', 'value', 'description']
+/** 键值表列：与 debug 页其它参数组同一套列定义（操作列由 ParamTable 自己追加）。
+ *  顺序为「参数名 · 参数值 · 类型 · 说明」。 */
+export const BODY_FIELD_COLUMNS = ['enabled', 'key', 'value', 'type', 'description']
 
 /** 走键值表的两种类型，其余类型走文本编辑。 */
 const TABLE_TYPES = ['form', 'urlencoded']
@@ -56,6 +57,8 @@ export function BodyEditor({ value, onChange }) {
 
   return (
     <div>
+      {/* 类型行的内边距由 .pp-body-head 的 CSS 承担，
+          组件零内联 style。 */}
       <div className="pp-body-head">
         <label className="pp-form-label">类型</label>
         <select
@@ -66,8 +69,15 @@ export function BodyEditor({ value, onChange }) {
           {BODY_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
       </div>
+      {/* 类型行与内容区之间、内容区与页签底边之间的两段留白，走 .pp-body-content。 */}
+      <div className="pp-body-content">
+      {/* 空态：纯文字居中，**没有卡片边框与插画**。主文案「该请求没有 Body」，
+          次行保留「无请求体」说明（tests/body-editor.test.js 按 includes 断言）。 */}
       {body.type === 'none' ? (
-        <EmptyState text="无请求体" hint="Body 类型选 none 时不发送请求体" />
+        <div className="pp-request-none">
+          <p>该请求没有 Body</p>
+          <p className="pp-meta">无请求体：Body 类型选 none 时不发送请求体</p>
+        </div>
       ) : isTable ? (
         <div className="pp-table-wrap">
           <ParamTable
@@ -86,6 +96,7 @@ export function BodyEditor({ value, onChange }) {
           onChange={(next) => emit({ content: next })}
         />
       )}
+      </div>
     </div>
   )
 }

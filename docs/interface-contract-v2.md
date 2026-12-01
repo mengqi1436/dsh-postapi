@@ -1,4 +1,4 @@
-# dsh-postapi 接口契约 v2（Apifox 功能复刻基线）
+# dsh-postapi 接口契约 v2（功能基线）
 
 > lead 产出 · 2026-11-18 · 上游需求基线 docs/feature-matrix.md
 > 所有 teammate 按本文档实现，**不得自行改签名**；确需偏离必须在汇报中单列「契约偏离」小节。

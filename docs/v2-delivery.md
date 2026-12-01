@@ -1,11 +1,11 @@
-# dsh-postapi v2 交付总结（Apifox 功能面复刻）
+# dsh-postapi v2 交付总结
 
 > 交付日 2026-11-18 · 主 agent（lead）汇总 5 个并行 teammate 的产出
-> 需求基线：docs/feature-matrix.md · 实现契约：docs/interface-contract-v2.md · 取证依据：docs/apifox-research/analysis.md
+> 需求基线：docs/feature-matrix.md · 实现契约：docs/interface-contract-v2.md
 
 ## 1. 交付结论
 
-Apifox 2.8.55 的 18 个功能域里，**14 个已在本插件内以真实实现落地**（数据落盘 + 桥路由 + 页面交互 + 测试），3 个按 P2 保留数据位与路由位，1 个（云端协作）明确不做（无服务端）。
+对照的 18 个功能域里，**14 个已在本插件内以真实实现落地**（数据落盘 + 桥路由 + 页面交互 + 测试），3 个按 P2 保留数据位与路由位，1 个（云端协作）明确不做（无服务端）。
 
 四道验收全绿：
 

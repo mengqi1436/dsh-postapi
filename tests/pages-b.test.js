@@ -45,19 +45,24 @@ const esbuild = loadEsbuild()
 const PAGE_NAMES = ['overview', 'env', 'schema', 'history', 'test', 'import', 'flow', 'settings', 'search']
 
 /**
- * Apifox 外观硬指标：每页必须出现的 .pp-* 类（docs/apifox-design-spec.md 的组件规格）。
- * 缺任一即视为外观未复刻，用例直接失败。
+ * 外观硬指标：每页必须出现的 .pp-* 类（组件规格基线）。
+ * 缺任一即视为外观未达标，用例直接失败。
  */
+// 实测基线补充：左面板头部 56（.pp-sider-head）、二级页签 48（.pp-tabs-lg），缺任一即视为未对齐。
+// 追加：每个页面的左面板恒为
+// 「项目名行 40（.pp-sider-title）+ 滚动区（搜索行 56 + 内容）」，故每页都必须有 .pp-sider-title。
+// 原左列类（.pp-env-side / .pp-flow-side / .pp-io-side 等）本轮改为共用 PageSidebar 结构后
+// 若仍保留，两类都要在，缺任一即视为左面板未统一。
 const PAGE_CLASSES = {
-  overview: ['pp-stats', 'pp-stat', 'pp-overview-grid', 'pp-card-hover', 'pp-table'],
-  env: ['pp-env-layout', 'pp-env-side', 'pp-table', 'pp-toolbar', 'pp-meta'],
-  schema: ['pp-tree-row', 'pp-note-ok', 'pp-note-bad'],
-  history: ['pp-table', 'pp-pill', 'pp-meta', 'pp-pane'],
-  test: ['pp-tree-row', 'pp-table', 'pp-result-row', 'pp-pill'],
-  import: ['pp-card', 'pp-btn', 'pp-pre', 'pp-select'],
-  flow: ['pp-flow-layout', 'pp-flow-side', 'pp-seq-wrap', 'pp-flow-props', 'pp-split-hint'],
-  settings: ['pp-form-row', 'pp-form-label', 'pp-input', 'pp-note-ok'],
-  search: ['pp-input', 'pp-tree-group', 'pp-list-row'],
+  overview: ['pp-stats', 'pp-stat', 'pp-overview-grid', 'pp-card-hover', 'pp-table', 'pp-sider-title'],
+  env: ['pp-env-layout', 'pp-env-side', 'pp-table', 'pp-toolbar', 'pp-meta', 'pp-sider-head', 'pp-sider-title', 'pp-tabs-lg'],
+  schema: ['pp-tree-row', 'pp-json-editor', 'pp-note-ok', 'pp-note-bad', 'pp-sider-head', 'pp-sider-title', 'pp-tabs-lg'],
+  history: ['pp-table', 'pp-pill', 'pp-meta', 'pp-pane', 'pp-sider-title'],
+  test: ['pp-tree-row', 'pp-table', 'pp-result-row', 'pp-pill', 'pp-sider-head', 'pp-sider-title', 'pp-tabs-lg'],
+  import: ['pp-card', 'pp-btn', 'pp-pre', 'pp-select', 'pp-tabs-lg', 'pp-sider-title'],
+  flow: ['pp-flow-layout', 'pp-flow-side', 'pp-seq-wrap', 'pp-flow-props', 'pp-split-hint', 'pp-sider-head', 'pp-sider-title'],
+  settings: ['pp-form-row', 'pp-form-label', 'pp-input', 'pp-note-ok', 'pp-sider-head', 'pp-sider-title'],
+  search: ['pp-input', 'pp-tree-group', 'pp-list-row', 'pp-sider-title'],
 }
 const PAGE_TITLE_RE = /总览|环境|数据模型|历史|测试|导入|流程|设置|搜索/
 
@@ -93,9 +98,20 @@ function staticChecks(name, src) {
     const err = checkHeightValue(m[2])
     if (err) fails.push('内联 ' + m[1] + ': ' + m[2] + ' — ' + err)
   }
-  // Apifox 外观：每页必需的 .pp-* 类必须出现（缺任一 = 外观未复刻）
+  // 外观基线：每页必需的 .pp-* 类必须出现（缺任一 = 外观未达标）
+  // 左面板类与 .pp-json-editor 由共用组件（PageSidebar / JsonEditor）提供，
+  // 页面引用对应组件即视为具备，不要求把组件内部类名复制到每页。
+  const sidebarOk = /PageSidebar/.test(src) || src.includes('pp-sider-title')
   for (const cls of PAGE_CLASSES[name] || []) {
-    if (!src.includes(cls)) fails.push('缺少 Apifox 类 .' + cls)
+    if (cls === 'pp-sider-title' || cls === 'pp-sider-head') {
+      if (!sidebarOk) fails.push('缺少左面板 .' + cls + '（页面未引用 PageSidebar）')
+      continue
+    }
+    if (cls === 'pp-json-editor') {
+      if (!/JsonEditor/.test(src) && !src.includes('pp-json-editor')) fails.push('缺少 .pp-json-editor（页面未引用 JsonEditor）')
+      continue
+    }
+    if (!src.includes(cls)) fails.push('缺少基线类 .' + cls)
   }
   // 类名一律 .pp- 前缀（禁止引入未在 design-tokens.css 定义的私有类名）
   const classAttrs = src.match(/className="([^"]*)"/g) || []
@@ -369,7 +385,7 @@ async function pageOf(name) {
   return loaded[name]
 }
 
-t('Apifox 纪律：九页类名全部 pp- 前缀且无内联颜色/字号（design-tokens 唯一视觉基线）', () => {
+t('九页纪律：类名全部 pp- 前缀且无内联颜色/字号（design-tokens 唯一视觉基线）', () => {
   const fails = []
   for (const name of PAGE_NAMES) {
     const src = readFileSync(path.join(PAGES, name + '.jsx'), 'utf8')
@@ -396,6 +412,24 @@ t('九页文件齐全', () => {
     const p = path.join(PAGES, n + '.jsx')
     if (!existsSync(p)) throw new Error('缺文件 ' + p)
   }
+})
+
+/** 12 条工作台路由（与 shell/Body.js 的 NAV_ROUTES 一致；sequence 不在导航里）。
+ *  五个一级路由实测左面板几何完全相同，
+ *  结论是「每个页面都是图标轨 + 左面板 270 + 右内容」，故 12 页都必须有左面板。 */
+const ALL_PAGES = ['overview', 'doc', 'debug', 'mock', 'schema', 'env', 'history', 'test', 'import', 'flow', 'search', 'settings']
+
+t('12 页左面板：overview / history / search / debug 本轮新增，全部引用 PageSidebar 或含 .pp-sider-title', () => {
+  const missing = []
+  for (const name of ALL_PAGES) {
+    const file = path.join(PAGES, name + '.jsx')
+    if (!existsSync(file)) { missing.push(name + '.jsx 缺文件'); continue }
+    const src = readFileSync(file, 'utf8')
+    if (!/PageSidebar/.test(src) && !src.includes('pp-sider-title')) {
+      missing.push(name + '.jsx 无左面板（缺 PageSidebar 引用与 .pp-sider-title 项目名行）')
+    }
+  }
+  if (missing.length) throw new Error(missing.join(' | '))
 })
 
 for (const name of PAGE_NAMES) {
@@ -798,7 +832,7 @@ t('flow 渲染：左步骤列表 .pp-flow-side + 时序画布 .pp-seq-wrap + 属
   } })
   const nodes = collectNodes(r.tree)
   const has = (cls) => nodes.some((n) => String(n.props.className || '').split(/\s+/).includes(cls))
-  // 左步骤列表 + 右画布 + 属性面板（Apifox 测试场景同构）
+  // 左步骤列表 + 右画布 + 属性面板（测试场景同构）
   for (const cls of ['pp-flow-layout', 'pp-flow-side', 'pp-flow-steps', 'pp-seq-wrap', 'pp-flow-props']) {
     if (!has(cls)) throw new Error('缺 .' + cls)
   }
@@ -855,6 +889,72 @@ t('overview 真接 api：listProjects 被调用；失败在页面内显示错误
   const texts = stateTexts(r2.stub).join('|')
   if (!texts.includes('boom')) throw new Error('失败未在页面内显示错误文案，setState: ' + texts)
   if (!texts.includes('加载项目列表失败')) throw new Error('错误文案缺少上下文')
+})
+
+t('overview 默认态：当前项目为空（不预填 id/名称），无项目时渲染空态', async () => {
+  const r = await drive('overview', { storage: { listProjects: async () => [], getProject: async () => null } })
+  const nodes = collectNodes(r.tree)
+  // 当前项目控件必须是空值：value 空且带「请选择项目 / 暂无项目」占位项
+  const sel = nodes.find((n) => n.type === 'select' && String(n.props.className || '').includes('pp-ov-current-value'))
+  if (!sel) throw new Error('缺当前项目选择控件 .pp-ov-current-value')
+  if (String(sel.props.value) !== '') throw new Error('当前项目默认值应为空，实际 ' + JSON.stringify(sel.props.value))
+  const optText = collectNodes(sel).filter((n) => n.type === 'option').map((n) => collectText(n)).join('|')
+  if (!/暂无项目|请选择项目/.test(optText)) throw new Error('空项目列表未给出占位项：' + optText)
+  // 名称输入框默认空
+  await buttonByText(r.tree, '新建项目').props.onClick()
+  const r2 = await drive('overview', { storage: { listProjects: async () => [], getProject: async () => null } }, null, async (tree) => {
+    await buttonByText(tree, '新建项目').props.onClick()
+  })
+  const input = collectNodes(r2.tree).find((n) => n.type === 'input' && n.props.placeholder === '项目名')
+  if (!input) throw new Error('缺项目名输入框')
+  if (String(input.props.value) !== '') throw new Error('项目名输入框默认值应为空，实际 ' + JSON.stringify(input.props.value))
+})
+
+t('overview 有项目时不自动打开：当前项目仍为空，需用户点「打开」', async () => {
+  const opened = []
+  const r = await drive('overview', { storage: okStorage({ getProject: async (id) => { opened.push(id); return { id, name: 'P1', endpoints: [] } } }).storage })
+  const nodes = collectNodes(r.tree)
+  const sel = nodes.find((n) => n.type === 'select' && String(n.props.className || '').includes('pp-ov-current-value'))
+  if (String(sel.props.value) !== '') throw new Error('列表非空时也不应自动选中项目，实际 ' + JSON.stringify(sel.props.value))
+  if (opened.length > 0) throw new Error('不应自动调用 getProject：' + JSON.stringify(opened))
+})
+
+t('overview 同构布局：统计卡 / 模块计数条 / 功能卡 / 右栏动作全部就位', async () => {
+  const a = okStorage()
+  const r = await drive('overview', { storage: a.storage })
+  const nodes = collectNodes(r.tree)
+  const has = (cls) => nodes.some((n) => String(n.props.className || '').split(/\s+/).includes(cls))
+  for (const cls of ['pp-ov-summary', 'pp-ov-summary-num', 'pp-ov-summary-desc', 'pp-ov-modules',
+    'pp-ov-counts', 'pp-ov-count', 'pp-ov-divider', 'pp-ov-functions', 'pp-ov-left', 'pp-ov-right',
+    'pp-ov-action', 'pp-ov-cards', 'pp-ov-card', 'pp-ov-current']) {
+    if (!has(cls)) throw new Error('缺同构类 .' + cls)
+  }
+  // 右栏动作 6 项
+  const actions = nodes.filter((n) => String(n.props.className || '').split(/\s+/).includes('pp-ov-action'))
+  if (actions.length !== 6) throw new Error('右栏动作应为 6 项，实际 ' + actions.length)
+  // 功能卡 3 张（分享列表 / 自动导入 / 代码生成）
+  const cardsOv = nodes.filter((n) => String(n.props.className || '').split(/\s+/).includes('pp-ov-card'))
+  if (cardsOv.length !== 3) throw new Error('功能卡应为 3 张，实际 ' + cardsOv.length)
+  const cardText = cardsOv.map((n) => collectText(n)).join('|')
+  for (const word of ['分享列表', '自动导入', '代码生成']) {
+    if (!cardText.includes(word)) throw new Error('功能卡缺 ' + word + '：' + cardText)
+  }
+})
+
+t('overview.moduleCounts / caseCounts：计数取项目实际条目，缺失回落 0', async () => {
+  const mf = await ex('overview', 'moduleCounts')
+  const got = mf({ endpoints: [{}, {}], schemas: [{}] })
+  if (got.endpointCount !== 2 || got.docsCount !== 2 || got.schemaCount !== 1) {
+    throw new Error('模块计数错误：' + JSON.stringify(got))
+  }
+  const zero = mf(null)
+  if (zero.endpointCount !== 0 || zero.docsCount !== 0 || zero.schemaCount !== 0) {
+    throw new Error('空入参未回落 0：' + JSON.stringify(zero))
+  }
+  const cf = await ex('overview', 'caseCounts')
+  const cases = cf({ testCases: [{}, {}, {}], testScenarios: [{}] })
+  if (cases.caseCount !== 3 || cases.scenarioCount !== 1) throw new Error('用例计数错误：' + JSON.stringify(cases))
+  if (cf(undefined).caseCount !== 0) throw new Error('空入参未回落 0')
 })
 
 t('overview 真接 api：空项目名被拦截（页面内提示，不调用 createProject）', async () => {

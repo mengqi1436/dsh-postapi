@@ -1,13 +1,14 @@
 /**
- * PostAPI 页签 body（sidebar.right.pane.tab 席位）：Apifox 同构工作台骨架。
+ * PostAPI 页签 body（sidebar.right.pane.tab 席位）：工作台骨架。
  *
- * 规范：docs/apifox-visual-parity-spec.md（全部数值取自 Apifox 2.8.55 的 CSS 原文）
- *   结构 = 顶栏 48px + 左侧 240px 常驻文字菜单 + 主区（44px 页签条 + 页头 + 页面）。
+ * 结构 = 80px 图标轨 + 主体列（40px 顶栏 + 主区：44px 页签条 + 页面）。
  *   历史：v1 是 240px 左树 + 主区 + 240px 右栏三段式，窄容器里必然拥挤；
  *   v2 换成 64px 图标轨 + 浮层二级菜单，解决了宽度但图标认不出功能、二级要多点一次；
- *   v3（当前）照 Apifox 用 240px 常驻文字菜单，分组标题 + 路由文字全部直读。
+ *   v3 用 240px 常驻文字菜单，与图标轨并排后两列 270 把主区压到 1090；
+ *   v5（当前）：常驻侧栏整列删除，布局收敛为「图标轨 80 +
+ *   页面左面板 270 + 主区」一列 270，12 条路由改为 rail 项点击后弹出的二级浮层菜单。
  *
- * 路由形态：#/overview、#/doc/:endpointId、#/debug、#/flow、#/settings…（契约 §3）。
+ * 路由形态：#/overview、#/doc/:endpointId、#/debug、#/flow、#/settings…。
  * 颜色 / 字号 / 尺寸一律引用 design-tokens.css 的 var(--*) token，内联 style 只写 layout。
  */
 import { createElement, useEffect, useMemo, useRef, useState } from 'react'
@@ -19,7 +20,6 @@ import { NEW_MENU, actionHash } from './menu.js'
 const THEME_KEY = 'postapi.settings.theme'
 const ENV_KEY = 'postapi.settings.env'
 
-/** 12 条路由（顺序 = 契约 §3 页面清单）。 */
 /**
  * 12 条路由。每条自带 icon：此前侧栏所有条目复用「所属分组」的图标，
  * 导致文档 / 调试 / Mock 三个图标一模一样、数据模型 / 环境也一样，等于没有图标。
@@ -39,8 +39,14 @@ export const ROUTES = [
   { name: 'settings', hash: '#/settings', labelKey: 'nav.settings', icon: 'gear' },
 ]
 
-/** 带参数的路由（hash 形态 #/name/:arg）。 */
-export const PARAM_ROUTES = ['doc', 'schema']
+/**
+ * 带参数的路由（hash 形态 #/name/:arg）。
+ *
+ * debug 也带参数：#/debug/:endpointId 直接打开某条接口的调试台（doc 页「运行」页签、
+ * history 回放、overview 最近接口都走这个形态）。此前只有 doc/schema，
+ * 导致 #/debug/xxx 的 arg 恒为空，只能靠 localStorage 传目标。
+ */
+export const PARAM_ROUTES = ['doc', 'schema', 'debug']
 
 /**
  * 五个导航分组（v2）：每条路由只出现在一个分组里，一级只显示分组图标。
@@ -101,7 +107,7 @@ export function Icon({ name, size = 20 }) {
 }
 
 /**
- * 三级菜单树（Apifox「+」同构）。
+ * 三级菜单树。
  *
  * 结构：一个面板里渲染当前层的全部项；有 children 的项点击后把该层 id 记进
  * openPath，下一层面板以绝对定位浮出到父项左侧（.pp-menu .pp-menu 的 CSS 规则）。
@@ -128,7 +134,7 @@ function MenuTree({ items, openPath, onOpen, onPick, depth = 1, pos }) {
     const r = el.getBoundingClientRect()
     const w = 200 // 与 --menu-w 一致
     const gap = 4
-    // 默认向左开；左侧放不下就向右翻（Apifox 同样按边界翻转）
+    // 默认向左开；左侧放不下就向右翻
     const left = r.left - w - gap >= gap ? r.left - w - gap : r.right + gap
     // 垂直对齐到触发项上沿，并夹到视口内（面板高按最多 12 项估）
     const maxTop = (typeof window !== 'undefined' ? window.innerHeight : 800) - 12 * 32 - 16
@@ -286,7 +292,7 @@ function Placeholder({ route }) {
  * 页面说明行已删除。
  *
  * 原来顶栏「总览」→ 页签条「总览」→ 说明行「项目总览：项目卡片…」→ 页面内
- * 「项目总览」四层标题叠在一起，是当前最明显的视觉噪音。Apifox 只有两层：
+ * 「项目总览」四层标题叠在一起，是当前最明显的视觉噪音。改后只留两层：
  * 页签条（当前打开的工作项）+ 页头标题（18px/700，带动作区）。
  * 说明文案保留在帮助卡片里（侧栏底部「当前页面」），不再常驻占一行高度。
  */
@@ -309,7 +315,14 @@ export function PostApiBody({ useTabInfo }) {
   // fixed 定位的顶层面板坐标（贴按钮下方）；子层坐标由 MenuTree 自己算
   const [menuPos, setMenuPos] = useState(null)
   const menuBtnRef = useRef(null)
+  // 点外关闭判定根：挂在 pp-scope 根 div（ref={shellRef}），onDown 用 contains 判内外（origin/master）。
   const shellRef = useRef(null)
+  // rail 项元素引用：浮层坐标由该项的 getBoundingClientRect 算出
+  const railRefs = useRef({})
+  // 当前展开的 rail 分组 id（空串 = 收起）：12 条路由改为该浮层里的二级菜单
+  const [railMenu, setRailMenu] = useState('')
+  // 浮层 fixed 坐标（贴 rail 项右侧，与三级菜单同一套定位方式）
+  const [railMenuPos, setRailMenuPos] = useState(null)
   // 页面组件每次渲染查注册表：页面可能在 body 已挂载后才自注册。
   const Page = pageRegistry.get(route.name)
   const active = ROUTES.find((r) => r.name === route.name) || ROUTES[0]
@@ -321,24 +334,28 @@ export function PostApiBody({ useTabInfo }) {
     const onKey = (event) => {
       if (!event) return
       if (event.key === 'Escape') {
-        // Esc 逐级收起：先关最深一层，路径空了再关面板与帮助卡
+        // Esc 逐级收起：先关最深一层，路径空了再关面板；rail 浮层与帮助卡一并收起
         if (menuPath.length > 0) setMenuPath(menuPath.slice(0, -1))
         else setMenuOpen(false)
         setHelpOpen(false)
+        setRailMenu('')
       }
     }
     const onDown = (event) => {
       const target = event && event.target
       if (!target || !shellRef.current) return
       if (typeof shellRef.current.contains === 'function' && shellRef.current.contains(target)) {
-        // 点在侧栏 / 帮助卡 / 菜单内部：交给各自的 onClick 处理。
+        // 点在图标轨 / 侧栏 / 帮助卡 / 菜单内部：交给各自的 onClick 处理。
         // shellRef 挂在 pp-scope 根（含顶栏）：挂 .pp-shell 时顶栏的菜单项会被
         // 误判为「外部点击」，一级菜单点开二级前整个面板先被关掉（二级永远打不开）。
-        if (target.closest && (target.closest('.pp-sider') || target.closest('.pp-help-card') || target.closest('.pp-menu-anchor'))) return
+        // v5（本地）结构无 .pp-sider：图标轨 .pp-rail 与浮层锚点一并放行（closest 永不命中 .pp-sider，保留无害）。
+        if (target.closest && (target.closest('.pp-rail') || target.closest('.pp-sider')
+          || target.closest('.pp-help-card') || target.closest('.pp-menu-anchor'))) return
       }
       setHelpOpen(false)
       setMenuOpen(false)
       setMenuPath([])
+      setRailMenu('')
     }
     if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
       window.addEventListener('keydown', onKey)
@@ -354,6 +371,9 @@ export function PostApiBody({ useTabInfo }) {
 
   // 路由变化时收起帮助卡片（跳转后说明卡不该留在屏幕上）。
   useEffect(() => { setHelpOpen(false) }, [route.name, route.arg])
+
+  // 路由变化时收起 rail 浮层（跳转后浮层不该留在屏幕上）。
+  useEffect(() => { setRailMenu('') }, [route.name, route.arg])
 
   const toggleTheme = () => {
     const next = nextTheme(theme)
@@ -376,10 +396,94 @@ export function PostApiBody({ useTabInfo }) {
     goto(searchHash(q))
   }
   const toggleHelp = () => setHelpOpen((prev) => !prev)
+  /**
+   * 图标轨点击：在该项右侧弹出该分组的全部路由。
+   * 再点同一项 = 收起，切到别的项 = 换浮层内容。
+   */
+  const toggleRailMenu = (group, el) => {
+    const same = railMenu === group.id
+    const node = el || railRefs.current[group.id]
+    if (!same && node && typeof node.getBoundingClientRect === 'function') {
+      const r = node.getBoundingClientRect()
+      const limit = (typeof window !== 'undefined' ? window.innerHeight : 800) - 16
+      setRailMenuPos({ top: Math.round(Math.max(8, Math.min(r.top, limit - 12 * 32))), left: Math.round(r.right + 4) })
+    }
+    setRailMenu(same ? '' : group.id)
+  }
+  /** 该分组的浮层节点：路由折成 MenuTree 的叶子（action.kind=route）。 */
+  const railMenuItems = (group) => routesOfGroup(group).map((item) => ({
+    id: item.name,
+    labelKey: item.labelKey,
+    action: { kind: 'route', hash: routeHref(item, route) },
+  }))
+  /** 浮层叶子选中：收起浮层并跳转。 */
+  const pickRailRoute = (node, hash) => {
+    setRailMenu('')
+    if (hash) goto(hash)
+  }
+  /** 打开 / 收起新建三级菜单（顶栏「新建」按钮，面板贴按钮下方右缘对齐）。 */
+  const openNewMenu = (ref) => {
+    if (!menuOpen && ref && ref.current && typeof ref.current.getBoundingClientRect === 'function') {
+      const r = ref.current.getBoundingClientRect()
+      const w = 200 // 与 --menu-w 一致
+      setMenuPos({ top: Math.round(r.bottom + 4), left: Math.round(Math.max(8, r.right - w)) })
+    }
+    setMenuOpen(!menuOpen)
+    setMenuPath([])
+  }
+  /** 叶子选中：关面板并跳转。 */
+  const pickMenuItem = (node, hash) => {
+    setMenuOpen(false)
+    setMenuPath([])
+    if (hash) goto(hash)
+  }
 
   return (
     <div className="pp-scope pp-workbench-v2" data-theme={theme} data-route={route.name} ref={shellRef}>
-      {/* 顶栏：Apifox 是「产品标识 + 面包屑（分组/当前页）+ 搜索 + 动作」。
+      {/* 外层 80px 图标轨：贯穿全高，
+          是 .pp-workbench-v2 的第一列；顶栏与 shell 在第二列，顶栏因此天然从 x=80 开始，
+          不需要任何 margin 补偿。项内顺序 Icon 在上、文字在下（CSS flex column）。 */}
+      <div className="pp-rail">
+        <div className="pp-rail-col">
+          <div className="pp-rail-logo"><Icon name="layers" size={20} /></div>
+          {NAV_GROUPS.map((group) => (
+            <span key={group.id} className="pp-menu-anchor">
+              <button className="pp-rail-item" type="button"
+                ref={(el) => { if (el) railRefs.current[group.id] = el }}
+                data-active={activeGroup.id === group.id ? 'true' : 'false'}
+                aria-haspopup="menu"
+                aria-expanded={railMenu === group.id ? 'true' : 'false'}
+                title={zh[group.labelKey]}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  toggleRailMenu(group, event.currentTarget)
+                }}>
+                <Icon name={group.icon} size={20} />
+                <span className="pp-rail-label">{zh[group.labelKey]}</span>
+              </button>
+              {railMenu === group.id ? (
+                <MenuTree items={railMenuItems(group)} openPath={[]} pos={railMenuPos}
+                  onOpen={() => {}} onPick={pickRailRoute} />
+              ) : null}
+            </span>
+          ))}
+          <div className="pp-rail-divider" />
+          <div className="pp-rail-foot">
+            <a className="pp-rail-foot-item" href="#/settings" aria-label={zh['nav.settings']}>
+              <Icon name="gear" size={18} />
+              <span className="pp-rail-label">{zh['nav.settings']}</span>
+            </a>
+            <button className="pp-rail-foot-item" type="button" onClick={toggleTheme}
+              aria-label={theme === 'dark' ? zh['topbar.themeLight'] : zh['topbar.themeDark']}>
+              <Icon name={theme === 'dark' ? 'moon' : 'sun'} size={18} />
+              <span className="pp-rail-label">{zh['topbar.theme']}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      {/* 主体列：顶栏（--topbar-h）+ shell（--sider-w 侧栏 + 主区） */}
+      <div className="pp-workbench-main">
+      {/* 顶栏：「产品标识 + 面包屑（分组/当前页）+ 搜索 + 动作」。
           原来这里还单独显示当前页名，与页签条、页面页头三重重复，已去掉。 */}
       <header className="pp-topbar">
         <span className="pp-topbar-brand">
@@ -401,31 +505,18 @@ export function PostApiBody({ useTabInfo }) {
           onChange={(event) => setKeyword(event.target.value)}
           onKeyDown={onSearchKey}
         />
-        {/* 新建：三级下拉菜单（Apifox 左侧「+」同构） */}
+        {/* 新建：三级下拉菜单，面板贴按钮下方右缘对齐。 */}
         <span className="pp-menu-anchor">
           <button className="pp-btn pp-btn-sm pp-btn-primary" type="button"
             ref={menuBtnRef}
             aria-haspopup="menu" aria-expanded={menuOpen ? 'true' : 'false'}
-            onClick={() => {
-              if (!menuOpen && menuBtnRef.current) {
-                const r = menuBtnRef.current.getBoundingClientRect()
-                const w = 200
-                // 顶层面板贴按钮下方，右缘与按钮对齐；左侧放不下就贴视口左边界
-                setMenuPos({ top: Math.round(r.bottom + 4), left: Math.round(Math.max(8, r.right - w)) })
-              }
-              setMenuOpen((v) => !v)
-              setMenuPath([])
-            }}>
+            onClick={() => openNewMenu(menuBtnRef)}>
             {zh['topbar.new']}
           </button>
           {menuOpen ? (
             <MenuTree items={NEW_MENU} openPath={menuPath} pos={menuPos}
               onOpen={(path) => setMenuPath(path)}
-              onPick={(node, hash) => {
-                setMenuOpen(false)
-                setMenuPath([])
-                if (hash) goto(hash)
-              }} />
+              onPick={pickMenuItem} />
           ) : null}
         </span>
         <select className="pp-select pp-input-sm" value={env} onChange={pickEnv}
@@ -447,25 +538,13 @@ export function PostApiBody({ useTabInfo }) {
         </button>
       </header>
       <div className="pp-shell">
-        {/* 左侧 240px 常驻文字菜单（Apifox .sider-bxNtfB 同规格）：
-            分组标题 + 组内路由，全部文字直接可见，不再有「图标看不懂」与「二级要点开」两个问题。 */}
-        <nav className="pp-sider" aria-label={zh['aside.nav']}>
-          {NAV_GROUPS.map((group) => (
-            <div key={group.id}>
-              <div className="pp-sider-group">{zh[group.labelKey]}</div>
-              {routesOfGroup(group).map((item) => (
-                <a key={item.name} className="pp-sider-item"
-                  href={routeHref(item, route)}
-                  data-active={route.name === item.name ? 'true' : 'false'}>
-                  <Icon name={item.icon || group.icon} size={16} />
-                  <span className="pp-sider-label">{zh[item.labelKey]}</span>
-                </a>
-              ))}
-            </div>
-          ))}
-        </nav>
+        {/* 常驻侧栏整列已删除：布局只剩「图标轨 80 + 页面左面板 270
+            + 主区」一列 270，12 条路由改由 rail 项点击后的二级浮层承载，
+            页面自己的 .pp-panel 就是那唯一一列 270。
+            （origin/master 曾有常驻文字菜单侧栏：其导航功能由 rail 浮层的
+            NAV_GROUPS + routesOfGroup 同一套数据承载，两侧 NAV_GROUPS/ROUTES 定义完全一致。） */}
         <main className="pp-main-v2">
-          {/* 页签条：Apifox 主页签条 44px（docs/apifox-visual-parity-spec.md §6）。
+          {/* 页签条：44px。
               当前只承载「当前页」一个页签，结构按卡片式页签建好，后续多开接口时直接复用。 */}
           <div className="pp-tabbar" role="tablist" aria-label={zh[active.labelKey]}>
             <button type="button" className="pp-tabbar-item" role="tab"
@@ -487,6 +566,7 @@ export function PostApiBody({ useTabInfo }) {
           ) : null}
           {Page ? <Page route={route} api={api} /> : <Placeholder route={route} />}
         </main>
+      </div>
       </div>
     </div>
   )

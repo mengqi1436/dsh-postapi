@@ -66,6 +66,10 @@ const pagesBTests = await optionalSuite('pages-b.test.js', 'tests')
 const shellFrameTests = await optionalSuite('shell-frame.test.js', 'tests')
 const uiAuditTests = await optionalSuite('ui-audit.test.js', 'tests')
 const menuTests = await optionalSuite('menu.test.js', 'tests')
+const agentToolTests = await optionalSuite('agent-tool.test.js', 'tests')
+const debugParityTests = await optionalSuite('debug-parity.test.js', 'tests')
+const liveParityTests = await optionalSuite('live-parity.test.js', 'tests')
+const hostInjectTests = await optionalSuite('host-inject.test.js', 'tests')
 
 const suites = [
   ['tests/storage.test.js', storageTests],
@@ -92,6 +96,10 @@ const suites = [
   ['tests/shell-frame.test.js', shellFrameTests],
   ['tests/ui-audit.test.js', uiAuditTests],
   ['tests/menu.test.js', menuTests],
+  ['tests/agent-tool.test.js', agentToolTests],
+  ['tests/debug-parity.test.js', debugParityTests],
+  ['tests/live-parity.test.js', liveParityTests],
+  ['tests/host-inject.test.js', hostInjectTests],
 ]
 
 let passed = 0

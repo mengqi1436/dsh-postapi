@@ -1,12 +1,19 @@
-// debug.jsx — 调试发送页（Apifox 调试台：左接口树 + 中 URL 行/页签请求编辑 + 右响应面板）
-// 布局类全部来自 design-tokens.css：.pp-url-row / .pp-tabs + .pp-tab / .pp-pane / .pp-pill / .pp-pre / .pp-table。
-// 发送走 window.__postapiApi.request.send，接口与环境走 storage；未注入 api 时用文件内 mock 并标注「示例数据」。
+// debug.jsx — 调试发送页（#/debug/:endpointId）
+// 结构（调试台）：
+//   .pp-debug-page          整页 padding 10px，无页头、无外层卡片
+//   .pp-debug-topbar        绝对定位右上（top 0 / right 10 / height 54 / z-index 9）：
+//                           项目/接口/环境选择 + 保存 / 运行 / 更多（各 70px）
+//   .pp-url-row             请求行：32px 灰底胶囊（方法+baseUrl+路径）+ 发送组
+//   .pp-debug-split         调试主体（不带卡片样式）：40px 页签条 + 页签体 + 虚线分隔 + 响应区
+//   .pp-debug-request       请求编辑：接口名一行 + 八页签内容
+//   .pp-debug-response      响应区 → ResponsePanel
+// 项目与接口选择默认空（与总览页一致）；未选接口时 URL 可手填直接调试（「快捷请求」）。
+// 发送走 window.__postapiApi.request.send；发送成功后若当前接口有 id 可「保存响应示例」→ storage.saveResponse。
+// 未注入 api 时用文件内 mock 并标注「示例数据」。
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { ParamTable } from './components/ParamTable.jsx'
-import { JsonEditor } from './components/JsonEditor.jsx'
 import { EmptyState } from './components/EmptyState.jsx'
-import { StatusPill } from './components/StatusPill.jsx'
 import { COMMON_HEADERS, filterHeaders } from './components/headerPresets.js'
 import { BodyEditor } from './components/BodyEditor.jsx'
 import { ScriptPanel } from './components/ScriptPanel.jsx'
@@ -16,10 +23,10 @@ import { buildCurl } from './doc.jsx'
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['debug', DebugPage]) // 注册表就绪前入队，ensureGlobals 统一重放（模块求值顺序无关）
 
 const METHODS = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS']
-const BODY_TYPES = ['none', 'json', 'form', 'urlencoded', 'raw', 'xml', 'graphql']
 const AUTH_TYPES = ['none', 'bearer', 'basic', 'apikey']
+const AUTH_LABEL = { none: '无认证', bearer: 'Bearer', basic: 'Basic', apikey: 'API Key' }
 
-// —— mock 接口（契约 §2 endpoint 结构；与 doc 页独立副本，避免跨页耦合）——
+// —— mock 接口（契约：endpoint 结构；与 doc 页独立副本，避免跨页耦合）——
 const MOCK_PROJECT = {
   id: 'proj_demo01',
   name: '订单中心（示例数据）',
@@ -52,22 +59,18 @@ const MOCK_PROJECT = {
       responses: [{ id: 'res_b', name: '创建成功', code: 201, contentType: 'application/json',
         body: '{\n  "code": 0,\n  "data": { "orderId": "ORD-002" }\n}', headers: [], enabled: true, isDefault: true }],
     },
-    {
-      id: 'ep_3001', name: '更新支付状态', folderId: null, method: 'PATCH', url: '/api/v1/payments/{paymentId}',
-      params: [], pathParams: [{ key: 'paymentId', value: 'PAY-001', enabled: true, type: 'string', description: '', required: true }],
-      headers: [], cookies: [], body: { type: 'json', content: '{\n  "status": "PAID"\n}' },
-      auth: { type: 'none', token: '', username: '', password: '', key: '', value: '', addTo: 'header' },
-      responses: [{ id: 'res_c', name: '成功', code: 200, contentType: 'application/json', body: '{}', headers: [], enabled: true, isDefault: true }],
-    },
   ],
 }
 
+/** 调试台八个页签（Params / Body / Headers / Cookies / Auth / 前置操作 / 后置操作 / 设置）。 */
 const TABS = [
   { id: 'params', label: 'Params' },
-  { id: 'headers', label: 'Headers' },
   { id: 'body', label: 'Body' },
+  { id: 'headers', label: 'Headers' },
+  { id: 'cookies', label: 'Cookies' },
   { id: 'auth', label: 'Auth' },
-  { id: 'script', label: '脚本' },
+  { id: 'pre', label: '前置操作' },
+  { id: 'post', label: '后置操作' },
   { id: 'db', label: '数据库' },
   { id: 'settings', label: '设置' },
   { id: 'projSettings', label: '项目设置' },
@@ -168,9 +171,11 @@ const PROJ_SUBTABS = [
 /** 回放快照 key：与 history 页写入的 key 一致，切到调试页即按快照重填。 */
 const REPLAY_KEY = 'postapi.debug.replay'
 
-// 参数表列用 ParamTable 的默认列（启用/参数名/类型/必填/示例值/描述 + 操作），
-// 与 doc 页只读表同一套，避免两页列不一致。
-const AUTH_LABEL = { none: '无认证', bearer: 'Bearer', basic: 'Basic', apikey: 'API Key' }
+/** 目标 key：doc 页「发送」写入 { projectId, endpointId }（debug 不是参数路由，拿不到 hash 参数）。 */
+const TARGET_KEY = 'postapi.debug.target'
+
+/** 暂存 key：发送区「暂存」把当前草稿写进 localStorage，不落盘到项目（「暂存」语义）。 */
+const DRAFT_KEY = 'postapi.debug.draft'
 
 function resolveApi() {
   return typeof window !== 'undefined' ? window.__postapiApi : null
@@ -192,35 +197,54 @@ function parseJsonArray(text) {
   }
 }
 
-function emptyDraft(ep) {
+/** 空白草稿（快捷请求：无项目、无接口时也能直接填 URL 发送）。 */
+export function blankDraft() {
   return {
-    id: ep && ep.id ? ep.id : '',
-    name: ep && ep.name ? ep.name : '',
-    folderId: ep && ep.folderId ? ep.folderId : null,
-    method: (ep && ep.method) || 'GET',
-    // 协议位（http | websocket | grpc...）：websocket 走调试页 WS 模式，其余仍回落 HTTP
+    id: '', name: '', folderId: null, method: 'GET',
+    protocol: 'http',
+    url: '',
+    params: [], pathParams: [], headers: [], cookies: [],
+    body: { type: 'none', content: '' },
+    auth: { type: 'none', token: '', username: '', password: '', key: '', value: '', addTo: 'header' },
+    responses: [],
+    preScript: '', postScript: '', assertions: [], extractors: [], waitMs: 0,
+    ...emptyRpcDraft(null),
+  }
+}
+
+/** 由接口定义生成草稿（字段逐个兜底，脏数据不打崩页面）。 */
+export function emptyDraft(ep) {
+  const base = blankDraft()
+  if (!ep) return base
+  const rows = (v) => (Array.isArray(v) ? v.map((r) => ({ ...r })) : [])
+  return {
+    ...base,
+    id: ep.id || '',
+    name: ep.name || '',
+    folderId: ep.folderId || null,
+    method: ep.method || 'GET',
     protocol: (ep && ep.protocol) || 'http',
-    url: (ep && ep.url) || '',
-    params: (ep && Array.isArray(ep.params) ? ep.params : []).map((r) => ({ ...r })),
-    pathParams: (ep && Array.isArray(ep.pathParams) ? ep.pathParams : []).map((r) => ({ ...r })),
-    headers: (ep && Array.isArray(ep.headers) ? ep.headers : []).map((r) => ({ ...r })),
-    cookies: (ep && Array.isArray(ep.cookies) ? ep.cookies : []).map((r) => ({ ...r })),
-    body: { type: (ep && ep.body && ep.body.type) || 'none', content: (ep && ep.body && ep.body.content) || '' },
+    url: ep.url || '',
+    params: rows(ep.params),
+    pathParams: rows(ep.pathParams),
+    headers: rows(ep.headers),
+    cookies: rows(ep.cookies),
+    body: { type: (ep.body && ep.body.type) || 'none', content: (ep.body && ep.body.content) || '' },
     auth: {
-      type: (ep && ep.auth && ep.auth.type) || 'none',
-      token: (ep && ep.auth && ep.auth.token) || '',
-      username: (ep && ep.auth && ep.auth.username) || '',
-      password: (ep && ep.auth && ep.auth.password) || '',
-      key: (ep && ep.auth && ep.auth.key) || '',
-      value: (ep && ep.auth && ep.auth.value) || '',
-      addTo: (ep && ep.auth && ep.auth.addTo) || 'header',
+      type: (ep.auth && ep.auth.type) || 'none',
+      token: (ep.auth && ep.auth.token) || '',
+      username: (ep.auth && ep.auth.username) || '',
+      password: (ep.auth && ep.auth.password) || '',
+      key: (ep.auth && ep.auth.key) || '',
+      value: (ep.auth && ep.auth.value) || '',
+      addTo: (ep.auth && ep.auth.addTo) || 'header',
     },
-    responses: (ep && Array.isArray(ep.responses) ? ep.responses : []).map((r) => ({ ...r })),
-    // 前后置脚本 / 断言 / 发送前等待（Apifox 的「前置操作 / 后置操作」与「等待时间」）
-    preScript: (ep && ep.preScript) || '',
-    postScript: (ep && ep.postScript) || '',
-    assertions: (ep && Array.isArray(ep.assertions) ? ep.assertions : []).map((a) => ({ ...a })),
-    waitMs: Number.isFinite(ep && ep.waitMs) ? ep.waitMs : 0,
+    responses: rows(ep.responses),
+    preScript: ep.preScript || '',
+    // 前后置脚本 / 断言 / 提取变量 / 发送前等待（「前置操作 / 后置操作」与「等待时间」）
+    assertions: Array.isArray(ep.assertions) ? ep.assertions.map((a) => ({ ...a })) : [],
+    extractors: Array.isArray(ep.extractors) ? ep.extractors.map((x) => ({ ...x })) : [],
+    waitMs: Number.isFinite(ep.waitMs) ? ep.waitMs : 0,
     // RPC（gRPC / Dubbo）草稿字段：地址沿用 url 输入框，其余独立字段
     ...emptyRpcDraft(ep),
   }
@@ -235,6 +259,43 @@ export function readReplay() {
     return parsed && typeof parsed === 'object' ? parsed : null
   } catch {
     return null
+  }
+}
+
+/** 读取 doc 页写入的调试目标（无则 null）；读后即清，避免下次进来又被旧目标覆盖。 */
+export function readDebugTarget() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(TARGET_KEY) : null
+    if (!raw) return null
+    localStorage.removeItem(TARGET_KEY)
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return null
+    return { projectId: String(parsed.projectId || ''), endpointId: String(parsed.endpointId || '') }
+  } catch {
+    return null
+  }
+}
+
+/** 读取「暂存」草稿（无则 null）；结构就是 blankDraft 的形状，字段缺失由调用方兜底。 */
+export function readStoredDraft() {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(DRAFT_KEY) : null
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+/** 写入「暂存」草稿；隐私模式下 localStorage 抛错时返回 false（由调用方给页内提示）。 */
+export function writeStoredDraft(draft) {
+  try {
+    if (typeof localStorage === 'undefined') return false
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(draft || {}))
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -284,8 +345,7 @@ function joinUrl(baseUrl, url) {
   return base + (raw.charAt(0) === '/' ? raw : '/' + raw)
 }
 
-/** 追加常用请求头：跳过已存在（key 大小写不敏感）的项，按清单顺序补最多 limit 条。
- *  行结构与 ParamTable 的 blankParamRow 一致，可直接交给 patch('headers', rows)。 */
+/** 追加常用请求头：跳过已存在（key 大小写不敏感）的项，按清单顺序补最多 limit 条。 */
 export function appendCommonHeaders(rows, limit = 3) {
   const list = Array.isArray(rows) ? rows.slice() : []
   const exists = (key) => list.some((r) => String((r && r.key) || '').trim().toLowerCase() === String(key).toLowerCase())
@@ -316,6 +376,24 @@ export function prettyJson(text) {
   }
 }
 
+/** 由一次响应构造「响应示例」（契约：endpoint.responses 行结构）。 */
+export function responseExample(resp, name) {
+  const headers = resp && resp.headers && typeof resp.headers === 'object'
+    ? Object.keys(resp.headers).map((k) => ({ key: k, value: String(resp.headers[k]) }))
+    : []
+  return {
+    id: '',
+    name: name || '调试保存',
+    code: Number(resp && resp.status) || 200,
+    contentType: (resp && resp.headers && (resp.headers['content-type'] || resp.headers['Content-Type'])) || 'application/json',
+    body: (resp && resp.body) || '',
+    schema: null,
+    headers,
+    enabled: true,
+    isDefault: false,
+  }
+}
+
 /** WS 握手地址：http(s) 自动转 ws(s)（宿主 ws-client 再兜底一次）。 */
 export function toWsUrl(raw) {
   const url = String(raw || '')
@@ -341,27 +419,34 @@ function wsTime(at) {
   const raw = String(at || '')
   return raw.length >= 19 ? raw.slice(11, 19) : raw
 }
-
 export function DebugPage({ route, api }) {
   const rootRef = useRef(null)
   const abortRef = useRef({ cancelled: false })
   useEffect(() => applyTheme(rootRef.current), [])
   const apiRef = resolveApi() || api
 
-  const [project, setProject] = useState(MOCK_PROJECT)
-  const [isMock, setIsMock] = useState(true)
+  const [projects, setProjects] = useState([])
+  const [projectId, setProjectId] = useState('')
+  const [project, setProject] = useState(null)
+  const [isMock, setIsMock] = useState(false)
   const [error, setError] = useState('')
-  const [envId, setEnvId] = useState(() => {
-    const envs = MOCK_PROJECT.environments
-    const def = envs.find((e) => e.isDefault) || envs[0]
-    return def ? def.id : ''
-  })
-  const [draft, setDraft] = useState(() => emptyDraft(MOCK_PROJECT.endpoints[0]))
+  const [notice, setNotice] = useState('')
+  const [envId, setEnvId] = useState('')
+  const [endpointId, setEndpointId] = useState(() => (route && route.arg) || '')
+  // doc 页「发送」带过来的目标：项目与接口在项目列表加载完后自动打开（只消费一次）。
+  const [target, setTarget] = useState(() => readDebugTarget())
+  // 首次进入时优先用「暂存」草稿：用户上次没保存为用例的内容不该凭空消失。
+  const [draft, setDraft] = useState(() => ({ ...blankDraft(), ...(readStoredDraft() || {}) }))
   const [tab, setTab] = useState('params')
-  // 左树折叠态：{ folderId: true } 表示该目录已收起
   const [resp, setResp] = useState(null)
   const [sending, setSending] = useState(false)
   const [timeoutMs, setTimeoutMs] = useState(30000)
+  // 请求行聚焦态：容器边框换主色
+  const [urlFocused, setUrlFocused] = useState(false)
+  // 左面板：接口目录树的折叠态与搜索关键字
+  const [collapsed, setCollapsed] = useState({})
+  const [endpointFilter, setEndpointFilter] = useState('')
+
   const [savedHint, setSavedHint] = useState('')
   // —— WebSocket 模式状态（draft.protocol === 'websocket' 时启用）——
   const [wsState, setWsState] = useState({ id: '', status: 'idle', messages: [], error: null })
@@ -380,35 +465,57 @@ export function DebugPage({ route, api }) {
   const [projSaveHint, setProjSaveHint] = useState('')
   const [projSaveBad, setProjSaveBad] = useState(false)
 
-  // 载入项目（列表首个）
+  // 项目列表：默认不预选（与总览页一致）；未注入 api 时用文件内 mock 并标注「示例数据」。
   useEffect(() => {
     const storage = apiRef && apiRef.storage
-    if (!storage || typeof storage.listProjects !== 'function' || typeof storage.getProject !== 'function') return undefined
+    if (!storage || typeof storage.listProjects !== 'function') {
+      setProject(MOCK_PROJECT)
+      setIsMock(true)
+      const envs = MOCK_PROJECT.environments
+      const def = envs.find((e) => e.isDefault) || envs[0]
+      setEnvId(def ? def.id : '')
+      return undefined
+    }
     let cancelled = false
     Promise.resolve()
       .then(() => storage.listProjects())
       .then((list) => {
-        const first = Array.isArray(list) && list.length ? list[0] : null
-        return first ? storage.getProject(first.id) : null
-      })
-      .then((data) => {
-        if (cancelled || !data) return
-        setProject(data)
+        if (cancelled) return
+        setProjects(Array.isArray(list) ? list : [])
         setIsMock(false)
         setError('')
-        setProjSettings(emptyProjSettings(data))
-        const envs = Array.isArray(data.environments) ? data.environments : []
-        const def = envs.find((e) => e.isDefault) || envs[0]
-        setEnvId(def ? def.id : '')
-        const list = Array.isArray(data.endpoints) ? data.endpoints : []
-        setDraft(emptyDraft(list[0] || null))
+        // 目标项目存在才自动打开（项目可能已被删除，此时退回空项目快捷请求）。
+        if (target && target.projectId && Array.isArray(list) && list.some((p) => p && p.id === target.projectId)) {
+          return Promise.resolve()
+            .then(() => storage.getProject(target.projectId))
+            .then((data) => {
+              if (cancelled || !data) return
+              setProjectId(target.projectId)
+              setProject(data)
+              // master 侧：项目设置全族随项目加载进 state（项目设置页签 + 发送随 payload 下发）
+              setProjSettings(emptyProjSettings(data))
+              const envs = Array.isArray(data.environments) ? data.environments : []
+              const def = envs.find((e) => e.isDefault) || envs[0]
+              setEnvId(def ? def.id : '')
+              const list2 = Array.isArray(data.endpoints) ? data.endpoints : []
+              const hit = target.endpointId ? list2.find((e) => e && e.id === target.endpointId) : null
+              if (hit) {
+                setEndpointId(hit.id)
+                setDraft(emptyDraft(hit))
+              }
+              setTarget(null)
+            })
+        }
+        return undefined
       })
       .catch((err) => {
         if (cancelled) return
-        setError('读取项目失败：' + (err && err.message ? err.message : String(err)))
+        setProject(MOCK_PROJECT)
+        setIsMock(true)
+        setError('读取项目列表失败：' + errText(err))
       })
     return () => { cancelled = true }
-  }, [apiRef])
+  }, [apiRef, target])
 
   // 历史页「回放」写入的快照：进入本页时读一次，把 method/url/headers/body 填进草稿
   useEffect(() => {
@@ -428,6 +535,7 @@ export function DebugPage({ route, api }) {
     try { localStorage.removeItem(REPLAY_KEY) } catch { /* 隐私模式忽略 */ }
   }, [])
 
+  const endpoints = useMemo(() => (Array.isArray(project && project.endpoints) ? project.endpoints : []), [project])
   const envs = useMemo(() => (Array.isArray(project && project.environments) ? project.environments : []), [project])
   const { table, env } = useMemo(() => varTable(project, envId), [project, envId])
   const varRefs = useMemo(() => collectVarRefs(draft), [draft])
@@ -480,24 +588,172 @@ export function DebugPage({ route, api }) {
 
   const patch = (field, value) => setDraft((prev) => ({ ...prev, [field]: value }))
   const patchAuth = (field, value) => setDraft((prev) => ({ ...prev, auth: { ...prev.auth, [field]: value } }))
-  // 「+ 常用请求头」：按 COMMON_HEADERS 顺序补 3 条未出现的头，已存在的跳过（函数式更新避免拿到旧 draft）
   const addCommonHeaders = () => setDraft((prev) => ({ ...prev, headers: appendCommonHeaders(prev.headers, 3) }))
 
+  /** 选项目：拉全量 project，接口选择与草稿一起重置。 */
+  const openProject = (id) => {
+    setProjectId(id)
+    setError('')
+    setNotice('')
+    setResp(null)
+    if (!id) {
+      setProject(null)
+      setEndpointId('')
+      setDraft(blankDraft())
+      setEnvId('')
+      return
+    }
+    const storage = apiRef && apiRef.storage
+    if (!storage || typeof storage.getProject !== 'function') return
+    Promise.resolve()
+      .then(() => storage.getProject(id))
+      .then((data) => {
+        if (!data) return
+        setProject(data)
+        setIsMock(false)
+        const list = Array.isArray(data.environments) ? data.environments : []
+        const def = list.find((e) => e.isDefault) || list[0]
+        setEnvId(def ? def.id : '')
+      })
+      .catch((err) => setError('读取项目失败：' + errText(err)))
+  }
+
+  /** 选接口：把接口定义填进草稿（快捷请求不受影响，选空即空白草稿）。 */
+  const openEndpoint = (id) => {
+    setEndpointId(id)
+    setResp(null)
+    setNotice('')
+    const hit = endpoints.find((e) => e && e.id === id)
+    setDraft(hit ? emptyDraft(hit) : blankDraft())
+  }
+
+  /**
+   * 左面板树数据：搜索时只保留命中的接口，目录全保留（否则接口会挂到不存在的目录下）。
+   * 目录树组件不接受过滤参数，故在此构造一份过滤后的 project 视图。
+   */
+  const treeProject = useMemo(() => {
+    if (!project) return null
+    const kw = String(endpointFilter || '').trim().toLowerCase()
+    if (!kw) return project
+    const endpoints = (Array.isArray(project.endpoints) ? project.endpoints : []).filter((e) => e && (
+      String(e.name || '').toLowerCase().includes(kw)
+      || String(e.url || '').toLowerCase().includes(kw)
+      || String(e.method || '').toLowerCase().includes(kw)
+    ))
+    return { ...project, endpoints }
+  }, [project, endpointFilter])
+
+  /**
+   * 左面板三层目录树（模块 → 目录 → 接口，目录可继续嵌套）。
+   * 结构与共享目录树组件同构（data-depth + .pp-tree-caret + 「名称(N)」拼进标题），
+   * 但这里内联渲染：调试页的树要按搜索关键字过滤接口，并复用页内 collapsed / openEndpoint。
+   */
+  const renderTree = (proj) => {
+    const folders = (Array.isArray(proj && proj.folders) ? proj.folders : []).filter(Boolean)
+    const eps = (Array.isArray(proj && proj.endpoints) ? proj.endpoints : []).filter(Boolean)
+    const byOrder = (a, b) => (Number(a && a.order) || 0) - (Number(b && b.order) || 0)
+    const indent = (depth) => {
+      const step = Math.max(0, (Number(depth) || 1) - 1)
+      return step ? { paddingLeft: 'calc(var(--sp-4) * ' + step + ')' } : undefined
+    }
+    const endpointRow = (ep, depth) => (
+      <div
+        key={ep.id}
+        className="pp-tree-row pp-tree-node"
+        data-depth={depth}
+        data-active={ep.id === endpointId ? 'true' : 'false'}
+        style={indent(depth)}
+        onClick={() => openEndpoint(ep.id)}
+      >
+        <span className="pp-method" data-method={ep.method}>{ep.method}</span>
+        <span className="pp-ellipsis">{ep.name || '未命名接口'}</span>
+      </div>
+    )
+    const folderRow = (folder, depth) => {
+      const children = folders.filter((x) => x.parentId === folder.id).sort(byOrder)
+      const own = eps.filter((x) => x.folderId === folder.id).sort(byOrder)
+      const isCollapsed = Boolean(collapsed[folder.id])
+      return (
+        <div key={folder.id}>
+          <div
+            className="pp-tree-row pp-tree-node"
+            data-depth={depth}
+            style={indent(depth)}
+            onClick={() => setCollapsed((prev) => ({ ...prev, [folder.id]: !prev[folder.id] }))}
+          >
+            <span className="pp-tree-caret">{isCollapsed ? '▸' : '▾'}</span>
+            <span className="pp-ellipsis">{(folder.name || '未命名目录') + '(' + own.length + ')'}</span>
+          </div>
+          {isCollapsed ? null : (
+            <div>
+              {children.map((child) => folderRow(child, depth + 1))}
+              {own.map((ep) => endpointRow(ep, depth + 1))}
+            </div>
+          )}
+        </div>
+      )
+    }
+    const tops = folders.filter((x) => x.parentId == null || x.parentId === '').sort(byOrder)
+    const known = new Set(folders.map((x) => x.id))
+    const loose = eps.filter((x) => x.folderId == null || x.folderId === '' || !known.has(x.folderId)).sort(byOrder)
+    return (
+      <div>
+        <div className="pp-tree-group" data-depth="1">{(proj && proj.name) || '默认模块'}</div>
+        {tops.map((folder) => folderRow(folder, 2))}
+        {loose.length > 0 ? (
+          <div>
+            <div className="pp-tree-group" data-depth="2">未归类</div>
+            {loose.map((ep) => endpointRow(ep, 3))}
+          </div>
+        ) : null}
+      </div>
+    )
+  }
+  /** 左面板动作：新建接口跳文档页（那里有完整的「新建接口」表单）。 */
+  const gotoNewEndpoint = () => { window.location.hash = '#/doc?new=1' }
+
+  // 左面板（项目名行 40 + 搜索行 56 + 内容，与 components/PageSidebar.jsx 同构）
+  const sidePanel = (
+    <nav className="pp-panel" aria-label="接口目录">
+      <div className="pp-sider-title">
+        <span className="pp-sider-title-name">{project ? (project.name || project.id || '默认项目') : '默认项目'}</span>
+        <span className="pp-sider-title-tag">{endpoints.length}</span>
+      </div>
+      <div className="pp-sider-tree">
+        <div className="pp-sider-head">
+          <input
+            className="pp-input pp-input-sm"
+            type="search"
+            value={endpointFilter}
+            placeholder="搜索接口 / URL"
+            aria-label="搜索接口"
+            onChange={(e) => setEndpointFilter(e.target.value)}
+          />
+          <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={gotoNewEndpoint}>+ 新建接口</button>
+        </div>
+        {treeProject ? (
+          <div className="pp-tree">{renderTree(treeProject)}</div>
+        ) : (
+          <EmptyState text="暂无项目" hint="在总览页新建项目后，这里显示接口目录" />
+        )}
+      </div>
+    </nav>
+  )
   const send = () => {
     const requestApi = apiRef && apiRef.request
     const cancelled = { cancelled: false }
     abortRef.current = cancelled
     setSending(true)
     setResp(null)
+    setNotice('')
     const payload = {
       method: draft.method,
       url: finalUrl,
-      params: draft.params.filter((p) => p && p.enabled !== false && p.key),
-      headers: draft.headers.filter((h) => h && h.enabled !== false && h.key),
+      params: (draft.params || []).filter((p) => p && p.enabled !== false && p.key),
+      headers: (draft.headers || []).filter((h) => h && h.enabled !== false && h.key),
       body: draft.body,
       auth: draft.auth,
       timeoutMs: timeoutMs > 0 ? timeoutMs : 30000,
-      // 前后置脚本与断言：host request.send 已支持这三个字段（bridge 直通 request.js）
       preScript: draft.preScript || undefined,
       postScript: draft.postScript || undefined,
       assertions: Array.isArray(draft.assertions) && draft.assertions.length ? draft.assertions : undefined,
@@ -514,8 +770,14 @@ export function DebugPage({ route, api }) {
     if (ps && ps.globalAuth) payload.globalAuth = ps.globalAuth
     if (ps && ps.preScript) payload.projectPreScript = ps.preScript
     if (ps && ps.postScript) payload.projectPostScript = ps.postScript
+
+    if (!String(draft.url || '').trim()) {
+      setError('发送失败：先填写请求路径或完整 URL')
+      setSending(false)
+      return
+    }
     if (!requestApi || typeof requestApi.send !== 'function') {
-      // 无 api：本地 mock 响应（结构对齐契约 §4 request.send 返回值）
+      // 无 api：本地 mock 响应（结构对齐契约 request.send 返回值）
       setResp({
         status: /DELETE|PATCH/.test(draft.method) ? 204 : 200,
         statusText: 'OK (mock)',
@@ -523,13 +785,13 @@ export function DebugPage({ route, api }) {
         body: '{\n  "code": 0,\n  "data": { "mock": true }\n}',
         bodySize: 128,
         timeMs: 42,
+        request: { method: draft.method, url: finalUrl, headers: {}, body: '' },
         tests: [{ name: 'status 为 2xx', passed: true }],
         logs: [],
       })
       setSending(false)
       return
     }
-    // 发送前等待（Apifox「等待时间」）：仅在有值时延后，0 不引入额外 tick
     const wait = Number(draft.waitMs) > 0 ? Number(draft.waitMs) : 0
     Promise.resolve()
       .then(() => (wait > 0 ? new Promise((resolve) => setTimeout(resolve, wait)) : undefined))
@@ -542,7 +804,7 @@ export function DebugPage({ route, api }) {
       .catch((err) => {
         if (cancelled.cancelled) return
         setResp({ status: 0, statusText: '', headers: {}, body: '', bodySize: 0, timeMs: 0,
-          error: { message: err && err.message ? err.message : String(err) } })
+          error: { message: errText(err) } })
       })
       .finally(() => { if (!cancelled.cancelled) setSending(false) })
   }
@@ -553,26 +815,76 @@ export function DebugPage({ route, api }) {
     setError('已取消本次发送（响应不再回填）')
   }
 
-  const saveAsEndpoint = () => {
+  /** 保存响应示例：接口有 id 时走 storage.saveResponse（契约）。 */
+  const saveExample = () => {
     const storage = apiRef && apiRef.storage
-    if (!storage || typeof storage.saveEndpoint !== 'function' || !project || !project.id) {
-      setSavedHint('保存失败：storage.saveEndpoint 不可用')
+    if (!project || !draft.id) {
+      setNotice('保存失败：先选择或保存一个接口')
+      return
+    }
+    if (!storage || typeof storage.saveResponse !== 'function') {
+      setNotice('保存失败：storage.saveResponse 不可用')
+      return
+    }
+    const example = responseExample(resp, '调试 ' + new Date().toLocaleTimeString())
+    Promise.resolve()
+      .then(() => storage.saveResponse(project.id, draft.id, example))
+      .then(() => { setNotice('已保存响应示例：' + example.code); setError('') })
+      .catch((err) => setNotice('保存失败：' + errText(err)))
+  }
+
+  /** 保存草稿为接口（新建或更新，契约：endpoint 结构）。 */
+  const saveEndpoint = () => {
+    const storage = apiRef && apiRef.storage
+    if (!project || !project.id) {
+      setNotice('保存失败：先选择项目')
+      return
+    }
+    if (!storage || typeof storage.saveEndpoint !== 'function') {
+      setNotice('保存失败：storage.saveEndpoint 不可用')
       return
     }
     const endpoint = {
       ...draft,
       protocol: wsMode ? 'websocket' : (draft.protocol || 'http'),
       name: draft.name || (wsMode ? 'WS ' : draft.method + ' ') + draft.url,
+      body: { type: draft.body.type, content: draft.body.content, schema: null, examples: [] },
+      mock: (endpoints.find((e) => e && e.id === draft.id) || {}).mock || { enabled: false, delayMs: 0, rules: [] },
       responses: draft.responses.length ? draft.responses : [],
+      extractors: Array.isArray(draft.extractors) ? draft.extractors : [],
     }
     Promise.resolve()
       .then(() => storage.saveEndpoint(project.id, endpoint))
       .then((saved) => {
-        setSavedHint('已保存：' + ((saved && saved.name) || endpoint.name))
-        setDraft((prev) => ({ ...prev, id: (saved && saved.id) || prev.id }))
+        const final = saved && saved.id ? saved : endpoint
+        setProject((prev) => (prev ? {
+          ...prev,
+          endpoints: prev.endpoints && prev.endpoints.some((e) => e && e.id === final.id)
+            ? prev.endpoints.map((e) => (e && e.id === final.id ? final : e))
+            : (prev.endpoints || []).concat([final]),
+        } : prev))
+        setEndpointId(final.id || '')
+        setDraft((prev) => ({ ...prev, id: final.id || prev.id }))
+        setNotice('已保存：' + (final.name || ''))
+        setError('')
       })
-      .catch((err) => setSavedHint('保存失败：' + (err && err.message ? err.message : String(err))))
+      .catch((err) => setNotice('保存失败：' + errText(err)))
   }
+
+  /** 暂存：只写 localStorage（key postapi.debug.draft），不落盘到项目——「暂存」的语义。 */
+  const stageDraft = () => {
+    const ok = writeStoredDraft(draft)
+    if (ok) {
+      setNotice('已暂存到本地草稿（不落盘项目）')
+      setError('')
+    } else {
+      setNotice('暂存失败：当前环境不支持 localStorage')
+    }
+  }
+
+  const canSaveExample = Boolean(
+    resp && resp.status && draft.id && apiRef && apiRef.storage && typeof apiRef.storage.saveResponse === 'function',
+  )
 
   // —— RPC（gRPC / Dubbo）发送：结果进右侧响应面板，错误形态与 ws/send 同款（页内显示，不弹窗）——
   const enabledRpcRows = (rows) => (Array.isArray(rows) ? rows : []).filter((r) => r && r.enabled !== false && r.key)
@@ -873,15 +1185,565 @@ export function DebugPage({ route, api }) {
       <ResponsePanel resp={resp} sending={sending} onCancel={cancel} />
     </section>
   )
+
+  const tabBody = (
+    <div className="pp-debug-tabbody">
+      {tab === 'params' ? (
+        // Params 页：两个小节（Path 参数 / Query 参数，14px 无竖线），
+        // 各自下面跟一个表格外框；外层 .pp-tab-pane 与其余 7 个页签共用内边距。
+        <div className="pp-tab-pane">
+          <div className="pp-subtitle">Path 参数</div>
+          <div className="pp-table-wrap">
+            <ParamTable rows={draft.pathParams} onChange={(rows) => patch('pathParams', rows)} emptyText="无 Path 参数" />
+          </div>
+          <div className="pp-subtitle">Query 参数</div>
+          <div className="pp-table-wrap">
+            <ParamTable rows={draft.params} onChange={(rows) => patch('params', rows)} emptyText="无 Query 参数" />
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'body' ? (
+        // Body 页签没有小节标题：直接是类型行 + 内容区，
+        // 两者都由 BodyEditor 自己渲染（.pp-body-head / .pp-body-content）。
+        <div className="pp-tab-pane">
+          <BodyEditor value={draft.body} onChange={(next) => patch('body', next)} />
+        </div>
+      ) : null}
+
+      {tab === 'headers' ? (
+        // Headers 页：表格上方一行表头（1px 下边框），「+ 常用请求头」就收在这行里。
+        <div className="pp-tab-pane">
+          <div className="pp-table-head">
+            <span>请求头</span>
+            <button className="pp-btn pp-btn-link" onClick={addCommonHeaders} title="追加 3 条常用请求头">+ 常用请求头</button>
+          </div>
+          <div className="pp-table-wrap">
+            <ParamTable
+              rows={draft.headers}
+              onChange={(rows) => patch('headers', rows)}
+              suggest={filterHeaders}
+              emptyText="无请求头"
+            />
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'cookies' ? (
+        <div className="pp-tab-pane">
+          <div className="pp-subtitle">Cookies</div>
+          <div className="pp-table-wrap">
+            <ParamTable rows={draft.cookies} onChange={(rows) => patch('cookies', rows)} emptyText="无 Cookies" />
+          </div>
+        </div>
+      ) : null}
+
+      {tab === 'auth' ? (
+        // Auth 认证页：「认证类型」小节标题（无竖线）→ 类型行 → 虚线分隔 →
+        // 按类型渲染的字段行，字段之间也用虚线分隔；无认证时给居中空态。
+        <div className="pp-tab-pane">
+          <div className="pp-subtitle">认证类型</div>
+          <div className="pp-form-row">
+            <label className="pp-form-label">类型</label>
+            <select className="pp-select" value={draft.auth.type} onChange={(e) => patchAuth('type', e.target.value)}>
+              {AUTH_TYPES.map((t) => <option key={t} value={t}>{AUTH_LABEL[t] || t}</option>)}
+            </select>
+          </div>
+          {draft.auth.type === 'none' ? (
+            <div className="pp-request-none">无需认证</div>
+          ) : (
+            <div>
+              <div className="pp-dashline" />
+              {draft.auth.type === 'bearer' ? (
+                <div className="pp-form-row">
+                  <label className="pp-form-label">Token</label>
+                  <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.token}
+                    onChange={(e) => patchAuth('token', e.target.value)} />
+                </div>
+              ) : null}
+              {draft.auth.type === 'basic' ? (
+                <div>
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">用户名</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.username}
+                      onChange={(e) => patchAuth('username', e.target.value)} />
+                  </div>
+                  <div className="pp-dashline" />
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">密码</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.password}
+                      onChange={(e) => patchAuth('password', e.target.value)} />
+                  </div>
+                </div>
+              ) : null}
+              {draft.auth.type === 'apikey' ? (
+                <div>
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">Key</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.key}
+                      onChange={(e) => patchAuth('key', e.target.value)} />
+                  </div>
+                  <div className="pp-dashline" />
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">Value</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.value}
+                      onChange={(e) => patchAuth('value', e.target.value)} />
+                  </div>
+                  <div className="pp-dashline" />
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">位置</label>
+                    <select className="pp-select" value={draft.auth.addTo} onChange={(e) => patchAuth('addTo', e.target.value)}>
+                      <option value="header">header</option>
+                      <option value="query">query</option>
+                    </select>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
+        </div>
+      ) : null}
+
+      {/* 前置操作（preProcessor）：只给前置脚本块 + 断言 + 等待时间，不要后置脚本、不要提取变量。 */}
+      {tab === 'pre' ? (
+        <div className="pp-tab-pane">
+          <ScriptPanel
+            showExtractors={false}
+            showPost={false}
+            value={{ preScript: draft.preScript, postScript: '', assertions: [], waitMs: draft.waitMs }}
+            onChange={(next) => setDraft((prev) => ({ ...prev, preScript: next.preScript, waitMs: next.waitMs }))}
+          />
+        </div>
+      ) : null}
+
+      {/* 后置操作（postProcessor）：后置脚本 + 断言 + 提取变量，不要前置脚本。 */}
+      {tab === 'post' ? (
+        <div className="pp-tab-pane">
+          <ScriptPanel
+            showPre={false}
+            value={{ preScript: '', postScript: draft.postScript, assertions: draft.assertions, extractors: draft.extractors, waitMs: 0 }}
+            onChange={(next) => setDraft((prev) => ({
+              ...prev,
+              postScript: next.postScript,
+              assertions: next.assertions,
+              extractors: next.extractors || [],
+            }))}
+          />
+        </div>
+      ) : null}
+
+      {/* 脚本（master「脚本」页签）：前后置脚本 + 断言 + 等待一页全量编辑；与 pre/post 拆分页签并存 */}
+      {tab === 'script' ? (
+        <div className="pp-tab-pane">
+          <ScriptPanel
+            value={{ preScript: draft.preScript, postScript: draft.postScript, assertions: draft.assertions, waitMs: draft.waitMs }}
+            onChange={(next) => setDraft((prev) => ({ ...prev, ...next }))}
+          />
+        </div>
+      ) : null}
+
+      {tab === 'settings' ? (
+        <div className="pp-tab-pane">
+          <div className="pp-group-title">发送设置</div>
+          <div className="pp-form-row">
+            <label className="pp-form-label">超时 (ms)</label>
+            <input className="pp-input pp-input-sm" style={{ flex: 1, maxWidth: 160 }} value={String(timeoutMs)}
+              onChange={(e) => setTimeoutMs(Number(e.target.value.replace(/[^0-9]/g, '')) || 0)} />
+          </div>
+          <div className="pp-form-row">
+            <label className="pp-form-label">等待 (ms)</label>
+            <input className="pp-input pp-input-sm" style={{ flex: 1, maxWidth: 160 }} value={String(draft.waitMs || 0)}
+              onChange={(e) => patch('waitMs', Number(e.target.value.replace(/[^0-9]/g, '')) || 0)} />
+          </div>
+          <div className="pp-dashline" />
+          <div className="pp-group-title">请求概览</div>
+          <div className="pp-table-wrap">
+            <table className="pp-table">
+              <tbody>
+                <tr><td className="pp-meta">方法</td><td><span className="pp-method" data-method={draft.method}>{draft.method}</span></td></tr>
+                <tr><td className="pp-meta">完整 URL</td><td className="pp-mono pp-ellipsis">{finalUrl || '（未填写）'}</td></tr>
+                <tr><td className="pp-meta">环境</td><td>{env ? env.name : '（无环境）'}</td></tr>
+                <tr>
+                  <td className="pp-meta">变量</td>
+                  <td>{varRefs.length
+                    ? varRefs.join('、') + (missingVars.length ? '（未定义：' + missingVars.join('、') + '）' : '（均已定义）')
+                    : '无'}</td>
+                </tr>
+                <tr>
+                  <td className="pp-meta">已启用参数</td>
+                  <td>
+                    {(draft.params || []).filter((p) => p && p.enabled !== false && p.key).length} 个 Query /{' '}
+                    {(draft.pathParams || []).filter((p) => p && p.enabled !== false && p.key).length} 个 Path
+                  </td>
+                </tr>
+                <tr>
+                  <td className="pp-meta">已启用请求头</td>
+                  <td>{(draft.headers || []).filter((h) => h && h.enabled !== false && h.key).length} 个</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 数据库页签（master 侧整段保留）：八驱动连接配置 + SQL/命令执行 + 结果展示 */}
+      {tab === 'db' ? (
+        <div className="pp-tab-pane">
+        <div>
+          <div className="pp-group-head">
+            <span className="pp-group-title">数据库连接</span>
+            <button className="pp-btn pp-btn-link" onClick={dbTest} disabled={dbBusy}>测试连接</button>
+          </div>
+          <div className="pp-form-row">
+            <label className="pp-form-label">驱动</label>
+            <select className="pp-select" value={dbConfig.type} onChange={(e) => dbPatch('type', e.target.value)}>
+              {DB_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+            </select>
+          </div>
+          {dbConfig.type === 'sqlite' ? (
+            <div className="pp-form-row">
+              <label className="pp-form-label">文件路径</label>
+              <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={dbConfig.path} placeholder="/path/to/data.db 或 :memory:"
+                onChange={(e) => dbPatch('path', e.target.value)} />
+            </div>
+          ) : dbConfig.type === 'mongodb' ? (
+            <div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">连接 URL</label>
+                <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={dbConfig.url} aria-label="MongoDB URL"
+                  placeholder="mongodb://user:pass@127.0.0.1:27017（填了 URL 则忽略下方主机/端口）"
+                  onChange={(e) => dbPatch('url', e.target.value)} />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">主机</label>
+                <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={dbConfig.host} onChange={(e) => dbPatch('host', e.target.value)} />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">端口</label>
+                <input className="pp-input pp-input-sm" style={{ flex: 1, maxWidth: 120 }} value={dbConfig.port} placeholder="27017（默认）"
+                  onChange={(e) => dbPatch('port', e.target.value)} />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">用户名</label>
+                <input className="pp-input" style={{ flex: 1 }} value={dbConfig.user} onChange={(e) => dbPatch('user', e.target.value)} />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">密码</label>
+                <input className="pp-input" type="password" style={{ flex: 1 }} value={dbConfig.password} onChange={(e) => dbPatch('password', e.target.value)} />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">数据库</label>
+                <input className="pp-input" style={{ flex: 1 }} value={dbConfig.database} onChange={(e) => dbPatch('database', e.target.value)} />
+              </div>
+              <p className="pp-meta">MongoDB 执行的是命令文档：下方输入 JSON，如 {'{"find":"users","filter":{},"limit":10}'}</p>
+            </div>
+          ) : (
+            <div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">主机</label>
+                <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={dbConfig.host} onChange={(e) => dbPatch('host', e.target.value)} />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">端口</label>
+                <input className="pp-input pp-input-sm" style={{ flex: 1, maxWidth: 120 }} value={dbConfig.port}
+                  placeholder={DB_DEFAULT_PORT[dbConfig.type] || ''}
+                  onChange={(e) => dbPatch('port', e.target.value)} />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">用户名</label>
+                <input className="pp-input" style={{ flex: 1 }} value={dbConfig.user} onChange={(e) => dbPatch('user', e.target.value)} />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">密码</label>
+                <input className="pp-input" type="password" style={{ flex: 1 }} value={dbConfig.password} onChange={(e) => dbPatch('password', e.target.value)} />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">{dbConfig.type === 'oracle' ? '服务名（ServiceName）' : '数据库'}</label>
+                <input className="pp-input" style={{ flex: 1 }} value={dbConfig.database} onChange={(e) => dbPatch('database', e.target.value)} />
+              </div>
+              {DB_SSL_TYPES.includes(dbConfig.type) ? (
+                <div className="pp-form-row">
+                  <label className="pp-form-label">SSL</label>
+                  <input type="checkbox" checked={Boolean(dbConfig.ssl)} onChange={(e) => dbPatch('ssl', e.target.checked)} aria-label="SSL" />
+                  <span className="pp-meta">可选：启用 TLS 连接（服务端需支持）</span>
+                </div>
+              ) : null}
+              {dbConfig.type === 'mongodb' || dbConfig.type === 'redis' ? (
+                <p className="pp-meta">{dbConfig.type === 'redis' ? 'Redis 执行单条命令：如 GET mykey / HGETALL myhash' : null}</p>
+              ) : null}
+            </div>
+          )}
+          {dbConnections.length > 0 ? (
+            <div className="pp-form-row">
+              <label className="pp-form-label">已存连接</label>
+              <select className="pp-select" value="" onChange={(e) => dbLoad(e.target.value)}>
+                <option value="">选择已保存的连接…</option>
+                {dbConnections.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
+              </select>
+              <button className="pp-btn pp-btn-link" onClick={() => dbSave()}>保存当前</button>
+              {dbConnections.map((c) => (
+                <button key={c.name} className="pp-btn pp-btn-link" onClick={() => dbDelete(c.name)} title="删除该连接">✕ {c.name}</button>
+              ))}
+            </div>
+          ) : (
+            <div className="pp-form-row">
+              <label className="pp-form-label" />
+              <button className="pp-btn pp-btn-link" onClick={dbSave}>保存连接到项目</button>
+            </div>
+          )}
+          <div className="pp-group-head">
+            <span className="pp-group-title">SQL 执行</span>
+            <button className="pp-btn pp-btn-primary" onClick={dbRun} disabled={dbBusy || !String(dbSql || '').trim()}>{dbBusy ? '执行中…' : '执行'}</button>
+          </div>
+          <textarea
+            className="pp-input pp-input-mono"
+            style={{ width: '100%', minHeight: 72, fontFamily: 'var(--font-mono, monospace)' }}
+            value={dbSql}
+            onChange={(e) => setDbSql(e.target.value)}
+            placeholder={dbConfig.type === 'mongodb'
+              ? '{ "find": "users", "filter": {}, "limit": 10 }'
+              : dbConfig.type === 'redis'
+                ? 'GET mykey'
+                : 'SELECT * FROM users LIMIT 10'}
+          />
+          {dbHint ? <p className={'pp-note ' + (dbHint.indexOf('连接成功') === 0 || dbHint.indexOf('已保存') === 0 ? 'pp-note-ok' : 'pp-note-bad')}>{dbHint}</p> : null}
+          {dbResult && dbResult.output !== undefined ? (
+            <div>
+              <div className="pp-group-title">结果（{dbResult.driver === 'redis' ? 'Redis 命令输出' : 'MongoDB 命令输出'}）</div>
+              <pre className="pp-pre pp-pre-scroll">{prettyJson(typeof dbResult.output === 'string' ? dbResult.output : JSON.stringify(dbResult.output))}</pre>
+            </div>
+          ) : null}
+          {dbResult && Array.isArray(dbResult.rows) ? (
+            <div>
+              <div className="pp-group-title">结果（{dbResult.rowCount} 行{dbResult.truncated ? '，超过 1000 行已截断' : ''}）</div>
+              <div className="pp-table-wrap">
+                {dbResult.rows.length === 0 ? (
+                  <p className="pp-meta">（无返回行）</p>
+                ) : (
+                  <table className="pp-table">
+                    <thead>
+                      <tr>{dbResult.columns.map((c) => <th key={c}>{c}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {dbResult.rows.map((row, i) => (
+                        <tr key={i}>{dbResult.columns.map((c) => (
+                          <td key={c} className="pp-mono">{row && row[c] != null ? String(row[c]) : ''}</td>
+                        ))}</tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            </div>
+          ) : null}
+          {dbResult && dbResult.changes !== undefined ? (
+            <p className="pp-note pp-note-ok">已执行：影响 {dbResult.changes} 行{dbResult.lastInsertRowid != null ? '，lastInsertRowid=' + dbResult.lastInsertRowid : ''}</p>
+          ) : null}
+        </div>
+        </div>
+      ) : null}
+
+      {/* 项目设置页签（master 侧整段保留）：基本信息/全局参数/全局认证/前后置脚本 */}
+      {tab === 'projSettings' ? (
+        <div className="pp-tab-pane">
+        <div data-proj-settings="true">
+          {/* 顶部保存条：保存按钮 + 行内结果文案（成功 ok / 失败 bad，不弹窗） */}
+          <div className="pp-group-head">
+            <span className="pp-group-title">项目设置</span>
+            <button className="pp-btn pp-btn-primary" onClick={saveProjSettings}>保存项目设置</button>
+          </div>
+          {projSaveHint ? (
+            <p className={'pp-note ' + (projSaveBad ? 'pp-note-bad' : 'pp-note-ok')} data-proj-save-hint="true">{projSaveHint}</p>
+          ) : null}
+          <div className="pp-tabs pp-sub-tabs">
+            {PROJ_SUBTABS.map((t) => (
+              <button key={t.id} className="pp-tab" data-active={projSub === t.id} onClick={() => setProjSub(t.id)}>{t.label}</button>
+            ))}
+          </div>
+          {projSub === 'basic' ? (
+            <div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">项目名</label>
+                <input className="pp-input" style={{ flex: 1 }} value={projSettings.name}
+                  onChange={(e) => patchProj('name', e.target.value)} aria-label="项目名" />
+              </div>
+              <div className="pp-form-row">
+                <label className="pp-form-label">描述</label>
+                <input className="pp-input" style={{ flex: 1 }} value={projSettings.description}
+                  placeholder="项目描述（可选）"
+                  onChange={(e) => patchProj('description', e.target.value)} aria-label="项目描述" />
+              </div>
+              <p className="pp-meta">保存时写 project.name / project.description（renameProject + saveProjectSettings 同步）。</p>
+            </div>
+          ) : null}
+          {projSub === 'globalParams' ? (
+            <div>
+              <div className="pp-group-title">全局请求头（接口同名头优先）</div>
+              <div className="pp-table-wrap">
+                <ParamTable rows={projSettings.globalParams.headers} onChange={(rows) => patchProjParams('headers', rows)} emptyText="无全局请求头" />
+              </div>
+              <div className="pp-group-title">全局 Query 参数（接口同名参数优先）</div>
+              <div className="pp-table-wrap">
+                <ParamTable rows={projSettings.globalParams.query} onChange={(rows) => patchProjParams('query', rows)} emptyText="无全局 Query 参数" />
+              </div>
+              <div className="pp-group-title">全局 Cookies（排在接口 Cookies 之后合并为 Cookie 头）</div>
+              <div className="pp-table-wrap">
+                <ParamTable rows={projSettings.globalParams.cookies} onChange={(rows) => patchProjParams('cookies', rows)} emptyText="无全局 Cookies" />
+              </div>
+            </div>
+          ) : null}
+          {projSub === 'globalAuth' ? (
+            <div>
+              <p className="pp-meta">接口 Auth 类型为「无认证」时全局认证兜底生效；接口自带认证时不覆盖。</p>
+              <div className="pp-form-row">
+                <label className="pp-form-label">类型</label>
+                <select className="pp-select" value={projSettings.globalAuth.type} onChange={(e) => patchProjAuth('type', e.target.value)}>
+                  {AUTH_TYPES.map((t) => <option key={t} value={t}>{AUTH_LABEL[t] || t}</option>)}
+                </select>
+              </div>
+              {projSettings.globalAuth.type === 'bearer' ? (
+                <div className="pp-form-row">
+                  <label className="pp-form-label">Token</label>
+                  <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.token}
+                    onChange={(e) => patchProjAuth('token', e.target.value)} />
+                </div>
+              ) : null}
+              {projSettings.globalAuth.type === 'basic' ? (
+                <div>
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">用户名</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.username}
+                      onChange={(e) => patchProjAuth('username', e.target.value)} />
+                  </div>
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">密码</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.password}
+                      onChange={(e) => patchProjAuth('password', e.target.value)} />
+                  </div>
+                </div>
+              ) : null}
+              {projSettings.globalAuth.type === 'apikey' ? (
+                <div>
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">Key</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.key}
+                      onChange={(e) => patchProjAuth('key', e.target.value)} />
+                  </div>
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">Value</label>
+                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.value}
+                      onChange={(e) => patchProjAuth('value', e.target.value)} />
+                  </div>
+                  <div className="pp-form-row">
+                    <label className="pp-form-label">位置</label>
+                    <select className="pp-select" value={projSettings.globalAuth.addTo} onChange={(e) => patchProjAuth('addTo', e.target.value)}>
+                      <option value="header">header</option>
+                      <option value="query">query</option>
+                    </select>
+                  </div>
+                </div>
+              ) : null}
+              {projSettings.globalAuth.type === 'none' ? <p className="pp-meta">无认证</p> : null}
+            </div>
+          ) : null}
+          {projSub === 'scripts' ? (
+            <div>
+              <div className="pp-form-row" style={{ alignItems: 'flex-start' }}>
+                <label className="pp-form-label">项目前置脚本</label>
+                <textarea
+                  className="pp-textarea pp-input-mono"
+                  rows={6}
+                  style={{ flex: 1 }}
+                  placeholder="// 早于接口前置脚本执行，可用 pm.request / pm.environment.set / console.log"
+                  value={projSettings.preScript}
+                  onChange={(e) => patchProj('preScript', e.target.value)}
+                  aria-label="项目前置脚本"
+                />
+              </div>
+              <div className="pp-form-row" style={{ alignItems: 'flex-start' }}>
+                <label className="pp-form-label">项目后置脚本</label>
+                <textarea
+                  className="pp-textarea pp-input-mono"
+                  rows={6}
+                  style={{ flex: 1 }}
+                  placeholder="// 晚于接口后置脚本执行，可用 pm.response / pm.test / pm.globals.set"
+                  value={projSettings.postScript}
+                  onChange={(e) => patchProj('postScript', e.target.value)}
+                  aria-label="项目后置脚本"
+                />
+              </div>
+              <p className="pp-meta">pm.* 沙箱执行：日志前缀分别为「project pre 」「project post 」，与接口脚本共用同一沙箱。</p>
+            </div>
+          ) : null}
+        </div>
+        </div>
+      ) : null}
+    </div>
+  )
+
   return (
     <div className="pp-scope pp-page-flush" data-page="debug" ref={rootRef}>
-      {/* Apifox 调试页是单栏：接口树就是左侧全局导航，页面内不再自带一份。
-          之前自带 .pp-pane 树面板，窄容器下收成单列后变成一张铺满宽度的空白卡。 */}
-      <div className="pp-debug-page pp-debug-split">
-        <section className="pp-pane pp-debug-request">
-          {/* URL 行（Apifox .main-input-bar）：40px 高，方法 + baseUrl 胶囊 + path + 发送按钮组 */}
-          <div className="pp-url-row">
-            {/* 协议切换：HTTP / WebSocket / gRPC / Dubbo（Apifox 调试台同款四态）；WS/RPC 模式无 HTTP 方法语义 */}
+      {/* 两栏：左接口目录树 270 + 右调试台 */}
+      <div className="pp-split">
+        {sidePanel}
+        <div className="pp-pane" style={{ padding: 0, minHeight: 0, overflow: 'auto' }}>
+      <div className="pp-debug-page">
+        {/* topBar：绝对定位在右上角，top 0 / right 10 / height 54 / z-index 9。
+            里面是环境 / 项目 / 接口选择 + 保存 / 运行 / 更多 三个 70px 按钮。
+            「接口文档」「请求历史」不属于调试台，收进「更多」下拉，不占页头。 */}
+        <div className="pp-debug-topbar">
+          <input
+            className="pp-input pp-debug-name"
+            placeholder="未命名接口"
+            value={draft.name}
+            onChange={(e) => patch('name', e.target.value)}
+            aria-label="接口名称"
+          />
+          <div className="pp-debug-actions">
+            <button className="pp-btn pp-btn-sm pp-btn-primary" onClick={saveEndpoint} title="保存为接口">保存</button>
+            <button className="pp-btn pp-btn-sm" onClick={send} disabled={sending} title="运行本次请求">运行</button>
+            <details className="pp-debug-more">
+              <summary className="pp-btn pp-btn-sm">更多</summary>
+              <a className="pp-btn-link" href="#/doc">接口文档</a>
+              <a className="pp-btn-link" href="#/history">请求历史</a>
+            </details>
+          </div>
+        </div>
+
+        {/* 上下文行：项目 / 接口 / 环境 + 接口名。
+            这些选择器放在绝对定位的 topBar 里时，600px 容器里
+            3 个下拉 + 3 个按钮同排会把每个下拉压成「暂无…」；
+            拆成「topBar 只放动作按钮 + 这一行放选择器」两行，每个控件都有可读宽度。 */}
+        <div className="pp-debug-meta">
+          <select
+            className="pp-select"
+            value={projectId}
+            onChange={(e) => openProject(e.target.value)}
+            aria-label="当前项目"
+          >
+            <option value="">{projects.length ? '请选择项目' : '暂无项目'}</option>
+            {projects.map((p) => <option key={p.id} value={p.id}>{p.name || p.id}</option>)}
+          </select>
+          <select
+            className="pp-select"
+            value={endpointId}
+            onChange={(e) => openEndpoint(e.target.value)}
+            aria-label="当前接口"
+          >
+            <option value="">快捷请求（不选接口）</option>
+            {endpoints.map((e) => <option key={e.id} value={e.id}>{(e.method || 'GET') + ' ' + (e.name || e.url || e.id)}</option>)}
+          </select>
+          <select className="pp-select" value={envId} onChange={(e) => setEnvId(e.target.value)} aria-label="环境">
+            {envs.length === 0 ? <option value="">（无环境）</option> : null}
+            {envs.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+          </select>
+        </div>
+
+        {/* 请求行：方法 + baseUrl + 路径收进一个 32px 灰底胶囊容器，
+            发送组独立在右（主按钮 + 28px 图标按钮）。灰底把「一个请求地址」框成整体。 */}
+        <div className="pp-url-row">
+          <div className="pp-url-bar" data-focused={urlFocused ? 'true' : 'false'}>
+            {/* 协议切换（master 侧四协议）：HTTP / WebSocket / gRPC / Dubbo；WS/RPC 模式无 HTTP 方法语义 */}
             <select
               className="pp-select pp-input-sm"
               value={draft.protocol || 'http'}
@@ -922,7 +1784,7 @@ export function DebugPage({ route, api }) {
               {env && env.baseUrl ? env.baseUrl : '未配置 baseUrl'}
             </span>
             <input
-              className="pp-input pp-input-mono"
+              className="pp-input"
               value={draft.url}
               placeholder={wsMode
                 ? 'ws://TARGET/path 或 /path（拼 baseUrl），支持 {{var}}'
@@ -932,37 +1794,70 @@ export function DebugPage({ route, api }) {
                     ? 'TARGET:port（Dubbo 地址），支持 {{var}}'
                     : '/api/v1/... 或 https://TARGET/endpoint，支持 {{var}}'}
               onChange={(e) => patch('url', e.target.value)}
+              onFocus={() => setUrlFocused(true)}
+              onBlur={() => setUrlFocused(false)}
               aria-label="请求路径"
             />
-            <span className="pp-send-group">
-              {wsMode ? (
-                wsState.status === 'open' ? (
-                  <button className="pp-btn" onClick={wsDisconnect} title="断开 WebSocket 连接">断开</button>
+            {(wsMode || rpcMode) ? (
+              <span className="pp-send-actions">
+                {wsMode ? (
+                  wsState.status === 'open' ? (
+                    <button className="pp-btn" onClick={wsDisconnect} title="断开 WebSocket 连接">断开</button>
+                  ) : (
+                    <button className="pp-btn pp-btn-primary" onClick={wsConnect}
+                      disabled={wsState.status === 'connecting' || !String(draft.url || '').trim()}
+                      title={String(draft.url || '').trim() ? '' : '先填写连接地址'}>
+                      {wsState.status === 'connecting' ? '连接中…' : '连接'}
+                    </button>
+                  )
                 ) : (
-                  <button className="pp-btn pp-btn-primary" onClick={wsConnect}
-                    disabled={wsState.status === 'connecting' || !String(draft.url || '').trim()}
-                    title={String(draft.url || '').trim() ? '' : '先填写连接地址'}>
-                    {wsState.status === 'connecting' ? '连接中…' : '连接'}
-                  </button>
-                )
-              ) : rpcMode ? (
-                <button className="pp-btn pp-btn-primary" onClick={rpcSend}
-                  disabled={sending || !String(draft.url || '').trim()}
-                  title={String(draft.url || '').trim() ? '' : '先填写 RPC 地址'}>
-                  {sending ? '发送中…' : '发送'}
-                </button>
-              ) : (
-                <>
-                  <button className="pp-btn pp-btn-primary" onClick={send} disabled={sending || !String(draft.url || '').trim()}
-                    title={String(draft.url || '').trim() ? '' : '先填写请求路径'}>
+                  <button className="pp-btn pp-btn-primary" onClick={rpcSend}
+                    disabled={sending || !String(draft.url || '').trim()}
+                    title={String(draft.url || '').trim() ? '' : '先填写 RPC 地址'}>
                     {sending ? '发送中…' : '发送'}
                   </button>
-                  <button className="pp-btn" onClick={cancel} disabled={!sending} title="取消本次发送">✕</button>
-                </>
-              )}
-            </span>
+                )}
+              </span>
+            ) : null}
           </div>
+          {/* 发送区：发 送 · 暂 存 · 保存为用例 三个并排文字按钮，
+              主按钮发送、次按钮暂存草稿、次按钮保存为用例。
+              发送中时主按钮变「取消」，原来那个 28px × 图标按钮的职责收进来。 */}
+          <span className="pp-send-bar">
+            <button
+              className="pp-btn pp-btn-primary"
+              onClick={sending ? cancel : send}
+              disabled={!sending && !String(draft.url || '').trim()}
+              title={sending ? '取消本次发送' : (String(draft.url || '').trim() ? '发送本次请求' : '先填写请求路径')}
+            >
+              {sending ? '取消' : '发送'}
+            </button>
+            <button className="pp-btn" onClick={stageDraft} title="暂存到本地草稿，不落盘项目">暂存</button>
+            <button className="pp-btn" onClick={saveEndpoint} title="保存为用例（落盘为接口）">保存为用例</button>
+          </span>
+        </div>
 
+        {finalUrl ? (
+          <p className="pp-debug-url-full" title={finalUrl}>{finalUrl}</p>
+        ) : null}
+
+        {isMock ? (
+          <p className="pp-note pp-note-warn">示例数据 — window.__postapiApi 未注入或读取失败，发送将返回 mock 响应</p>
+        ) : null}
+        {/* 提示降为单行小字：整块 note 会占掉一张卡片的高度，而这条信息只值一行 */}
+        {!project && !isMock ? (
+          <p className="pp-debug-hint">
+            未选择项目，可直接填完整 URL 调试（快捷请求），或到
+            <a className="pp-btn-link" href="#/doc">接口文档</a>
+            选一个接口
+          </p>
+        ) : null}
+        {error ? <p className="pp-note pp-note-bad">{error}</p> : null}
+        {notice ? <p className="pp-note">{notice}</p> : null}
+
+        {/* 调试主体：.pp-debug-split 语义改为「调试主体」，不再带外层卡片样式。
+            tabBar 40px → 页签体 → 虚线分隔 → 响应区，全部直接铺在整页容器上。 */}
+        <div className="pp-debug-split">
           {/* 环境 + 实际地址 + 变量：压成一行元信息，不再各占一行 */}
           <div className="pp-debug-meta">
             <select className="pp-select pp-input-sm" value={envId} onChange={(e) => setEnvId(e.target.value)}
@@ -1094,442 +1989,60 @@ export function DebugPage({ route, api }) {
             </div>
           ) : null}
 
-          <div className="pp-tabs">
+          {/* 二级页签条：48px，走 .pp-tabs-lg；
+              页签集用 master 的 activeTabs（协议感知：WS/RPC 模式仅 Params/Headers）。 */}
+          <div className="pp-tabs pp-tabs-lg pp-tabs-scroll">
             {activeTabs.map((t) => (
               <button key={t.id} className="pp-tab" data-active={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>
             ))}
           </div>
 
-          <div className="pp-debug-tabbody">
-            {tab === 'params' ? (
-              <div>
-                <div className="pp-group-title">Path 参数</div>
-                <div className="pp-table-wrap"><ParamTable rows={draft.pathParams} onChange={(rows) => patch('pathParams', rows)} emptyText="无 Path 参数" /></div>
-                <div className="pp-group-title">Query 参数</div>
-                <div className="pp-table-wrap"><ParamTable rows={draft.params} onChange={(rows) => patch('params', rows)} emptyText="无 Query 参数" /></div>
-              </div>
-            ) : null}
-            {tab === 'headers' ? (
-              <div>
-                {/* 分组标题行：标题靠左、动作靠右（.pp-group-head 布局类见 design-tokens.css） */}
-                <div className="pp-group-head">
-                  {/* 右对齐由 .pp-group-head 的 space-between 与 > .pp-group-title 的 margin-right:auto 负责 */}
-                  <span className="pp-group-title">请求头</span>
-                  <button className="pp-btn pp-btn-link" onClick={addCommonHeaders} title="追加 3 条常用请求头">+ 常用请求头</button>
-                </div>
-                <div className="pp-table-wrap">
-                  <ParamTable
-                    rows={draft.headers}
-                    onChange={(rows) => patch('headers', rows)}
-                    suggest={filterHeaders}
-                    emptyText="无请求头"
-                  />
-                </div>
-                <div className="pp-group-title">Cookies</div>
-                <div className="pp-table-wrap"><ParamTable rows={draft.cookies} onChange={(rows) => patch('cookies', rows)} emptyText="无 Cookies" /></div>
-              </div>
-            ) : null}
-            {tab === 'body' ? (
-              <BodyEditor value={draft.body} onChange={(next) => patch('body', next)} />
-            ) : null}
-            {tab === 'script' ? (
-              <ScriptPanel
-                value={{ preScript: draft.preScript, postScript: draft.postScript, assertions: draft.assertions, waitMs: draft.waitMs }}
-                onChange={(next) => setDraft((prev) => ({ ...prev, ...next }))}
-              />
-            ) : null}
-            {tab === 'settings' ? (
-              <div>
-                <div className="pp-group-title">发送设置</div>
-                <div className="pp-form-row">
-                  <label className="pp-form-label">超时 (ms)</label>
-                  <input className="pp-input" style={{ flex: 1, maxWidth: 160 }} value={String(timeoutMs)}
-                    onChange={(e) => setTimeoutMs(Number(e.target.value.replace(/[^0-9]/g, '')) || 0)} />
-                </div>
-                <div className="pp-form-row">
-                  <label className="pp-form-label">等待 (ms)</label>
-                  <input className="pp-input" style={{ flex: 1, maxWidth: 160 }} value={String(draft.waitMs || 0)}
-                    onChange={(e) => patch('waitMs', Number(e.target.value.replace(/[^0-9]/g, '')) || 0)} />
-                </div>
-                <div className="pp-group-title">请求概览</div>
-                <table className="pp-table">
-                  <tbody>
-                    <tr><td className="pp-meta">方法</td><td><span className="pp-method" data-method={draft.method}>{draft.method}</span></td></tr>
-                    <tr><td className="pp-meta">完整 URL</td><td className="pp-mono pp-ellipsis">{finalUrl || '（未填写）'}</td></tr>
-                    <tr><td className="pp-meta">环境</td><td>{env ? env.name : '（无环境）'}</td></tr>
-                    <tr><td className="pp-meta">变量</td><td>{varRefs.length ? varRefs.join('、') + (missingVars.length ? '（未定义：' + missingVars.join('、') + '）' : '（均已定义）') : '无'}</td></tr>
-                    <tr><td className="pp-meta">已启用参数</td><td>{draft.params.filter((p) => p && p.enabled !== false && p.key).length} 个 Query / {draft.pathParams.filter((p) => p && p.enabled !== false && p.key).length} 个 Path</td></tr>
-                    <tr><td className="pp-meta">已启用请求头</td><td>{draft.headers.filter((h) => h && h.enabled !== false && h.key).length} 个</td></tr>
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-            {tab === 'projSettings' ? (
-              <div data-proj-settings="true">
-                {/* 顶部保存条：保存按钮 + 行内结果文案（成功 ok / 失败 bad，不弹窗） */}
-                <div className="pp-group-head">
-                  <span className="pp-group-title">项目设置</span>
-                  <button className="pp-btn pp-btn-primary" onClick={saveProjSettings}>保存项目设置</button>
-                </div>
-                {projSaveHint ? (
-                  <p className={'pp-note ' + (projSaveBad ? 'pp-note-bad' : 'pp-note-ok')} data-proj-save-hint="true">{projSaveHint}</p>
-                ) : null}
-                <div className="pp-tabs pp-sub-tabs">
-                  {PROJ_SUBTABS.map((t) => (
-                    <button key={t.id} className="pp-tab" data-active={projSub === t.id} onClick={() => setProjSub(t.id)}>{t.label}</button>
-                  ))}
-                </div>
-                {projSub === 'basic' ? (
-                  <div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">项目名</label>
-                      <input className="pp-input" style={{ flex: 1 }} value={projSettings.name}
-                        onChange={(e) => patchProj('name', e.target.value)} aria-label="项目名" />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">描述</label>
-                      <input className="pp-input" style={{ flex: 1 }} value={projSettings.description}
-                        placeholder="项目描述（可选）"
-                        onChange={(e) => patchProj('description', e.target.value)} aria-label="项目描述" />
-                    </div>
-                    <p className="pp-meta">保存时写 project.name / project.description（renameProject + saveProjectSettings 同步）。</p>
-                  </div>
-                ) : null}
-                {projSub === 'globalParams' ? (
-                  <div>
-                    <div className="pp-group-title">全局请求头（接口同名头优先）</div>
-                    <div className="pp-table-wrap">
-                      <ParamTable rows={projSettings.globalParams.headers} onChange={(rows) => patchProjParams('headers', rows)} emptyText="无全局请求头" />
-                    </div>
-                    <div className="pp-group-title">全局 Query 参数（接口同名参数优先）</div>
-                    <div className="pp-table-wrap">
-                      <ParamTable rows={projSettings.globalParams.query} onChange={(rows) => patchProjParams('query', rows)} emptyText="无全局 Query 参数" />
-                    </div>
-                    <div className="pp-group-title">全局 Cookies（排在接口 Cookies 之后合并为 Cookie 头）</div>
-                    <div className="pp-table-wrap">
-                      <ParamTable rows={projSettings.globalParams.cookies} onChange={(rows) => patchProjParams('cookies', rows)} emptyText="无全局 Cookies" />
-                    </div>
-                  </div>
-                ) : null}
-                {projSub === 'globalAuth' ? (
-                  <div>
-                    <p className="pp-meta">接口 Auth 类型为「无认证」时全局认证兜底生效；接口自带认证时不覆盖。</p>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">类型</label>
-                      <select className="pp-select" value={projSettings.globalAuth.type} onChange={(e) => patchProjAuth('type', e.target.value)}>
-                        {AUTH_TYPES.map((t) => <option key={t} value={t}>{AUTH_LABEL[t] || t}</option>)}
-                      </select>
-                    </div>
-                    {projSettings.globalAuth.type === 'bearer' ? (
-                      <div className="pp-form-row">
-                        <label className="pp-form-label">Token</label>
-                        <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.token}
-                          onChange={(e) => patchProjAuth('token', e.target.value)} />
-                      </div>
-                    ) : null}
-                    {projSettings.globalAuth.type === 'basic' ? (
-                      <div>
-                        <div className="pp-form-row">
-                          <label className="pp-form-label">用户名</label>
-                          <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.username}
-                            onChange={(e) => patchProjAuth('username', e.target.value)} />
-                        </div>
-                        <div className="pp-form-row">
-                          <label className="pp-form-label">密码</label>
-                          <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.password}
-                            onChange={(e) => patchProjAuth('password', e.target.value)} />
-                        </div>
-                      </div>
-                    ) : null}
-                    {projSettings.globalAuth.type === 'apikey' ? (
-                      <div>
-                        <div className="pp-form-row">
-                          <label className="pp-form-label">Key</label>
-                          <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.key}
-                            onChange={(e) => patchProjAuth('key', e.target.value)} />
-                        </div>
-                        <div className="pp-form-row">
-                          <label className="pp-form-label">Value</label>
-                          <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={projSettings.globalAuth.value}
-                            onChange={(e) => patchProjAuth('value', e.target.value)} />
-                        </div>
-                        <div className="pp-form-row">
-                          <label className="pp-form-label">位置</label>
-                          <select className="pp-select" value={projSettings.globalAuth.addTo} onChange={(e) => patchProjAuth('addTo', e.target.value)}>
-                            <option value="header">header</option>
-                            <option value="query">query</option>
-                          </select>
-                        </div>
-                      </div>
-                    ) : null}
-                    {projSettings.globalAuth.type === 'none' ? <p className="pp-meta">无认证</p> : null}
-                  </div>
-                ) : null}
-                {projSub === 'scripts' ? (
-                  <div>
-                    <div className="pp-form-row" style={{ alignItems: 'flex-start' }}>
-                      <label className="pp-form-label">项目前置脚本</label>
-                      <textarea
-                        className="pp-textarea pp-input-mono"
-                        rows={6}
-                        style={{ flex: 1 }}
-                        placeholder="// 早于接口前置脚本执行，可用 pm.request / pm.environment.set / console.log"
-                        value={projSettings.preScript}
-                        onChange={(e) => patchProj('preScript', e.target.value)}
-                        aria-label="项目前置脚本"
-                      />
-                    </div>
-                    <div className="pp-form-row" style={{ alignItems: 'flex-start' }}>
-                      <label className="pp-form-label">项目后置脚本</label>
-                      <textarea
-                        className="pp-textarea pp-input-mono"
-                        rows={6}
-                        style={{ flex: 1 }}
-                        placeholder="// 晚于接口后置脚本执行，可用 pm.response / pm.test / pm.globals.set"
-                        value={projSettings.postScript}
-                        onChange={(e) => patchProj('postScript', e.target.value)}
-                        aria-label="项目后置脚本"
-                      />
-                    </div>
-                    <p className="pp-meta">pm.* 沙箱执行：日志前缀分别为「project pre 」「project post 」，与接口脚本共用同一沙箱。</p>
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-            {tab === 'db' ? (
-              <div>
-                <div className="pp-group-head">
-                  <span className="pp-group-title">数据库连接</span>
-                  <button className="pp-btn pp-btn-link" onClick={dbTest} disabled={dbBusy}>测试连接</button>
-                </div>
-                <div className="pp-form-row">
-                  <label className="pp-form-label">驱动</label>
-                  <select className="pp-select" value={dbConfig.type} onChange={(e) => dbPatch('type', e.target.value)}>
-                    {DB_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-                  </select>
-                </div>
-                {dbConfig.type === 'sqlite' ? (
-                  <div className="pp-form-row">
-                    <label className="pp-form-label">文件路径</label>
-                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={dbConfig.path} placeholder="/path/to/data.db 或 :memory:"
-                      onChange={(e) => dbPatch('path', e.target.value)} />
-                  </div>
-                ) : dbConfig.type === 'mongodb' ? (
-                  <div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">连接 URL</label>
-                      <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={dbConfig.url} aria-label="MongoDB URL"
-                        placeholder="mongodb://user:pass@127.0.0.1:27017（填了 URL 则忽略下方主机/端口）"
-                        onChange={(e) => dbPatch('url', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">主机</label>
-                      <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={dbConfig.host} onChange={(e) => dbPatch('host', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">端口</label>
-                      <input className="pp-input pp-input-sm" style={{ flex: 1, maxWidth: 120 }} value={dbConfig.port} placeholder="27017（默认）"
-                        onChange={(e) => dbPatch('port', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">用户名</label>
-                      <input className="pp-input" style={{ flex: 1 }} value={dbConfig.user} onChange={(e) => dbPatch('user', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">密码</label>
-                      <input className="pp-input" type="password" style={{ flex: 1 }} value={dbConfig.password} onChange={(e) => dbPatch('password', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">数据库</label>
-                      <input className="pp-input" style={{ flex: 1 }} value={dbConfig.database} onChange={(e) => dbPatch('database', e.target.value)} />
-                    </div>
-                    <p className="pp-meta">MongoDB 执行的是命令文档：下方输入 JSON，如 {'{"find":"users","filter":{},"limit":10}'}</p>
-                  </div>
-                ) : (
-                  <div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">主机</label>
-                      <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={dbConfig.host} onChange={(e) => dbPatch('host', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">端口</label>
-                      <input className="pp-input pp-input-sm" style={{ flex: 1, maxWidth: 120 }} value={dbConfig.port}
-                        placeholder={DB_DEFAULT_PORT[dbConfig.type] || ''}
-                        onChange={(e) => dbPatch('port', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">用户名</label>
-                      <input className="pp-input" style={{ flex: 1 }} value={dbConfig.user} onChange={(e) => dbPatch('user', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">密码</label>
-                      <input className="pp-input" type="password" style={{ flex: 1 }} value={dbConfig.password} onChange={(e) => dbPatch('password', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">{dbConfig.type === 'oracle' ? '服务名（ServiceName）' : '数据库'}</label>
-                      <input className="pp-input" style={{ flex: 1 }} value={dbConfig.database} onChange={(e) => dbPatch('database', e.target.value)} />
-                    </div>
-                    {DB_SSL_TYPES.includes(dbConfig.type) ? (
-                      <div className="pp-form-row">
-                        <label className="pp-form-label">SSL</label>
-                        <input type="checkbox" checked={Boolean(dbConfig.ssl)} onChange={(e) => dbPatch('ssl', e.target.checked)} aria-label="SSL" />
-                        <span className="pp-meta">可选：启用 TLS 连接（服务端需支持）</span>
-                      </div>
-                    ) : null}
-                    {dbConfig.type === 'mongodb' || dbConfig.type === 'redis' ? (
-                      <p className="pp-meta">{dbConfig.type === 'redis' ? 'Redis 执行单条命令：如 GET mykey / HGETALL myhash' : null}</p>
-                    ) : null}
-                  </div>
-                )}
-                {dbConnections.length > 0 ? (
-                  <div className="pp-form-row">
-                    <label className="pp-form-label">已存连接</label>
-                    <select className="pp-select" value="" onChange={(e) => dbLoad(e.target.value)}>
-                      <option value="">选择已保存的连接…</option>
-                      {dbConnections.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}
-                    </select>
-                    <button className="pp-btn pp-btn-link" onClick={() => dbSave()}>保存当前</button>
-                    {dbConnections.map((c) => (
-                      <button key={c.name} className="pp-btn pp-btn-link" onClick={() => dbDelete(c.name)} title="删除该连接">✕ {c.name}</button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="pp-form-row">
-                    <label className="pp-form-label" />
-                    <button className="pp-btn pp-btn-link" onClick={dbSave}>保存连接到项目</button>
-                  </div>
-                )}
-                <div className="pp-group-head">
-                  <span className="pp-group-title">SQL 执行</span>
-                  <button className="pp-btn pp-btn-primary" onClick={dbRun} disabled={dbBusy || !String(dbSql || '').trim()}>{dbBusy ? '执行中…' : '执行'}</button>
-                </div>
-                <textarea
+          <section className="pp-pane pp-debug-request">
+            {tabBody}
+            {/* WS 消息输入（master 侧）：WebSocket 模式下在页签体下方发送消息 */}
+            {wsMode ? (
+              <div className="pp-toolbar-inline" style={{ marginTop: 'var(--sp-3)' }}>
+                <input
                   className="pp-input pp-input-mono"
-                  style={{ width: '100%', minHeight: 72, fontFamily: 'var(--font-mono, monospace)' }}
-                  value={dbSql}
-                  onChange={(e) => setDbSql(e.target.value)}
-                  placeholder={dbConfig.type === 'mongodb'
-                    ? '{ "find": "users", "filter": {}, "limit": 10 }'
-                    : dbConfig.type === 'redis'
-                      ? 'GET mykey'
-                      : 'SELECT * FROM users LIMIT 10'}
+                  style={{ flex: 1 }}
+                  placeholder={wsState.status === 'open' ? '输入要发送的消息…' : '连接建立后可发送消息'}
+                  value={wsInput}
+                  disabled={wsState.status !== 'open'}
+                  onChange={(e) => setWsInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && wsState.status === 'open') wsSend() }}
                 />
-                {dbHint ? <p className={'pp-note ' + (dbHint.indexOf('连接成功') === 0 || dbHint.indexOf('已保存') === 0 ? 'pp-note-ok' : 'pp-note-bad')}>{dbHint}</p> : null}
-                {dbResult && dbResult.output !== undefined ? (
-                  <div>
-                    <div className="pp-group-title">结果（{dbResult.driver === 'redis' ? 'Redis 命令输出' : 'MongoDB 命令输出'}）</div>
-                    <pre className="pp-pre pp-pre-scroll">{prettyJson(typeof dbResult.output === 'string' ? dbResult.output : JSON.stringify(dbResult.output))}</pre>
-                  </div>
-                ) : null}
-                {dbResult && Array.isArray(dbResult.rows) ? (
-                  <div>
-                    <div className="pp-group-title">结果（{dbResult.rowCount} 行{dbResult.truncated ? '，超过 1000 行已截断' : ''}）</div>
-                    <div className="pp-table-wrap">
-                      {dbResult.rows.length === 0 ? (
-                        <p className="pp-meta">（无返回行）</p>
-                      ) : (
-                        <table className="pp-table">
-                          <thead>
-                            <tr>{dbResult.columns.map((c) => <th key={c}>{c}</th>)}</tr>
-                          </thead>
-                          <tbody>
-                            {dbResult.rows.map((row, i) => (
-                              <tr key={i}>{dbResult.columns.map((c) => (
-                                <td key={c} className="pp-mono">{row && row[c] != null ? String(row[c]) : ''}</td>
-                              ))}</tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      )}
-                    </div>
-                  </div>
-                ) : null}
-                {dbResult && dbResult.changes !== undefined ? (
-                  <p className="pp-note pp-note-ok">已执行：影响 {dbResult.changes} 行{dbResult.lastInsertRowid != null ? '，lastInsertRowid=' + dbResult.lastInsertRowid : ''}</p>
-                ) : null}
+                <button className="pp-btn pp-btn-primary" onClick={wsSend} disabled={wsState.status !== 'open' || wsInput === ''}>发送消息</button>
               </div>
             ) : null}
-            {tab === 'auth' ? (
-              <div>
-                <div className="pp-form-row">
-                  <label className="pp-form-label">类型</label>
-                  <select className="pp-select" value={draft.auth.type} onChange={(e) => patchAuth('type', e.target.value)}>
-                    {AUTH_TYPES.map((t) => <option key={t} value={t}>{AUTH_LABEL[t] || t}</option>)}
-                  </select>
-                </div>
-                {draft.auth.type === 'bearer' ? (
-                  <div className="pp-form-row">
-                    <label className="pp-form-label">Token</label>
-                    <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.token} onChange={(e) => patchAuth('token', e.target.value)} />
-                  </div>
-                ) : null}
-                {draft.auth.type === 'basic' ? (
-                  <div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">用户名</label>
-                      <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.username} onChange={(e) => patchAuth('username', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">密码</label>
-                      <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.password} onChange={(e) => patchAuth('password', e.target.value)} />
-                    </div>
-                  </div>
-                ) : null}
-                {draft.auth.type === 'apikey' ? (
-                  <div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">Key</label>
-                      <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.key} onChange={(e) => patchAuth('key', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">Value</label>
-                      <input className="pp-input pp-input-mono" style={{ flex: 1 }} value={draft.auth.value} onChange={(e) => patchAuth('value', e.target.value)} />
-                    </div>
-                    <div className="pp-form-row">
-                      <label className="pp-form-label">位置</label>
-                      <select className="pp-select" value={draft.auth.addTo} onChange={(e) => patchAuth('addTo', e.target.value)}>
-                        <option value="header">header</option>
-                        <option value="query">query</option>
-                      </select>
-                    </div>
-                  </div>
-                ) : null}
-                {draft.auth.type === 'none' ? <p className="pp-meta">无认证</p> : null}
+            {/* 保存为接口 + 操作提示位（master 侧底部行；原 saveAsEndpoint 悬空引用并归 saveEndpoint） */}
+              <div className="pp-toolbar-inline" style={{ marginTop: 'var(--sp-3)' }}>
+              <button className="pp-btn" onClick={saveEndpoint}>保存为接口</button>
+              {savedHint ? (
+                <span className={'pp-note ' + (savedHint.indexOf('已保存') === 0 || savedHint.indexOf('已复制') === 0 ? 'pp-note-ok' : 'pp-note-bad')}>{savedHint}</span>
+              ) : null}
               </div>
-            ) : null}
-          </div>
+          </section>
 
-          {wsMode ? (
-            <div className="pp-toolbar-inline" style={{ marginTop: 'var(--sp-3)' }}>
-              <input
-                className="pp-input pp-input-mono"
-                style={{ flex: 1 }}
-                placeholder={wsState.status === 'open' ? '输入要发送的消息…' : '连接建立后可发送消息'}
-                value={wsInput}
-                disabled={wsState.status !== 'open'}
-                onChange={(e) => setWsInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter' && wsState.status === 'open') wsSend() }}
-              />
-              <button className="pp-btn pp-btn-primary" onClick={wsSend} disabled={wsState.status !== 'open' || wsInput === ''}>发送消息</button>
-            </div>
-          ) : null}
+          <div className="pp-dashline" />
 
-          <div className="pp-toolbar-inline" style={{ marginTop: 'var(--sp-3)' }}>
-            <input
-              className="pp-input"
-              style={{ flex: 1 }}
-              placeholder="接口名称"
-              value={draft.name}
-              onChange={(e) => patch('name', e.target.value)}
-            />
-            <button className="pp-btn" onClick={saveAsEndpoint}>保存为接口</button>
-            {savedHint ? (
-              <span className={'pp-note ' + (savedHint.indexOf('已保存') === 0 || savedHint.indexOf('已复制') === 0 ? 'pp-note-ok' : 'pp-note-bad')}>{savedHint}</span>
-            ) : null}
-          </div>
-        </section>
-
-        {wsMode ? wsPanel : responsePanel}
+          <section className="pp-pane pp-debug-response">
+            {wsMode ? wsPanel : (
+              <>
+                {canSaveExample ? (
+                  <div className="pp-debug-meta">
+                    <button className="pp-btn pp-btn-sm" onClick={saveExample}>保存响应示例</button>
+                  </div>
+                ) : null}
+                {resp && resp.status && !draft.id ? (
+                  <p className="pp-meta">当前是快捷请求：选择或保存一个接口后才能保存响应示例</p>
+                ) : null}
+                <ResponsePanel resp={resp} sending={sending} onCancel={cancel} />
+              </>
+            )}
+          </section>
+        </div>
+      </div>
+        </div>
       </div>
     </div>
   )

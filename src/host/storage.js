@@ -300,8 +300,26 @@ export function createStorageService(basePath = DEFAULT_BASE_PATH) {
     }
   }
 
-  const saveProject = (project) =>
-    atomicWrite(projectFile(project.id), JSON.stringify(project, null, 2))
+  /**
+   * 写 project.json 并同步 index.json 的项目条目（name/updatedAt）。
+   * index.json 是 client 项目列表的唯一读源，不同步会让列表一直显示建项时的时间；
+   * 只同步已存在的条目（createProject 先写项目后 push 条目），index 损坏/写失败不阻断项目落盘——
+   * project.json 才是权威数据，索引可重建。
+   */
+  const saveProject = async (project) => {
+    await atomicWrite(projectFile(project.id), JSON.stringify(project, null, 2))
+    try {
+      const index = await readIndex()
+      const entry = index.projects.find((p) => p.id === project.id)
+      if (entry && (entry.updatedAt !== project.updatedAt || entry.name !== project.name)) {
+        entry.updatedAt = project.updatedAt
+        entry.name = project.name
+        await writeIndex(index)
+      }
+    } catch {
+      // 索引同步是尽力而为，不因索引异常回滚已落盘的项目数据
+    }
+  }
 
   /** 队列内取项目：损坏时直接重建落盘，v1 结构时升级落盘。 */
   async function loadProjectForWrite(id) {
@@ -324,13 +342,42 @@ export function createStorageService(basePath = DEFAULT_BASE_PATH) {
     }
   }
 
+  /**
+   * settings.historyLimit 读取缓存：appendHistory 是每次发送请求的热路径，
+   * 逐次 parse + normalize 大项目（数千接口）成本过高（压测实测 5000 接口 ~130ms/次）。
+   * 全部写都经本服务串行队列，单进程内缓存不会脏；saveProjectSettings / deleteProject 时失效。
+   */
+  const historyLimitCache = new Map()
+
+  async function historyLimitOf(id) {
+    if (historyLimitCache.has(id)) return historyLimitCache.get(id)
+    let limit = DEFAULT_HISTORY_LIMIT
+    try {
+      const raw = await readJson(projectFile(id))
+      // 与原 `Number(x) || DEFAULT` 语义一致：0/NaN 回落默认，负数保留（kept=[] 全不保留）
+      const n = Number(raw && raw.settings && raw.settings.historyLimit)
+      if (n) limit = n
+    } catch (err) {
+      if (err.code === 'ENOENT') throw new Error(`project not found: ${id}`)
+      // 项目损坏：不在历史热路径里重建（getProject 会处理），回落默认上限照常记历史
+    }
+    historyLimitCache.set(id, limit)
+    return limit
+  }
+
   return {
     // 存储根目录：health 桥透传给设置页只读展示（README「存储路径 host 注入值」）
     basePath,
     async listProjects() {
       const { index, upgraded } = await readIndexState()
-      // v1 index.json 读入后升级落盘（契约 §2.1：自动补 version: 2 并保留 projects）
-      if (upgraded) await enqueue(() => writeIndex(index))
+      // v1 index.json 读入后升级落盘（契约 §2.1：自动补 version: 2 并保留 projects）。
+      // 队列内重读磁盘再判定：用读入时的快照写回会覆盖并发写路径刚同步的 updatedAt（丢写）。
+      if (upgraded) {
+        await enqueue(async () => {
+          const state = await readIndexState()
+          if (state.upgraded) await writeIndex(state.index)
+        })
+      }
       return index.projects
     },
 
@@ -373,6 +420,7 @@ export function createStorageService(basePath = DEFAULT_BASE_PATH) {
         const index = await readIndex()
         index.projects = index.projects.filter((p) => p.id !== id)
         await writeIndex(index)
+        historyLimitCache.delete(id)
         return { id }
       })
     },
@@ -684,6 +732,7 @@ export function createStorageService(basePath = DEFAULT_BASE_PATH) {
         }
         project.updatedAt = nowIso()
         await saveProject(project)
+        historyLimitCache.delete(projectId)
         // 元数据改名时同步 index.json 的项目名（与 renameProject 同款，listProjects 可见）
         if (incoming.name !== undefined) {
           const index = await readIndex()
@@ -768,9 +817,9 @@ export function createStorageService(basePath = DEFAULT_BASE_PATH) {
     async appendHistory(projectId, entry) {
       return enqueue(async () => {
         if (!projectId) throw new Error('appendHistory: projectId is required')
-        const project = await loadProjectForWrite(projectId)
+        // 轻量取 limit：不走 loadProjectForWrite（避免大项目 normalizeProject 深合并进入热路径）
+        const limit = await historyLimitOf(projectId)
         const history = await readHistory(projectId)
-        const limit = Number((project.settings && project.settings.historyLimit) || DEFAULT_HISTORY_LIMIT)
         const e = entry && typeof entry === 'object' ? entry : {}
         const saved = {
           id: hasRealId(e.id)

@@ -1,4 +1,4 @@
-// ResponsePanel — 响应面板（Apifox 六页签：Body / Headers / Cookies / 实际请求 / 测试结果 / 控制台）
+// ResponsePanel — 响应面板（六页签：Body / Headers / Cookies / 实际请求 / 测试结果 / 控制台）
 // resp 结构严格对齐 host request.send 返回值：
 //   { status, statusText, headers, body, bodySize, timeMs, truncated?, error?,
 //     request?: { method, url, headers, body }, tests?: [{ name, passed, error? }],
@@ -8,9 +8,9 @@
 import { useState } from 'react'
 import { EmptyState } from './EmptyState.jsx'
 import { ParamTable } from './ParamTable.jsx'
-import { StatusPill } from './StatusPill.jsx'
+import { StatusPill, statusToneClass } from './StatusPill.jsx'
 
-/** 六个页签，顺序即 Apifox 顺序。 */
+/** 六个页签，顺序固定。 */
 export const RESPONSE_TABS = [
   { id: 'body', label: 'Body' },
   { id: 'headers', label: 'Headers' },
@@ -20,7 +20,7 @@ export const RESPONSE_TABS = [
   { id: 'logs', label: '控制台' },
 ]
 
-/** 只有这两个页签的标题后面挂数量徽标（Apifox 同款）。 */
+/** 只有这两个页签的标题后面挂数量徽标。 */
 export const COUNTED_TABS = ['headers', 'tests']
 
 /** 页签标题：Headers / 测试结果 带计数，如「Headers (8)」。 */
@@ -112,6 +112,38 @@ function errText(err) {
   return String(err)
 }
 
+/** 单引号转义：cURL 参数一律单引号包裹，内部单引号必须写成 '\\'' 形式。 */
+function shellQuote(text) {
+  return String(text == null ? '' : text).replace(/'/g, "'\\''")
+}
+
+/**
+ * 请求快照（resp.request）→ cURL 命令：
+ * 把「实际发出去的请求」原样还原成可粘贴复跑的命令。
+ * 无快照 / 无 url 时返回空串，调用方据此走页面内提示（不弹窗）。
+ */
+export function buildCurl(request) {
+  if (!request || typeof request !== 'object') return ''
+  const url = request.url == null ? '' : String(request.url)
+  if (!url) return ''
+  const method = String(request.method || 'GET').toUpperCase()
+  const lines = ["curl -X " + method + " '" + shellQuote(url) + "'"]
+  const headers = request.headers
+  if (headers && typeof headers === 'object' && !Array.isArray(headers)) {
+    for (const key of Object.keys(headers)) {
+      const value = textOf(headers[key])
+      if (!value) continue
+      for (const one of value.split('\n')) {
+        if (!one) continue
+        lines.push("  -H '" + shellQuote(key + ': ' + one) + "'")
+      }
+    }
+  }
+  const body = bodyText(request.body)
+  if (body) lines.push("  --data-raw '" + shellQuote(body) + "'")
+  return lines.join(' \\\n')
+}
+
 /** Cookies 三列表头（列宽写死，值/属性吃剩余宽度）。 */
 const COOKIE_COLS = [
   { title: '名称', width: '180px' },
@@ -123,24 +155,38 @@ export function ResponsePanel({ resp, sending = false, onCancel }) {
   const [tab, setTab] = useState('body')
   const [bodyView, setBodyView] = useState('pretty')
   const [copyError, setCopyError] = useState('')
+  const [openTest, setOpenTest] = useState(null)
 
-  /** 复制响应体：只走 navigator.clipboard，失败写页面内提示（不弹窗）。 */
-  const copyBody = () => {
+  /** 统一剪贴板写入：只走 navigator.clipboard，失败写页面内提示（不弹窗）。 */
+  const writeClipboard = (text, failNote) => {
     const clip = typeof navigator === 'undefined' || !navigator ? null : navigator.clipboard
     if (!clip || typeof clip.writeText !== 'function') {
       setCopyError('复制失败：当前环境不支持剪贴板')
       return
     }
     try {
-      const result = clip.writeText(bodyText(resp ? resp.body : ''))
+      const result = clip.writeText(text)
       if (result && typeof result.then === 'function') {
-        result.then(() => setCopyError('')).catch((err) => setCopyError('复制失败：' + errText(err)))
+        result.then(() => setCopyError('')).catch((err) => setCopyError(failNote + '：' + errText(err)))
       } else {
         setCopyError('')
       }
     } catch (err) {
-      setCopyError('复制失败：' + errText(err))
+      setCopyError(failNote + '：' + errText(err))
     }
+  }
+
+  /** 复制响应体。 */
+  const copyBody = () => writeClipboard(bodyText(resp ? resp.body : ''), '复制失败')
+
+  /** 复制为 cURL：把实际请求原样还原成可复跑命令。 */
+  const copyCurl = () => {
+    const cmd = buildCurl(resp ? resp.request : null)
+    if (!cmd) {
+      setCopyError('复制失败：无请求快照，无法生成 cURL')
+      return
+    }
+    writeClipboard(cmd, '复制失败')
   }
 
   const sendingBar = sending ? (
@@ -153,8 +199,19 @@ export function ResponsePanel({ resp, sending = false, onCancel }) {
   if (!resp) {
     return (
       <div data-response-panel="">
+        {/* 响应区标题行：顶部「返回响应」标题 + 右侧「校验响应 成功 (200)」下拉。
+            未发送时状态位显示「—」。 */}
+        <div className="pp-resp-head">
+          <span className="pp-resp-title">返回响应</span>
+          <div className="pp-toolbar-inline">
+            <span className="pp-meta">校验响应</span>
+            <span className="pp-pill">—</span>
+          </div>
+        </div>
         {sendingBar}
-        {sending ? null : <EmptyState text="尚未发送请求" hint="填写 URL 后点「发送」" />}
+        {/* 未发送态：不给图标（大图标 + 两行文案在窄栏里会撑掉半屏，
+            读起来像「这块没渲染出来」）；一行主文案 + 一行提示足够 */}
+        {sending ? null : <EmptyState text="尚未发送请求" hint="填写 URL 后点「发送」" icon={null} />}
       </div>
     )
   }
@@ -173,7 +230,12 @@ export function ResponsePanel({ resp, sending = false, onCancel }) {
       <span className="pp-meta">{resp.timeMs == null ? '-' : resp.timeMs} ms</span>
       <span className="pp-meta">{resp.bodySize == null ? '-' : resp.bodySize} B</span>
       {resp.truncated ? <span className="pp-pill pp-pill-warn">已截断</span> : null}
-      <button className="pp-btn pp-btn-sm" onClick={copyBody}>复制</button>
+      {/* 操作按钮成组贴右：.pp-resp-bar 只把最后一个子元素推到行尾，
+          两个按钮各自是子元素时会被拉开，故包一层 .pp-toolbar-inline（已有类，无需新样式）。 */}
+      <div className="pp-toolbar-inline">
+        <button className="pp-btn pp-btn-sm" onClick={copyBody}>复制</button>
+        <button className="pp-btn pp-btn-sm" onClick={copyCurl}>复制为 cURL</button>
+      </div>
     </div>
   )
 
@@ -240,12 +302,29 @@ export function ResponsePanel({ resp, sending = false, onCancel }) {
     tabBody = testItems.length === 0 ? <EmptyState text="无断言" /> : (
       <div className="pp-list">
         {testItems.map((item, i) => (
-          <div className="pp-result-row" key={i}>
-            <span className={item && item.passed ? 'pp-pill pp-pill-ok' : 'pp-pill pp-pill-bad'}>
-              {item && item.passed ? '通过' : '失败'}
-            </span>
-            <span className="pp-ellipsis">{item && item.name ? String(item.name) : '-'}</span>
-            {item && item.error ? <span className="pp-meta">{errText(item.error)}</span> : null}
+          <div key={i}>
+            <div className="pp-result-row">
+              <span className={item && item.passed ? 'pp-pill pp-pill-ok' : 'pp-pill pp-pill-bad'}>
+                {item && item.passed ? '通过' : '失败'}
+              </span>
+              <span className="pp-ellipsis">{item && item.name ? String(item.name) : '-'}</span>
+              {item && item.error ? <span className="pp-meta">{errText(item.error)}</span> : null}
+              {/* 行尾 24×24 图标按钮：展开该条断言的完整 JSON */}
+              <button
+                type="button"
+                className="pp-json-viewer-btn"
+                style={{ marginLeft: 'auto' }}
+                title="查看"
+                onClick={() => setOpenTest(openTest === i ? null : i)}
+              >
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+                  strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z" />
+                  <circle cx="12" cy="12" r="2.6" />
+                </svg>
+              </button>
+            </div>
+            {openTest === i ? <pre className="pp-pre pp-pre-scroll">{JSON.stringify(item, null, 2)}</pre> : null}
           </div>
         ))}
       </div>
@@ -258,6 +337,14 @@ export function ResponsePanel({ resp, sending = false, onCancel }) {
 
   return (
     <div data-response-panel="">
+      {/* 响应区标题行：已发送态下「校验响应」显示当前状态码，与未发送态的「—」同位 */}
+      <div className="pp-resp-head">
+        <span className="pp-resp-title">返回响应</span>
+        <div className="pp-toolbar-inline">
+          <span className="pp-meta">校验响应</span>
+          <span className={'pp-pill ' + statusToneClass(resp.status)}>{resp.status ? resp.status : '—'}</span>
+        </div>
+      </div>
       {sendingBar}
       {statusBar}
       {copyError ? <p className="pp-note pp-note-bad">{copyError}</p> : null}

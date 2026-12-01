@@ -1,11 +1,11 @@
 # dsh-postapi
 
-DeepSeek Harness 插件：在官方右侧栏内提供一套 Apifox 风格的接口工作区 —— 接口文档、调试发送、Mock、数据模型、环境变量、请求历史、自动化测试、导入导出、流程图、全局搜索，共 12 个页面。数据以 JSON 落盘本地，不需要云端账号。
+DeepSeek Harness 插件：在官方右侧栏内提供一套接口工作区 —— 接口文档、调试发送、Mock、数据模型、环境变量、请求历史、自动化测试、导入导出、流程图、全局搜索，共 12 个页面。数据以 JSON 落盘本地，不需要云端账号。
 
 [![npm](https://img.shields.io/npm/v/dsh-postapi.svg)](https://www.npmjs.com/package/dsh-postapi)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](./LICENSE)
 
-当前版本 **0.0.1（Demo）**：功能面已完整可跑，边界见文末「已知边界」。发布由 GitHub Actions 经 npm trusted publishing（OIDC）自动完成。
+当前版本 **0.3.0**：功能面已完整可跑，边界见文末「已知边界」。发布由 GitHub Actions 经 npm trusted publishing（OIDC）自动完成。
 
 ![PostAPI 预览](docs/preview.svg)
 
@@ -18,14 +18,14 @@ DSH 桌面端（Electron）管理 profile，插件必须装进 profile 由宿主
 dsh plugin --profile desktop add @deepseek-ai/dsh-client-ui-sidebar-right@0.2.2-rc.3 --registry=https://registry.npmjs.org/
 
 # 2) 本插件
-dsh plugin --profile desktop add dsh-postapi@0.0.1 --registry=https://registry.npmjs.org/
+dsh plugin --profile desktop add dsh-postapi@0.3.0 --registry=https://registry.npmjs.org/
 ```
 
 `dsh` 是桌面端自带的 CLI，Windows 路径：
 
 ```powershell
 & "C:\Users\<你>\AppData\Local\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd" `
-  plugin --profile desktop add dsh-postapi@0.0.1 --registry=https://registry.npmjs.org/
+  plugin --profile desktop add dsh-postapi@0.3.0 --registry=https://registry.npmjs.org/
 ```
 
 装完重启桌面端，右侧栏空态会出现「打开 PostAPI」入口。
@@ -47,18 +47,18 @@ profile 的 `package.json` 里 `dsh.profile.bundles` 必须同时含：
 
 | 路由 | 页面 | 能力 |
 |---|---|---|
-| `#/overview` | 项目总览 | 项目卡片网格、新建/重命名/删除（两段式确认）、**卡片右键菜单（重命名/删除）**、最近接口表、快捷入口 |
-| `#/doc/:endpointId` | 接口文档 | 左树（目录折叠 + 未归类分组 + **拖拽排序/跨目录移动（落库 `moveNode`）** + **右键菜单：新建目录/接口、重命名、删除、调试页打开、复制 URL**）、Markdown 描述、Path/Query/Headers/Cookies 四组参数表、请求体、认证、多响应页签、右侧 TOC、复制为 cURL |
-| `#/debug` | 调试发送 | 四协议切换（HTTP / WebSocket / **gRPC** / **Dubbo**）：HTTP 全管线（环境选择与 baseUrl 拼接、`{{var}}` 引用标注、Params/Headers/Body/Auth/脚本/数据库/项目设置/设置页签、发送/取消、响应面板）；WS（连接/发送/日志/断走）；**gRPC unary**（proto 解析 + protobuf 编解码 + HTTP/2，metadata←Headers）；**Dubbo**（Dubbo 协议 + hessian-lite 直连 + 泛化调用，attachments←Headers）；**数据库页签八类型官方驱动**（SQLite/MySQL/PostgreSQL/GaussDB·openGauss/SQL Server/Oracle/MongoDB/Redis：连接测试、SQL/命令执行、连接存项目、SSL 开关）；**项目设置页签**（基本信息/全局参数/全局认证/前置脚本/后置脚本，全局参数与认证真实并入发送管线）；保存为接口 |
-| `#/mock` | Mock | 字段规则表（fixed/regex/increment/random/template）、延迟与启用、本地 Mock 服务启停、命中地址 |
-| `#/schema` | 数据模型 | JSON Schema 列表与编辑、校验、生成示例 |
-| `#/env` | 环境与变量 | 环境增删改、baseUrl、变量表（key/value/enabled/secret）、全局变量、变量优先级说明 |
-| `#/history` | 请求历史 | 时间/方法/URL/状态/耗时/大小、详情、回放到调试页、清空（两段式确认） |
-| `#/test` | 自动化测试 | 用例（断言 + 提取器）、场景（多步骤 + 变量传递）、运行与结果明细 |
-| `#/import` | 导入导出 | 导入 OpenAPI / Postman / Apifox JSON / YApi / HAR / cURL；导出 OpenAPI / Postman / HAR / Markdown；代码生成 8 语言 |
-| `#/flow` | 流程图 | sequence 渲染 + SVG 导出 + 步骤编排落盘 |
-| `#/search` | 全局搜索 | 跨接口/模型/目录关键字搜索与分组跳转 |
-| `#/settings` | 设置 | 存储路径（只读展示 host 注入值）、主题、语言、Mock 端口、代理、超时、历史条数 |
+| `#/overview` | 项目总览 | 统计卡（大数字 + 四块统计）、模块计数条、右栏 6 动作、三张功能卡、项目卡片网格（**右键菜单：重命名/删除，两段式确认**）、最近接口表；当前项目**默认空**由用户选择 |
+| `#/doc/:endpointId` | 接口文档 | 240px 目录面板 + 页签「文档/运行/用例/Mock/设置」+ sticky 锚点条 + 10 分区（Path/Query/请求头/Cookies/请求体/认证/响应定义/响应示例/状态码/代码生成）；**目录树拖拽排序/跨目录移动（`moveNode` 落库）+ 右键菜单（新建/重命名/删除/调试打开/复制 URL）**；Markdown 描述、多响应页签、复制 cURL |
+| `#/debug/:endpointId` | 调试发送 | URL 胶囊行 + 发送组 + 八页签（Params/Body/Headers/Cookies/Auth/前置/后置/设置）；**四协议切换 HTTP / WebSocket / gRPC / Dubbo 真调用**（proto 解析 + HTTP/2 unary；Dubbo 泛化 + hessian-lite）；**数据库页签八类型官方驱动**（SQLite/MySQL/PostgreSQL/GaussDB·openGauss/SQL Server/Oracle/MongoDB/Redis）；**项目设置页签**（全局参数/认证/前置后置脚本真实并入发送管线）；响应面板（状态/耗时/大小/Body/Headers/Cookies/实际请求/控制台）；保存为接口 |
+| `#/mock` | Mock | 本地 Mock 服务卡（端口/状态/命中地址）+ 接口 Mock 配置卡（启用/延迟/规则表六列：启用·字段·类型·规则·示例值·操作）；**接口级规则与项目级双来源合并** |
+| `#/schema` | 数据模型 | 左「目录 → 模型」两级树、右基本信息 + 树模式/源码模式、JSON Schema 校验、生成示例、保存/删除 |
+| `#/env` | 环境与变量 | 左环境列表（+ 新建）+ 右页签「环境变量/全局变量/优先级」、变量表（变量名·值·密钥·启用·类型·操作）、Base URL、前置 URL |
+| `#/history` | 请求历史 | 表列（时间/方法/URL/状态/耗时/大小/操作）+ 方法筛选、详情面板（request/response）、回填调试页、清空（两段式确认） |
+| `#/test` | 自动化测试 | 左「单接口用例 / 自动化场景」双组树、右用例编辑（基本信息/前置步骤/断言表/提取变量/运行）、场景步骤编排带方法徽标、步骤间变量传递 |
+| `#/import` | 导入导出 | 导入 OpenAPI / Postman / **Apifox JSON / YApi** / HAR / cURL（文本框 + 文件选择 + 解析预览卡 + 保存到项目）；导出 OpenAPI / Postman / HAR / Markdown；代码生成 8 语言 |
+| `#/flow` | 场景编排 | 左步骤列表（序号/起止方/消息/动作）+ 右时序画布（双向选中联动、SVG 导出）+ 属性面板；>9 步给拆分提示 |
+| `#/search` | 全局搜索 | 四组结果（接口/模型/目录/环境）、分组折叠与命中计数、命中片段高亮 |
+| `#/settings` | 设置 | 四组卡：基础信息、请求设置（超时/代理/历史条数）、Mock 设置（端口 + 地址）、数据目录（只读）；项目设置全族 |
 
 ## 架构
 
@@ -73,6 +73,7 @@ profile 的 `package.json` 里 `dsh.profile.bundles` 必须同时含：
 - **数据库操作**：`db.js` 八种类型全部官方驱动——SQLite 走 `node:sqlite`（node 内置）；MySQL=`mysql2`、PostgreSQL=`pg`、**GaussDB/openGauss=`gaussdb-node`（华为云官方适配分支，含 sha256 认证）**、SQL Server=`mssql`、Oracle=`oracledb`、MongoDB=`mongodb`（命令文档）、Redis=`redis`（命令行）。连接按指纹复用（探活重开）、行上限 1000 截断标注、SQL 型 `?` 位置参数（pg/gaussdb/mssql/oracle 做引号保护改写）。
 - **Mock 服务**：`node:http` 独立端口（默认 4010），两种命中路径，规则优先、默认响应回落。
 - **测试运行器**：`runCase` / `runScenario`，场景步骤间用 extractor 提取的变量传递。
+- **模型工具（`PostAPI`）**：host 经 `ctx.tools.register` 暴露 11 个 action，agent 可直接建项目/建接口/改接口/导入 OpenAPI/发请求，不必手工点页面 —— `list_projects`、`get_project`、`create_project`、`list_endpoints`、`get_endpoint`、`create_endpoint`、`update_endpoint`、`delete_endpoint`、`create_folder`、`import_openapi`、`send_request`。返回体刻意不含全量 endpoint body（`get_project` 只给计数与接口概要），避免撑爆模型上下文；`ctx.tools` 缺失时静默跳过，不影响右侧栏。
 
 ## 数据存放位置
 
@@ -98,9 +99,9 @@ src/client/shell/            definition / Body 路由 / registry 桥 api + 桩 /
 src/client/pages/            12 个页面 + components + sequence + design-tokens.css
 locale/                      zh.json / en.json
 dist/client.js               构建产物（esbuild 打包，随包发布）
-tests/                       23 套件 400 用例（node 直跑，无测试框架依赖）
+tests/                       26 套件 500 用例（node 直跑，无测试框架依赖）
 scripts/smoke-host.mjs       宿主端到端冒烟 30 项
-docs/                        契约、视觉规格、功能矩阵、排查报告
+docs/                        契约、功能矩阵、排查报告
 ```
 
 ## 构建与验证
@@ -108,7 +109,7 @@ docs/                        契约、视觉规格、功能矩阵、排查报告
 ```bash
 npm install          # 只装 esbuild（唯一的 devDependency）
 npm run build        # esbuild 打包 src/client → dist/client.js，附 vm smoke
-npm test             # 23 套件 / 400 用例
+npm test             # 26 套件 / 500 用例
 npm run smoke        # 宿主端到端冒烟 30 项（临时基路径 + 真实基路径）
 npm run verify       # 上面三步串跑
 ```
@@ -124,7 +125,9 @@ npm run verify       # 上面三步串跑
 - 无云端账号、团队协作、在线分享、SSO；无 AI 生成用例。
 - 自动化测试运行器在宿主侧串行执行，无并发/重试策略。
 - 只支持 `platform: web`（桌面端与 web 端共用右侧栏组件）；无原生客户端实现。
-- `src/client/pages/__tests__/heights.test.js` 是设计纪律静态检查，未纳入 `npm test`（有历史遗留告警）。
+- `src/client/pages/__tests__/heights.test.js` 是设计纪律静态检查（150 checks，当前全 PASS），未纳入 `npm test`。
+- 深色主题未逐页比对，目前只有浅色主题。
+- agent 的 `send_request` 不写请求历史（写历史在 bridge 的 `/request/send` 路由里）。
 
 ## 开发约定
 
@@ -137,9 +140,8 @@ npm run verify       # 上面三步串跑
 
 ## 文档
 
-- [功能矩阵](docs/feature-matrix.md)：Apifox 功能全表 → 本插件实现矩阵
+- [功能矩阵](docs/feature-matrix.md)：功能对照矩阵
 - [v2 契约](docs/interface-contract-v2.md)：schema / host face / 桥路由 / 页面约定 / 测试要求
-- [Apifox 视觉规格](docs/apifox-visual-parity-spec.md)：从 Apifox 2.8.55 渲染器 CSS 实测的尺寸与色板
 - [侧边栏消失根因](docs/rootcause-sidebar-vanish.md)：`ctx.effect` 返回值形态的一次真实事故复盘
 
 ## 许可

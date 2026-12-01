@@ -1,6 +1,6 @@
 # PostAPI
 
-Apifox 风格的接口工作区，运行在 DeepSeek Harness 官方右侧栏的 `postapi` 页签里。
+接口工作区，运行在 DeepSeek Harness 官方右侧栏的 `postapi` 页签里。
 
 ## 能力
 
@@ -24,4 +24,4 @@ npm test          # 328 用例
 npm run smoke     # 宿主端到端 27 项
 ```
 
-契约与视觉规格见 `docs/interface-contract-v2.md`、`docs/apifox-visual-parity-spec.md`、`docs/feature-matrix.md`。
+契约与功能矩阵见 `docs/interface-contract-v2.md`、`docs/feature-matrix.md`。
