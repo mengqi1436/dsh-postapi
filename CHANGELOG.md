@@ -2,6 +2,20 @@
 
 本项目版本遵循语义化版本；发布包见 https://www.npmjs.com/package/dsh-postapi 。
 
+## 未发布
+
+### 新增
+
+- **会话 @ 引用（接口蓝色链接）**：每个接口可在会话输入框 `@` 菜单按项目分节引用，选中插入与文件引用同款的蓝色 chip；发送时自动序列化为 `@[接口名](postapi-endpoint://项目id/接口id "METHOD url")`，模型按 PostAPI 工具描述先 `get_endpoint` 读取参数定义、再按用户意图 `send_request` 执行后续操作；气泡 chip 与草稿 chip 点击直达接口文档页。新增桥路由 `GET /storage/listEndpoints`（跨项目接口摘要索引，单项目损坏隔离，500 条上限）。
+
+### 变更
+
+- client 注册新增嵌套 `ctx.inject(['inputTriggers','uiConversation','sidebarRight'])` 接线（face 缺失时仅 @ 引用缺席，页签链不受影响）；PostAPI 工具描述补充接口引用文法说明。
+
+### 测试
+
+- 新增 `tests/endpoint-reference.test.js` 11 用例（文法往返/安全化/词边界/与官方 file 规则同起点胜出/候选排序过滤/缓存降级/pick 与 codec/接线纪律/chip 样式 token）+ bridge 全表比对自动覆盖新路由；512 用例 + 30 冒烟全过，dist/client.js 同步重建。
+
 ## 0.3.1 — Apifox 版权注释清理
 
 ### 变更

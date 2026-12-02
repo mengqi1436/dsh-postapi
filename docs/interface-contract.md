@@ -50,7 +50,7 @@
 官方机制核实：宿主 face 总线仅提供内置 face（sidebar-files inject=[slots,locale,sidebarRightTabs,sidebarRight,remote,remote.workspaceFiles]；sidebar-right inject 全内置），插件无法注册 postapi.* 自定义 face。通信改为 dsh-db-tool 同款 webServer prefix 桥（0.2.x 生产验证）：
 - host：ctx.effect(() => ctx.webServer 注册 {kind:'prefix', path:'/dsh-postapi/api', handler})，handler 首行 ctx.connection 可选链 requestRejection(req) 栅栏（401/403 写 JSON 返回，宿主 0.2.0-rc.1 起插件前缀路由不经宿主鉴权）
 - client：同源相对路径 fetch('/dsh-postapi/api/...')，响应 {ok:true,data} 或 {ok:false,error,code}；失败降级内存 stub（契约 §2 签名不变）
-- 路由表：GET /api/health；GET /api/storage/listProjects；POST /api/storage/createProject|renameProject|deleteProject|saveEndpoint|deleteEndpoint|saveFolder|deleteFolder；GET /api/storage/getProject?projectId=；POST /api/request/send
+- 路由表：GET /api/health；GET /api/storage/listProjects；GET /api/storage/listEndpoints（跨项目接口索引摘要：projectId/projectName/id/name/method/url/updatedAt，@ 引用候选用）；POST /api/storage/createProject|renameProject|deleteProject|saveEndpoint|deleteEndpoint|saveFolder|deleteFolder；GET /api/storage/getProject?projectId=；POST /api/request/send
 - client inject 数组移除 postapi.storage 与 postapi.request，仅保留宿主 face：[slots,locale,sidebarRightTabs]
 
 ## 3. client 页面路由与挂点（B 骨架 + D 页面）

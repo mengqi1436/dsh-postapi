@@ -12,6 +12,7 @@ import { POSTAPI_NS, zh, en } from './shell/locales.js'
 import { PostApiBody } from './shell/Body.js'
 import { ApiTitle } from './shell/ApiTitle.js'
 import { ensureGlobals, installApi } from './shell/registry.js'
+import { installEndpointReferences } from './shell/EndpointSource.js'
 import designTokensCss from './pages/design-tokens.css'
 import './pages-entry.js'
 
@@ -129,4 +130,18 @@ export function apply(ctx) {
       if (typeof window !== 'undefined' && window.__postapiApi) delete window.__postapiApi
     }
   })
+
+  // 7. 会话 @ 引用（接口蓝色链接）：官方 inputTriggers 接缝（ui-skill/ui-reference 同款）。
+  //    三个 face 都是内置 web app 组成的插件服务，不在宿主 face 总线的「内置 face」清单里，
+  //    所以走嵌套 ctx.inject 等待就绪，绝不放进模块级 inject——face 缺失（极老宿主）时
+  //    只是本功能不出现，页签注册链不受任何影响。回调里的 ctx.inject 由 cordis 随本插件卸载回收。
+  if (typeof ctx.inject === 'function') {
+    try {
+      ctx.inject(['inputTriggers', 'uiConversation', 'sidebarRight'], (scope) => {
+        safeEffect(scope, 'dsh-postapi: endpoint @ references', () => installEndpointReferences(scope))
+      })
+    } catch (err) {
+      console.warn('[dsh-postapi] @ 引用源注册失败（功能缺席，不影响页签）：', err && err.message)
+    }
+  }
 }

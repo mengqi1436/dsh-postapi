@@ -157,6 +157,12 @@ async function seedProject(httpBase, name = '契约项目') {
   return created.json.data.id
 }
 
+async function seedEndpoint(httpBase, projectId, endpoint) {
+  const saved = await jsonFetch(httpBase, '/api/storage/saveEndpoint', { method: 'POST', body: { projectId, endpoint } })
+  assert.equal(saved.json.ok, true)
+  return saved.json.data.id
+}
+
 export const tests = [
   {
     name: 'bridge: /api/health 与 prefix 形态 /dsh-postapi/api/health 均可达',
@@ -422,6 +428,33 @@ export const tests = [
         assert.equal(del.json.ok, true)
         const after = await jsonFetch(httpBase, '/api/storage/listProjects')
         assert.deepEqual(after.json.data, [])
+      })),
+  },
+
+  {
+    name: 'bridge: GET /storage/listEndpoints 跨项目接口索引（摘要字段、无 projectId 参数、空库空表）',
+    fn: () => withTempBase((base) =>
+      withHandlerServer(makeBridge(base), async (httpBase) => {
+        const empty = await jsonFetch(httpBase, '/api/storage/listEndpoints')
+        assert.equal(empty.status, 200)
+        assert.deepEqual(empty.json.data, [])
+        const p1 = await seedProject(httpBase, '用户中心')
+        const p2 = await seedProject(httpBase, '订单服务')
+        const epA = await seedEndpoint(httpBase, p1, { name: '登录接口', method: 'POST', url: '/api/login' })
+        await seedEndpoint(httpBase, p2, { name: '创建订单', method: 'POST', url: '/orders', body: { type: 'json', content: '{"big":"payload"}' } })
+        const list = await jsonFetch(httpBase, '/api/storage/listEndpoints')
+        assert.equal(list.json.ok, true)
+        assert.equal(list.json.data.length, 2)
+        const login = list.json.data.find((it) => it.id === epA)
+        assert.deepEqual(login, {
+          projectId: p1, projectName: '用户中心', id: epA,
+          name: '登录接口', method: 'POST', url: '/api/login', updatedAt: login.updatedAt,
+        }, '摘要字段应恰好为索引所需七项（不回全量 body）')
+        const order = list.json.data.find((it) => it.projectId === p2)
+        assert.equal(order.name, '创建订单')
+        // prefix 形态同样可达
+        const viaPrefix = await jsonFetch(httpBase, '/dsh-postapi/api/storage/listEndpoints')
+        assert.equal(viaPrefix.json.data.length, 2)
       })),
   },
 
