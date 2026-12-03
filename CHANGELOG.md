@@ -2,7 +2,7 @@
 
 本项目版本遵循语义化版本；发布包见 https://www.npmjs.com/package/dsh-postapi 。
 
-## 未发布
+## 0.4.0 — 接口蓝色引用（@ 标识单击插入）
 
 ### 新增
 
