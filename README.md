@@ -74,7 +74,7 @@ profile 的 `package.json` 里 `dsh.profile.bundles` 必须同时含：
 - **Mock 服务**：`node:http` 独立端口（默认 4010），两种命中路径，规则优先、默认响应回落。
 - **测试运行器**：`runCase` / `runScenario`，场景步骤间用 extractor 提取的变量传递。
 - **模型工具（`PostAPI`）**：host 经 `ctx.tools.register` 暴露 11 个 action，agent 可直接建项目/建接口/改接口/导入 OpenAPI/发请求，不必手工点页面 —— `list_projects`、`get_project`、`create_project`、`list_endpoints`、`get_endpoint`、`create_endpoint`、`update_endpoint`、`delete_endpoint`、`create_folder`、`import_openapi`、`send_request`。返回体刻意不含全量 endpoint body（`get_project` 只给计数与接口概要），避免撑爆模型上下文；`ctx.tools` 缺失时静默跳过，不影响右侧栏。工具描述同时解释会话接口引用文法：模型看到 `@[接口名](postapi-endpoint://项目id/接口id "METHOD url")` 即先 `get_endpoint` 读取参数定义、再按用户意图 `send_request` 执行。
-- **会话 @ 引用（接口蓝色链接）**：每个接口都能像文件侧边栏一样在会话输入框里 `@` 引用 —— `ctx.inputTriggers.registerSource` 追加候选组（按项目分节、名称/URL 过滤），选中插入蓝色文件形 chip（`appearance:'file'`，同文件引用）；发送时 codec 把 chip 序列化为上述规范提及文本，模型自行读取传参并执行后续操作；气泡内 chip（user-text 规则还原）与草稿 chip 点击都直达该接口的文档页。候选走同源桥 `GET /storage/listEndpoints` 跨项目摘要索引；三个依赖 face（`inputTriggers`/`uiConversation`/`sidebarRight`）经嵌套 `ctx.inject` 接线，face 缺失时仅本功能缺席，页签注册链不受影响。
+- **接口蓝色引用（@ 标识单击 + @ 菜单 + 气泡 chip）**：每个接口都能像文件侧边栏一样引用进会话 —— 接口列表（文档/调试目录树、总览最近接口表、全局搜索接口组）在名称前显示 `@` 标识，**单击即把该接口作为蓝色文件形 chip 插进当前会话输入框**（官方 `slash/input-insert-reference` 会话事件 + `inputActions.captureInsertion()` span，composer 徽章桥接会话身份）；发送时 chip 自动序列化为 `@[接口名](postapi-endpoint://项目id/接口id "METHOD url")`，模型按 PostAPI 工具描述先 `get_endpoint` 读参数、再按意图 `send_request` 执行；气泡内提及由 user-text 规则还原为 chip，点击 chip 直达接口文档页。输入框 `@` 菜单亦提供按项目分节的接口候选（`inputTriggers` 源，同一套 codec）。候选索引走同源桥 `GET /storage/listEndpoints` 跨项目摘要；全部依赖 face 走嵌套 `ctx.inject`，缺失时仅本功能缺席，页签注册链不受影响。
 
 ## 数据存放位置
 

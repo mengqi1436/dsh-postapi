@@ -12,7 +12,7 @@ import { POSTAPI_NS, zh, en } from './shell/locales.js'
 import { PostApiBody } from './shell/Body.js'
 import { ApiTitle } from './shell/ApiTitle.js'
 import { ensureGlobals, installApi } from './shell/registry.js'
-import { installEndpointReferences } from './shell/EndpointSource.js'
+import { installEndpointReferences, ComposerBadge } from './shell/EndpointSource.js'
 import designTokensCss from './pages/design-tokens.css'
 import './pages-entry.js'
 
@@ -63,14 +63,6 @@ function safeEffect(ctx, label, body) {
   }, label)
 }
 
-/** 会话输入框底栏徽章（conversation.composer.dock，骨架已验证的官方 slot）。 */
-function ComposerBadge() {
-  return createElement('svg', {
-    viewBox: '0 0 64 64', width: 16, height: 16, 'aria-hidden': true,
-    style: { display: 'block', pointerEvents: 'none' },
-  }, createElement('path', { d: 'M6 50 L54 26 L6 8 L6 24 L36 26 L6 28 Z', fill: 'currentColor' }))
-}
-
 /**
  * 客户端插件体。
  * @param ctx - 客户端根上下文（携带 slots/locale/sidebarRightTabs 与 postapi.* face）。
@@ -108,9 +100,12 @@ export function apply(ctx) {
   )))
   // 5. composer.dock 徽章：该 slot 由 conversation 插件提供，未安装时 inject 会抛错；
   //    软失败处理，任何异常都不允许拖垮页签注册链（页签是主功能）。
+  //    徽章同时是 @ 引用插入桥：inject(sessionId) 带回会话 id（官方 runInject 形态），
+  //    组件入参还带会话级标准 props inputActions（官方 SessionStandardProps），
+  //    两者一并写入 window.__postapiComposer（EndpointSource.js 的 ComposerBadge）。
   try {
     safeEffect(ctx, 'dsh-postapi: composer badge', () => ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register(
-      { name: 'conversation.composer.dock', id: 'dsh-postapi', order: 5 },
+      { name: 'conversation.composer.dock', id: 'dsh-postapi', order: 5, inject: (sessionId) => ({ sessionId }) },
       ComposerBadge,
     )))
   } catch (err) {
@@ -131,17 +126,18 @@ export function apply(ctx) {
     }
   })
 
-  // 7. 会话 @ 引用（接口蓝色链接）：官方 inputTriggers 接缝（ui-skill/ui-reference 同款）。
-  //    三个 face 都是内置 web app 组成的插件服务，不在宿主 face 总线的「内置 face」清单里，
+  // 7. 接口蓝色引用（@ 标识单击插入 + @ 菜单 + 气泡 chip）：官方接缝
+  //    （inputTriggers / uiConversation / sidebarRight / sessions，ui-skill/ui-reference 同款）。
+  //    四个 face 都是内置 web app 组成的插件服务，不在宿主 face 总线的「内置 face」清单里，
   //    所以走嵌套 ctx.inject 等待就绪，绝不放进模块级 inject——face 缺失（极老宿主）时
   //    只是本功能不出现，页签注册链不受任何影响。回调里的 ctx.inject 由 cordis 随本插件卸载回收。
   if (typeof ctx.inject === 'function') {
     try {
-      ctx.inject(['inputTriggers', 'uiConversation', 'sidebarRight'], (scope) => {
-        safeEffect(scope, 'dsh-postapi: endpoint @ references', () => installEndpointReferences(scope))
+      ctx.inject(['inputTriggers', 'uiConversation', 'sidebarRight', 'sessions'], (scope) => {
+        safeEffect(scope, 'dsh-postapi: endpoint references', () => installEndpointReferences(scope))
       })
     } catch (err) {
-      console.warn('[dsh-postapi] @ 引用源注册失败（功能缺席，不影响页签）：', err && err.message)
+      console.warn('[dsh-postapi] 接口引用注册失败（功能缺席，不影响页签）：', err && err.message)
     }
   }
 }

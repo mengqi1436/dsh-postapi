@@ -22,6 +22,8 @@ const {
   createEndpointTriggerSource,
   resetEndpointIndexCache,
 } = mod
+const insertMod = await import('file://' + join(SHELL, 'EndpointInsert.js').replace(/\\/g, '/'))
+const { insertEndpointReference, canInsertEndpointReference, endpointAtClickHandler } = insertMod
 
 /** 官方 file 规则同款词边界（ui-reference user-text-rules.ts）：用于同起点冲突断言。 */
 const FILE_TOKEN_RE = /(?<!\S)(@"[^"\n]+"|@[^\s]+)/gu
@@ -44,6 +46,30 @@ function withFakeApi(api, fn) {
       resetEndpointIndexCache()
     })
 }
+
+/** 与 composer 徽章 / installEndpointReferences 协作的 window 桥（可注入 fake actx）。 */
+function withBridge({ actx, inputActions }, fn) {
+  const had = Object.prototype.hasOwnProperty.call(globalThis, 'window')
+  const prev = globalThis.window
+  const calls = { bail: [], scope: [] }
+  const sessions = {
+    scope: (id) => { calls.scope.push(id); return actx },
+  }
+  globalThis.window = {
+    ...(prev || {}),
+    __postapiComposer: inputActions === undefined ? undefined : { sessionId: 'sess_1', inputActions },
+    __postapiSessions: sessions,
+  }
+  return Promise.resolve()
+    .then(() => fn(calls))
+    .finally(() => {
+      if (had) globalThis.window = prev
+      else delete globalThis.window
+    })
+}
+
+const FAKE_ACTIONS = { captureInsertion: () => ({ start: 4, end: 4, draftRev: 7 }) }
+const FAKE_ITEM = { projectId: 'p1', id: 'ep_a', name: '登录接口', method: 'POST', url: '/api/login' }
 
 export const tests = [
   {
@@ -193,19 +219,123 @@ export const tests = [
     },
   },
   {
-    name: 'wiring: index.js 走嵌套 inject（face 缺失不拖垮页签链），模块级 inject 不含三 face',
+    name: 'wiring: index.js 走嵌套 inject（face 缺失不拖垮页签链），模块级 inject 不含新增 face',
     fn() {
       const src = read(join(REPO, 'src', 'client', 'index.js'))
-      assert(/ctx\.inject\(\['inputTriggers', 'uiConversation', 'sidebarRight'\]/.test(src),
-        '应有嵌套 ctx.inject([inputTriggers, uiConversation, sidebarRight])')
+      assert(/ctx\.inject\(\['inputTriggers', 'uiConversation', 'sidebarRight', 'sessions'\]/.test(src),
+        '应有嵌套 ctx.inject([inputTriggers, uiConversation, sidebarRight, sessions])')
       const injectDecl = /export const inject = \[([^\]]*)\]/.exec(src)
       assert(injectDecl, '应声明模块级 inject')
-      assert(!/\binputTriggers\b/.test(injectDecl[1]) && !/\buiConversation\b/.test(injectDecl[1]),
-        '模块级 inject 不得包含 inputTriggers/uiConversation（face 缺失时 apply 会整体挂起）')
+      assert(!/\binputTriggers\b/.test(injectDecl[1]) && !/\buiConversation\b/.test(injectDecl[1]) && !/\bsessions\b/.test(injectDecl[1]),
+        '模块级 inject 不得包含新增 face（face 缺失时 apply 会整体挂起）')
       const sourceSrc = read(join(SHELL, 'EndpointSource.js'))
       assert(sourceSrc.includes('conversation.user.text.node'), '应注册气泡节点席位')
       assert(sourceSrc.includes('userText.register'), '应注册 user-text 规则')
       assert(sourceSrc.includes("openTab(POSTAPI_KIND)"), 'chip 打开应走 openTab')
+      assert(/inject:\s*\(sessionId\)\s*=>\s*\(\{\s*sessionId\s*\}\)/.test(src), 'composer 徽章应以 inject(sessionId) 取会话 id')
+      assert(sourceSrc.includes('__postapiComposer') && sourceSrc.includes('inputActions'), '徽章应写会话桥（sessionId + inputActions）')
+      assert(sourceSrc.includes('__postapiSessions'), 'install 应暴露 sessions face（scope 解析用）')
+    },
+  },
+  {
+    name: 'insert: 桥齐备时按官方 bail 形态分发引用 chip（reference/span/事件名逐项断言）',
+    fn() {
+      const captured = []
+      return withBridge({
+        inputActions: FAKE_ACTIONS,
+        actx: {
+          bail(self, name, payload) {
+            captured.push({ self, name, payload })
+            return true
+          },
+        },
+      }, () => {
+        assert(canInsertEndpointReference() === true, '桥齐备时应可插入')
+        const result = insertEndpointReference(FAKE_ITEM)
+        assert(result.ok === true, '应插入成功：' + JSON.stringify(result))
+        assert(captured.length === 1, '应恰好一次 bail 分发')
+        const { self, name, payload } = captured[0]
+        assert(name === 'slash/input-insert-reference', '事件名应为 slash/input-insert-reference：' + name)
+        assert(self && typeof self.bail === 'function', '应以会话作用域 ctx 为分发主体')
+        const ref = payload.reference
+        assert(ref.source === 'postapi' && ref.appearance === 'file', '应为 postapi 来源的 file chip')
+        assert(ref.label === '登录接口', 'label 应为接口名')
+        assert(ref.clipboardText === endpointMention(readEndpointRef(ref.ref)), 'clipboardText 应为规范提及')
+        assert(readEndpointRef(ref.ref).p === 'p1' && readEndpointRef(ref.ref).e === 'ep_a', 'ref 应带项目/接口 id')
+        assert(payload.span && payload.span.draftRev === 7 && payload.span.start === 4, 'span 应来自 captureInsertion')
+      })
+    },
+  },
+  {
+    name: 'insert: 失败分类——无桥 no-composer / 无作用域 no-scope / 拒绝 refused / 异常 emit-failed / span 失败 no-span',
+    fn() {
+      return withBridge({ inputActions: undefined, actx: undefined }, () => {
+        assert(canInsertEndpointReference() === false, '无 composer 桥时不可插入')
+        const r1 = insertEndpointReference(FAKE_ITEM)
+        assert(r1.ok === false && r1.reason === 'no-composer', '无 composer 应 no-composer：' + JSON.stringify(r1))
+      }).then(() => withBridge({ inputActions: FAKE_ACTIONS, actx: undefined }, () => {
+        const r2 = insertEndpointReference(FAKE_ITEM)
+        assert(r2.ok === false && r2.reason === 'no-scope', 'scope 未解析应 no-scope：' + JSON.stringify(r2))
+      })).then(() => withBridge({
+        inputActions: FAKE_ACTIONS,
+        actx: { bail() { return undefined } },
+      }, () => {
+        const r3 = insertEndpointReference(FAKE_ITEM)
+        assert(r3.ok === false && r3.reason === 'refused', 'bail 未应用应 refused：' + JSON.stringify(r3))
+      })).then(() => withBridge({
+        inputActions: FAKE_ACTIONS,
+        actx: { bail() { throw new Error('boom') } },
+      }, () => {
+        const r4 = insertEndpointReference(FAKE_ITEM)
+        assert(r4.ok === false && r4.reason === 'emit-failed', 'bail 抛错应 emit-failed：' + JSON.stringify(r4))
+      })).then(() => withBridge({
+        inputActions: { captureInsertion() { throw new Error('no editor') } },
+        actx: { bail() { return true } },
+      }, () => {
+        const r5 = insertEndpointReference(FAKE_ITEM)
+        assert(r5.ok === false && r5.reason === 'no-span', 'captureInsertion 抛错应 no-span：' + JSON.stringify(r5))
+      }))
+    },
+  },
+  {
+    name: 'insert: @ 点击处理器阻断冒泡与默认行为，失败走 warn 不抛栈',
+    fn() {
+      const stopped = []
+      const fakeEvent = {
+        stopPropagation() { stopped.push('stop') },
+        preventDefault() { stopped.push('prevent') },
+      }
+      const warn = console.warn
+      const warnings = []
+      console.warn = (...a) => { warnings.push(a.join(' ')) }
+      return withBridge({ inputActions: undefined, actx: undefined }, () => {
+        const handler = endpointAtClickHandler(FAKE_ITEM)
+        const result = handler(fakeEvent)
+        assert(result.ok === false, '无桥应失败')
+        assert(stopped.join(',') === 'stop,prevent', '应阻断冒泡与默认行为')
+        assert(warnings.length === 1, '失败应 console.warn 一次')
+      }).finally(() => { console.warn = warn })
+    },
+  },
+  {
+    name: 'ui: @ 标识落位——FolderTree / overview 最近接口 / search 接口组，且都在名称前',
+    fn() {
+      const tree = read(join(REPO, 'src', 'client', 'pages', 'components', 'FolderTree.jsx'))
+      assert(tree.includes('pp-ep-at'), 'FolderTree 接口行应有 @ 标识')
+      assert(tree.includes('endpointAtClickHandler'), 'FolderTree @ 应走统一插入处理器')
+      const overview = read(join(REPO, 'src', 'client', 'pages', 'overview.jsx'))
+      assert((overview.match(/pp-ep-at/g) || []).length >= 1, 'overview 最近接口表应有 @ 标识')
+      const search = read(join(REPO, 'src', 'client', 'pages', 'search.jsx'))
+      assert(search.includes("g.key === 'endpoints'"), 'search 应只在接口组加 @ 标识')
+      assert(search.includes('pp-ep-at'), 'search 接口组应有 @ 标识')
+      const css = read(CSS)
+      assert(css.includes('.pp-ep-at'), 'design-tokens.css 应含 .pp-ep-at')
+      const at = css.indexOf('.pp-ep-at')
+      const hoverEnd = css.indexOf('}', css.indexOf('.pp-ep-at:hover'))
+      const block = css.slice(at, hoverEnd)
+      assert(!/(^|\n)\s*(min-height|max-height|height)\s*:/.test(block), '@ 标识块不得写 height 声明')
+      assert(!/^\s*(color|background|border):.*(#[0-9a-fA-F]|rgba?\()/m.test(block), '@ 标识块非 token 行不得写颜色字面量')
+      assert(block.includes('var(--fg-tertiary)') && block.includes('var(--accent)'), '@ 标识颜色应引用 token')
     },
   },
   {

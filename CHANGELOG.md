@@ -6,15 +6,15 @@
 
 ### 新增
 
-- **会话 @ 引用（接口蓝色链接）**：每个接口可在会话输入框 `@` 菜单按项目分节引用，选中插入与文件引用同款的蓝色 chip；发送时自动序列化为 `@[接口名](postapi-endpoint://项目id/接口id "METHOD url")`，模型按 PostAPI 工具描述先 `get_endpoint` 读取参数定义、再按用户意图 `send_request` 执行后续操作；气泡 chip 与草稿 chip 点击直达接口文档页。新增桥路由 `GET /storage/listEndpoints`（跨项目接口摘要索引，单项目损坏隔离，500 条上限）。
+- **接口蓝色引用（@ 标识单击插入）**：接口列表（文档/调试目录树、Mock 目录树、总览最近接口表、全局搜索接口组）在接口名称前显示 `@` 标识，**单击即把该接口作为蓝色文件形引用 chip 插进当前会话输入框**——官方 `slash/input-insert-reference` 会话事件 + `inputActions.captureInsertion()` span，composer.dock 徽章桥接当前会话身份与输入句柄；发送时 chip 自动序列化为 `@[接口名](postapi-endpoint://项目id/接口id "METHOD url")`，模型按 PostAPI 工具描述先 `get_endpoint` 读取参数定义、再按用户意图 `send_request` 执行后续操作；气泡内提及由 user-text 规则（order 20，先于官方 file 规则）还原为蓝色 chip，点击 chip（草稿/气泡）直达接口文档页；输入框 `@` 菜单提供按项目分节的接口候选（同一套 codec）。新增桥路由 `GET /storage/listEndpoints`（跨项目接口摘要索引，单项目损坏隔离，500 条上限）。
 
 ### 变更
 
-- client 注册新增嵌套 `ctx.inject(['inputTriggers','uiConversation','sidebarRight'])` 接线（face 缺失时仅 @ 引用缺席，页签链不受影响）；PostAPI 工具描述补充接口引用文法说明。
+- client 注册新增嵌套 `ctx.inject(['inputTriggers','uiConversation','sidebarRight','sessions'])` 接线（face 缺失时仅接口引用缺席，页签链不受影响）；composer.dock 徽章升级为会话桥（inject(sessionId) + 标准 props inputActions）；PostAPI 工具描述补充接口引用文法说明。
 
 ### 测试
 
-- 新增 `tests/endpoint-reference.test.js` 11 用例（文法往返/安全化/词边界/与官方 file 规则同起点胜出/候选排序过滤/缓存降级/pick 与 codec/接线纪律/chip 样式 token）+ bridge 全表比对自动覆盖新路由；512 用例 + 30 冒烟全过，dist/client.js 同步重建。
+- 新增 `tests/endpoint-reference.test.js` 16 用例（文法往返/安全化/词边界/与官方 file 规则同起点胜出/候选排序过滤缓存/pick 与 codec/插入桥分发与失败分类/@ 点击处理器/接线纪律/@ 标识与 chip 样式 token）；tree 纪律用例随新行结构（@ 标识 + 徽标 + 名称三格）更新；516 用例 + 30 冒烟全过，dist/client.js 同步重建。
 
 ## 0.3.1 — Apifox 版权注释清理
 

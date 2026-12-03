@@ -1567,6 +1567,27 @@ function createEndpointTriggerSource(deps) {
 }
 
 // src/client/shell/EndpointSource.js
+function ComposerBadge(props) {
+  const sessionId = props && props.sessionId;
+  const inputActions = props && props.inputActions;
+  (0, import_react4.useEffect)(() => {
+    if (typeof window === "undefined") return void 0;
+    if (typeof sessionId !== "string" || sessionId === "" || !inputActions) return void 0;
+    window.__postapiComposer = { sessionId, inputActions };
+    return () => {
+      if (window.__postapiComposer && window.__postapiComposer.sessionId === sessionId) {
+        delete window.__postapiComposer;
+      }
+    };
+  }, [sessionId, inputActions]);
+  return (0, import_react4.createElement)("svg", {
+    viewBox: "0 0 64 64",
+    width: 16,
+    height: 16,
+    "aria-hidden": true,
+    style: { display: "block", pointerEvents: "none" }
+  }, (0, import_react4.createElement)("path", { d: "M6 50 L54 26 L6 8 L6 24 L36 26 L6 28 Z", fill: "currentColor" }));
+}
 function RefGlyph() {
   return (0, import_react4.createElement)("svg", {
     viewBox: "0 0 16 16",
@@ -1612,6 +1633,9 @@ function EndpointReference(props) {
   }, children);
 }
 function installEndpointReferences(ctx) {
+  if (typeof window !== "undefined" && ctx.sessions && typeof ctx.sessions.scope === "function") {
+    window.__postapiSessions = ctx.sessions;
+  }
   const openEndpoint = (projectId, endpointId) => {
     if (typeof location !== "undefined") {
       try {
@@ -1642,6 +1666,12 @@ function installEndpointReferences(ctx) {
     disposeSource();
     disposeNode();
     disposeRule();
+    if (typeof window !== "undefined" && window.__postapiSessions === ctx.sessions) {
+      delete window.__postapiSessions;
+    }
+    if (typeof window !== "undefined" && window.__postapiComposer) {
+      delete window.__postapiComposer;
+    }
   };
 }
 
@@ -6343,6 +6373,22 @@ var design_tokens_default = `/* ================================================
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* \u2014\u2014 \u63A5\u53E3\u884C\u7684 @ \u5F15\u7528\u6807\u8BC6\uFF08FolderTree / overview \u6700\u8FD1\u63A5\u53E3 / search \u63A5\u53E3\u7EC4\uFF09\u2014\u2014
+   \u540D\u79F0\u524D\u7684\u53EF\u70B9 @\uFF1A\u5355\u51FB\u628A\u8BE5\u63A5\u53E3\u4F5C\u4E3A\u84DD\u8272\u5F15\u7528 chip \u63D2\u8FDB\u4F1A\u8BDD\u8F93\u5165\u6846\uFF08EndpointInsert.js\uFF09\u3002
+   \u9ED8\u8BA4\u5F31\u5316\uFF08\u4E09\u7EA7\u524D\u666F\u8272\uFF09\uFF0C\u60AC\u505C\u70B9\u4EAE accent\uFF1B\u884C\u5185\u5143\u7D20\u4E0D\u5199 height\uFF08heights \u7EAA\u5F8B\uFF09\u3002 */
+.pp-ep-at {
+  color: var(--fg-tertiary);
+  cursor: pointer;
+  padding: 0 var(--sp-1);
+  font-family: var(--font-mono);
+  user-select: none;
+  flex-shrink: 0;
+}
+.pp-ep-at:hover,
+.pp-ep-at:focus-visible {
+  color: var(--accent);
+}
 `;
 
 // src/client/pages/overview.jsx
@@ -6494,6 +6540,60 @@ function ContextMenu({ x, y, items, onClose }) {
     },
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-menu-label" }, item && item.label != null ? item.label : "")
   )));
+}
+
+// src/client/shell/EndpointInsert.js
+function composerBridge() {
+  if (typeof window === "undefined") return void 0;
+  const bridge = window.__postapiComposer;
+  if (!bridge || typeof bridge.sessionId !== "string" || bridge.sessionId === "") return void 0;
+  if (!bridge.inputActions || typeof bridge.inputActions.captureInsertion !== "function") return void 0;
+  return bridge;
+}
+function sessionsFace() {
+  if (typeof window === "undefined") return void 0;
+  const sessions = window.__postapiSessions;
+  return sessions && typeof sessions.scope === "function" ? sessions : void 0;
+}
+function insertEndpointReference(item) {
+  const bridge = composerBridge();
+  if (!bridge) return { ok: false, reason: "no-composer" };
+  const sessions = sessionsFace();
+  const actx = sessions ? sessions.scope(bridge.sessionId) : void 0;
+  if (!actx || typeof actx.bail !== "function") return { ok: false, reason: "no-scope" };
+  const ref = makeEndpointRef(item);
+  const payload = readEndpointRef(ref);
+  if (!payload) return { ok: false, reason: "bad-item" };
+  let span;
+  try {
+    span = bridge.inputActions.captureInsertion();
+  } catch {
+    return { ok: false, reason: "no-span" };
+  }
+  const reference = {
+    source: "postapi",
+    ref,
+    label: payload.n || payload.e,
+    appearance: "file",
+    clipboardText: endpointMention(payload)
+  };
+  try {
+    const applied = actx.bail(actx, "slash/input-insert-reference", { reference, span }) === true;
+    return applied ? { ok: true } : { ok: false, reason: "refused" };
+  } catch {
+    return { ok: false, reason: "emit-failed" };
+  }
+}
+function endpointAtClickHandler(item) {
+  return (event) => {
+    if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+    if (event && event.preventDefault) event.preventDefault();
+    const result = insertEndpointReference(item);
+    if (!result.ok) {
+      console.warn("[dsh-postapi] \u63A5\u53E3\u5F15\u7528\u672A\u63D2\u5165\uFF08" + (result.reason || "unknown") + "\uFF09\uFF1A\u9700\u5F53\u524D\u6709\u53EF\u89C1\u4F1A\u8BDD\u8F93\u5165\u6846");
+    }
+    return result;
+  };
 }
 
 // src/client/pages/overview.jsx
@@ -6877,7 +6977,17 @@ function OverviewPage(props) {
     /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => openProject(p.id) }, "\u6253\u5F00"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-danger", onClick: () => deleteProject(p.id) }, pendingDelete === p.id ? "\u786E\u8BA4\u5220\u9664" : "\u5220\u9664"))
   )), cards.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u9879\u76EE", hint: "\u5148\u5728\u4E0A\u65B9\u65B0\u5EFA\u4E00\u4E2A\u9879\u76EE" }) : null), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u6700\u8FD1\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table pp-table-recent" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-md)" } }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "\u540D\u79F0"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "URL"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-xl)" } }, "\u66F4\u65B0\u65F6\u95F4"))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, recent.map((e) => /* @__PURE__ */ (0, import_react.createElement)("tr", { key: e.id, onClick: () => {
     window.location.hash = "#/doc/" + encodeURIComponent(e.id);
-  }, "data-clickable": "true" }, /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": e.method }, e.method)), /* @__PURE__ */ (0, import_react.createElement)("td", null, e.name || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono pp-muted pp-cell-clip", title: e.url || "" }, e.url || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-muted" }, fmtTime(e.updatedAt)))), recent.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 4, className: "pp-muted pp-table-empty" }, hasCurrent ? "\u5F53\u524D\u9879\u76EE\u6682\u65E0\u63A5\u53E3" : "\u5C1A\u672A\u9009\u62E9\u9879\u76EE")) : null)))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-card-title", style: { margin: 0 } }, "\u5FEB\u6377\u5165\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), SHORTCUTS.map((s) => /* @__PURE__ */ (0, import_react.createElement)("a", { key: s.hash, className: "pp-btn", href: s.hash }, s.label)))))), cardMenu ? /* @__PURE__ */ (0, import_react.createElement)(
+  }, "data-clickable": "true" }, /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": e.method }, e.method)), /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)(
+    "span",
+    {
+      className: "pp-ep-at",
+      title: "\u5F15\u7528\u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+      role: "button",
+      "aria-label": "\u5F15\u7528\u63A5\u53E3 " + (e.name || e.id) + " \u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+      onClick: endpointAtClickHandler({ projectId: project && project.id, id: e.id, name: e.name, method: e.method, url: e.url })
+    },
+    "@"
+  ), e.name || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono pp-muted pp-cell-clip", title: e.url || "" }, e.url || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-muted" }, fmtTime(e.updatedAt)))), recent.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 4, className: "pp-muted pp-table-empty" }, hasCurrent ? "\u5F53\u524D\u9879\u76EE\u6682\u65E0\u63A5\u53E3" : "\u5C1A\u672A\u9009\u62E9\u9879\u76EE")) : null)))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-card-title", style: { margin: 0 } }, "\u5FEB\u6377\u5165\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), SHORTCUTS.map((s) => /* @__PURE__ */ (0, import_react.createElement)("a", { key: s.hash, className: "pp-btn", href: s.hash }, s.label)))))), cardMenu ? /* @__PURE__ */ (0, import_react.createElement)(
     ContextMenu,
     {
       x: cardMenu.x,
@@ -7252,6 +7362,17 @@ function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, re
       onContextMenu: contextMenuAt("endpoint", ep.id),
       ...rowDropProps("endpoint", ep.id)
     },
+    /* @__PURE__ */ (0, import_react.createElement)(
+      "span",
+      {
+        className: "pp-ep-at",
+        title: "\u5F15\u7528\u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+        role: "button",
+        "aria-label": "\u5F15\u7528\u63A5\u53E3 " + (ep.name || ep.id) + " \u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+        onClick: endpointAtClickHandler({ projectId: project && project.id, id: ep.id, name: ep.name, method: ep.method, url: ep.url })
+      },
+      "@"
+    ),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": ep.method }, ep.method),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, ep.name || "\u672A\u547D\u540D\u63A5\u53E3")
   );
@@ -13628,6 +13749,17 @@ function SearchPage(props) {
       href: g.target(item.id)
     },
     item.method ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": item.method }, item.method) : /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-search-dot" }),
+    g.key === "endpoints" && /* @__PURE__ */ (0, import_react.createElement)(
+      "span",
+      {
+        className: "pp-ep-at",
+        title: "\u5F15\u7528\u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+        role: "button",
+        "aria-label": "\u5F15\u7528\u63A5\u53E3 " + (item.title || item.id) + " \u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+        onClick: endpointAtClickHandler({ projectId, id: item.id, name: item.title, method: item.method, url: item.url })
+      },
+      "@"
+    ),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis pp-search-name" }, markParts(item.title, kw)),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta pp-ellipsis pp-search-sub" }, item.url || item.description || "")
   ))))))))));
@@ -13888,15 +14020,6 @@ function safeEffect(ctx, label, body) {
     return void 0;
   }, label);
 }
-function ComposerBadge() {
-  return (0, import_react24.createElement)("svg", {
-    viewBox: "0 0 64 64",
-    width: 16,
-    height: 16,
-    "aria-hidden": true,
-    style: { display: "block", pointerEvents: "none" }
-  }, (0, import_react24.createElement)("path", { d: "M6 50 L54 26 L6 8 L6 24 L36 26 L6 28 Z", fill: "currentColor" }));
-}
 function apply(ctx) {
   console.info("[dsh-postapi] client apply \u5DF2\u6267\u884C", { hasTabs: !!ctx.sidebarRightTabs, hasSlots: !!ctx.slots, hasLocale: !!ctx.locale });
   ensureGlobals();
@@ -13920,7 +14043,7 @@ function apply(ctx) {
   )));
   try {
     safeEffect(ctx, "dsh-postapi: composer badge", () => ctx.slots.inject("conversation.composer.dock", () => ctx.slots.register(
-      { name: "conversation.composer.dock", id: "dsh-postapi", order: 5 },
+      { name: "conversation.composer.dock", id: "dsh-postapi", order: 5, inject: (sessionId) => ({ sessionId }) },
       ComposerBadge
     )));
   } catch (err) {
@@ -13934,11 +14057,11 @@ function apply(ctx) {
   });
   if (typeof ctx.inject === "function") {
     try {
-      ctx.inject(["inputTriggers", "uiConversation", "sidebarRight"], (scope) => {
-        safeEffect(scope, "dsh-postapi: endpoint @ references", () => installEndpointReferences(scope));
+      ctx.inject(["inputTriggers", "uiConversation", "sidebarRight", "sessions"], (scope) => {
+        safeEffect(scope, "dsh-postapi: endpoint references", () => installEndpointReferences(scope));
       });
     } catch (err) {
-      console.warn("[dsh-postapi] @ \u5F15\u7528\u6E90\u6CE8\u518C\u5931\u8D25\uFF08\u529F\u80FD\u7F3A\u5E2D\uFF0C\u4E0D\u5F71\u54CD\u9875\u7B7E\uFF09\uFF1A", err && err.message);
+      console.warn("[dsh-postapi] \u63A5\u53E3\u5F15\u7528\u6CE8\u518C\u5931\u8D25\uFF08\u529F\u80FD\u7F3A\u5E2D\uFF0C\u4E0D\u5F71\u54CD\u9875\u7B7E\uFF09\uFF1A", err && err.message);
     }
   }
 }

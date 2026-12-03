@@ -13,13 +13,39 @@
  * 引用后的「自行读取传参再执行」由 PostAPI 模型工具完成：序列化文本带
  * postapi-endpoint://项目id/接口id，模型按工具描述先 get_endpoint 读参数再 send_request。
  */
-import { createElement } from 'react'
+import { createElement, useEffect } from 'react'
 import { PostApiIcon, POSTAPI_KIND } from './definition.js'
 import {
   ENDPOINT_RULE_ID,
   endpointReferenceRule,
   createEndpointTriggerSource,
 } from './EndpointMention.js'
+
+/**
+ * composer 徽章（契约 §4 保留）+ 会话桥：挂在「当前可见会话」的输入框底栏上，
+ * 把该会话的 sessionId 与 inputActions 暴露给接口列表的 @ 引用插入
+ * （window.__postapiComposer，EndpointInsert.js 消费）。输入框徽章只在可见会话的
+ * composer 里挂载，天然指向活跃会话；inputActions 为官方会话级稳定句柄。
+ */
+export function ComposerBadge(props) {
+  const sessionId = props && props.sessionId
+  const inputActions = props && props.inputActions
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined
+    if (typeof sessionId !== 'string' || sessionId === '' || !inputActions) return undefined
+    window.__postapiComposer = { sessionId, inputActions }
+    return () => {
+      // 仅当仍是本会话的句柄时清除（切会话新徽章先挂新值时不得误删）。
+      if (window.__postapiComposer && window.__postapiComposer.sessionId === sessionId) {
+        delete window.__postapiComposer
+      }
+    }
+  }, [sessionId, inputActions])
+  return createElement('svg', {
+    viewBox: '0 0 64 64', width: 16, height: 16, 'aria-hidden': true,
+    style: { display: 'block', pointerEvents: 'none' },
+  }, createElement('path', { d: 'M6 50 L54 26 L6 8 L6 24 L36 26 L6 28 Z', fill: 'currentColor' }))
+}
 
 /** 文件形小图标（气泡 chip 用，与草稿 chip 的 file appearance 呼应）。 */
 function RefGlyph() {
@@ -64,11 +90,15 @@ export function EndpointReference(props) {
 }
 
 /**
- * 在已具备三个 face 的 ctx 上完成全部注册（由 index.js 的嵌套 ctx.inject 调度）。
- * @param ctx - 客户端根上下文（inputTriggers / uiConversation / sidebarRight / slots 已就绪）。
+ * 在已具备四个 face 的 ctx 上完成全部注册（由 index.js 的嵌套 ctx.inject 调度）。
+ * @param ctx - 客户端根上下文（inputTriggers / uiConversation / sidebarRight / sessions 已就绪）。
  * @returns 卸载函数。
  */
 export function installEndpointReferences(ctx) {
+  // @ 插入桥的会话作用域来源（EndpointInsert.js 经 window.__postapiSessions 解析 scope）。
+  if (typeof window !== 'undefined' && ctx.sessions && typeof ctx.sessions.scope === 'function') {
+    window.__postapiSessions = ctx.sessions
+  }
   const openEndpoint = (projectId, endpointId) => {
     // 先落路由再开页签：已挂载（keepMounted）时走 hashchange，首次打开由挂载流程读取 hash。
     if (typeof location !== 'undefined') {
@@ -98,5 +128,11 @@ export function installEndpointReferences(ctx) {
     disposeSource()
     disposeNode()
     disposeRule()
+    if (typeof window !== 'undefined' && window.__postapiSessions === ctx.sessions) {
+      delete window.__postapiSessions
+    }
+    if (typeof window !== 'undefined' && window.__postapiComposer) {
+      delete window.__postapiComposer
+    }
   }
 }
