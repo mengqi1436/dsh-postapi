@@ -130,6 +130,7 @@ export function apply(ctx, config) {
           'delete_endpoint 删接口；create_folder 建目录；',
           'import_openapi 导入 OpenAPI/Swagger 文本并落盘；send_request 发送请求（body 截断 4000 字符）。',
           '所有结果都是 JSON 文本；ok:false 表示失败，原因在 error 字段。',
+          '用户消息中的 `@[接口名](postapi-endpoint://项目id/接口id "METHOD url")` 是 PostAPI 接口引用（会话 @ 菜单选入）：先用 get_endpoint(project_id, endpoint_id) 读取该接口的完整参数定义，再按用户意图补全参数并调用 send_request 执行；引用里的名称与 URL 仅提示，以 get_endpoint 返回为准。',
         ].join(' '),
         parameters: {
           type: 'object',

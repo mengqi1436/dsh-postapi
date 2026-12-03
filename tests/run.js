@@ -70,6 +70,7 @@ const agentToolTests = await optionalSuite('agent-tool.test.js', 'tests')
 const debugParityTests = await optionalSuite('debug-parity.test.js', 'tests')
 const liveParityTests = await optionalSuite('live-parity.test.js', 'tests')
 const hostInjectTests = await optionalSuite('host-inject.test.js', 'tests')
+const endpointReferenceTests = await optionalSuite('endpoint-reference.test.js', 'tests')
 
 const suites = [
   ['tests/storage.test.js', storageTests],
@@ -100,6 +101,7 @@ const suites = [
   ['tests/debug-parity.test.js', debugParityTests],
   ['tests/live-parity.test.js', liveParityTests],
   ['tests/host-inject.test.js', hostInjectTests],
+  ['tests/endpoint-reference.test.js', endpointReferenceTests],
 ]
 
 let passed = 0

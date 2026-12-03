@@ -43,7 +43,7 @@ module.exports = __toCommonJS(index_exports);
 var import_react = require("react");
 
 // src/client/index.js
-var import_react23 = require("react");
+var import_react24 = require("react");
 
 // src/client/shell/definition.js
 var import_react2 = require("react");
@@ -332,6 +332,8 @@ function createBridgeStorage() {
   return {
     // 既有 9 方法（签名保持不变）
     listProjects: () => bridgeCall("/storage/listProjects"),
+    // 跨项目接口索引（@ 引用候选用，GET 形态同 listProjects）
+    listEndpoints: () => bridgeCall("/storage/listEndpoints"),
     createProject: (name) => post("createProject", { name }),
     renameProject: (id, name) => post("renameProject", { id, name }),
     deleteProject: (id) => post("deleteProject", { id }),
@@ -463,6 +465,10 @@ function createStubStorage() {
   return {
     listProjects() {
       return [...projects.values()].map((p) => ({ id: p.id, name: p.name, updatedAt: p.updatedAt })).sort((a, b) => a.updatedAt < b.updatedAt ? 1 : -1);
+    },
+    // 桥降级兜底：无数据可索引，@ 引用候选为空（不抛错）
+    listEndpoints() {
+      return [];
     },
     createProject(name) {
       const created = emptyProject(makeId("proj_"), String(name ?? "\u65B0\u9879\u76EE"));
@@ -738,6 +744,7 @@ function createStubServices() {
 }
 var STORAGE_METHODS = [
   "listProjects",
+  "listEndpoints",
   "createProject",
   "renameProject",
   "deleteProject",
@@ -1392,6 +1399,280 @@ function ApiTitle({ useTabInfo }) {
     },
     /* @__PURE__ */ (0, import_react.createElement)("path", { d: "M6 50 L54 26 L6 8 L6 24 L36 26 L6 28 Z", fill: "currentColor" })
   ), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, tab.title));
+}
+
+// src/client/shell/EndpointSource.js
+var import_react4 = require("react");
+
+// src/client/shell/EndpointMention.js
+var ENDPOINT_SCHEME = "postapi-endpoint";
+var ENDPOINT_RULE_ID = "postapiEndpoint";
+var MENTION_RE = new RegExp(
+  "@\\[([^\\]\\n]{1,120})\\]\\(" + ENDPOINT_SCHEME + ':\\/\\/([^\\/\\s)]{1,128})\\/([^\\/\\)\\s]{1,128})(?: "([^"\\n]{0,200})")?\\)',
+  "g"
+);
+function safeMentionText(value, fallback) {
+  const cleaned = String(value ?? "").replace(/[\[\]()"\n\r]/g, " ").replace(/\s+/g, " ").trim();
+  return cleaned || fallback;
+}
+function makeEndpointRef(item) {
+  const it = item && typeof item === "object" ? item : {};
+  return JSON.stringify({
+    p: String(it.projectId ?? ""),
+    e: String(it.id ?? ""),
+    n: String(it.name ?? ""),
+    m: String(it.method ?? "GET"),
+    u: String(it.url ?? "")
+  });
+}
+function readEndpointRef(ref) {
+  try {
+    const v = JSON.parse(String(ref ?? ""));
+    if (!v || typeof v !== "object") return null;
+    if (typeof v.e !== "string" || v.e === "") return null;
+    return {
+      p: typeof v.p === "string" ? v.p : "",
+      e: v.e,
+      n: typeof v.n === "string" ? v.n : "",
+      m: typeof v.m === "string" && v.m !== "" ? v.m : "GET",
+      u: typeof v.u === "string" ? v.u : ""
+    };
+  } catch {
+    return null;
+  }
+}
+function endpointMention(payload) {
+  const it = payload || {};
+  const label = safeMentionText(it.n, safeMentionText(it.e, "\u63A5\u53E3"));
+  const head = "@[" + label + "](" + ENDPOINT_SCHEME + "://" + encodeURIComponent(it.p ?? "") + "/" + encodeURIComponent(it.e ?? "") + ")";
+  const url = safeMentionText(it.u, "");
+  const title = url === "" ? "" : [safeMentionText(it.m, "GET"), url].filter(Boolean).join(" ");
+  return title === "" ? head : head.slice(0, -1) + ' "' + title + '")';
+}
+function nextEndpointMention(text, from) {
+  const source = String(text ?? "");
+  MENTION_RE.lastIndex = Math.max(0, from | 0);
+  for (let m = MENTION_RE.exec(source); m !== null; m = MENTION_RE.exec(source)) {
+    const prev = m.index > 0 ? source.charAt(m.index - 1) : "";
+    if (!(prev === "" || /\s/.test(prev))) continue;
+    const raw = m[4] === void 0 ? "" : m[4];
+    const sep = raw.indexOf(" ");
+    return {
+      start: m.index,
+      end: m.index + m[0].length,
+      data: {
+        label: m[1],
+        projectId: m[2],
+        endpointId: m[3],
+        method: sep >= 0 ? raw.slice(0, sep) : raw,
+        url: sep >= 0 ? raw.slice(sep + 1) : ""
+      }
+    };
+  }
+  return void 0;
+}
+var endpointReferenceRule = {
+  id: ENDPOINT_RULE_ID,
+  order: 20,
+  match(text, from) {
+    const hit = nextEndpointMention(text, from);
+    return hit === void 0 ? void 0 : { id: ENDPOINT_RULE_ID, ...hit };
+  }
+};
+var CACHE_TTL_MS = 15e3;
+var MAX_CANDIDATES = 50;
+var cache = { at: 0, promise: null };
+function loadEndpointIndex() {
+  const api = typeof window !== "undefined" ? window.__postapiApi : void 0;
+  if (!api || !api.storage || typeof api.storage.listEndpoints !== "function") return Promise.resolve([]);
+  if (cache.promise && Date.now() - cache.at < CACHE_TTL_MS) return cache.promise;
+  const promise = Promise.resolve().then(() => api.storage.listEndpoints()).then((items) => {
+    cache.at = Date.now();
+    return Array.isArray(items) ? items : [];
+  }).catch(() => {
+    if (cache.promise === promise) {
+      cache.promise = null;
+      cache.at = 0;
+    }
+    return [];
+  });
+  cache.at = Date.now();
+  cache.promise = promise;
+  return promise;
+}
+function byProjectThenName(a, b) {
+  const p = String(a.projectName || "").localeCompare(String(b.projectName || ""), "zh-Hans-CN");
+  if (p !== 0) return p;
+  return String(a.name || "").localeCompare(String(b.name || ""), "zh-Hans-CN");
+}
+function createEndpointTriggerSource(deps) {
+  const open = deps && typeof deps.openEndpoint === "function" ? deps.openEndpoint : () => {
+  };
+  const icon = deps && deps.icon !== void 0 ? deps.icon : void 0;
+  return {
+    trigger: "@",
+    name: "postapi",
+    // '@' 组序：官方 reference 组缺省 0，本组排其后（菜单里文件/会话在前，接口在后）。
+    order: 1,
+    // 分组标题用候选的 section（项目名）承载，来源标题行让位给 section。
+    showGroupTitle: false,
+    async candidates(_session, { query, signal } = {}) {
+      const items = await loadEndpointIndex();
+      if (signal && signal.aborted) return [];
+      const q = String(query ?? "").trim().toLowerCase();
+      const matched = q === "" ? items : items.filter((it) => String(it.name ?? "").toLowerCase().includes(q) || String(it.url ?? "").toLowerCase().includes(q));
+      return matched.slice().sort(byProjectThenName).slice(0, MAX_CANDIDATES).map((it) => ({
+        name: String(it.name ?? "") || String(it.id ?? ""),
+        description: String(it.method ?? "GET") + " " + String(it.url ?? "") + " \xB7 " + String(it.projectName ?? ""),
+        ...icon !== void 0 ? { icon } : {},
+        section: String(it.projectName ?? "") || void 0,
+        value: makeEndpointRef(it)
+      }));
+    },
+    warm() {
+      loadEndpointIndex().catch(() => {
+      });
+    },
+    onPick({ candidate } = {}) {
+      const payload = readEndpointRef(candidate && candidate.value);
+      if (!payload) return void 0;
+      return {
+        insert: {
+          source: "postapi",
+          ref: candidate.value,
+          label: payload.n || payload.e,
+          appearance: "file",
+          clipboardText: endpointMention(payload)
+        }
+      };
+    },
+    openReference(_session, { ref } = {}) {
+      const payload = readEndpointRef(ref);
+      if (!payload) return false;
+      open(payload.p, payload.e);
+      return true;
+    },
+    codec: {
+      clipboardText(ref) {
+        const payload = readEndpointRef(ref);
+        return payload ? endpointMention(payload) : "";
+      },
+      async serialize(ref) {
+        const payload = readEndpointRef(ref);
+        if (!payload) throw new Error("postapi endpoint reference payload unreadable: " + String(ref).slice(0, 64));
+        return endpointMention(payload);
+      }
+    }
+  };
+}
+
+// src/client/shell/EndpointSource.js
+function ComposerBadge(props) {
+  const sessionId = props && props.sessionId;
+  const inputActions = props && props.inputActions;
+  (0, import_react4.useEffect)(() => {
+    if (typeof window === "undefined") return void 0;
+    if (typeof sessionId !== "string" || sessionId === "" || !inputActions) return void 0;
+    window.__postapiComposer = { sessionId, inputActions };
+    return () => {
+      if (window.__postapiComposer && window.__postapiComposer.sessionId === sessionId) {
+        delete window.__postapiComposer;
+      }
+    };
+  }, [sessionId, inputActions]);
+  return (0, import_react4.createElement)("svg", {
+    viewBox: "0 0 64 64",
+    width: 16,
+    height: 16,
+    "aria-hidden": true,
+    style: { display: "block", pointerEvents: "none" }
+  }, (0, import_react4.createElement)("path", { d: "M6 50 L54 26 L6 8 L6 24 L36 26 L6 28 Z", fill: "currentColor" }));
+}
+function RefGlyph() {
+  return (0, import_react4.createElement)("svg", {
+    viewBox: "0 0 16 16",
+    width: 12,
+    height: 12,
+    "aria-hidden": true,
+    style: { display: "block", flexShrink: 0 }
+  }, (0, import_react4.createElement)("path", {
+    d: "M4 1.5h5L12.5 5v9a.5.5 0 0 1-.5.5H4a.5.5 0 0 1-.5-.5v-12a.5.5 0 0 1 .5-.5Z",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.2,
+    strokeLinejoin: "round"
+  }));
+}
+function EndpointReference(props) {
+  const node = props && props.node;
+  const data = node && node.data || {};
+  const raw = props && props.raw;
+  const open = props && props.openEndpoint;
+  const interactive = props && props.interactive === true && typeof open === "function";
+  const children = [
+    (0, import_react4.createElement)(RefGlyph, { key: "glyph" }),
+    (0, import_react4.createElement)("span", { key: "label", className: "pp-ref-chip-label" }, String(data.label ?? ""))
+  ];
+  return (0, import_react4.createElement)("span", {
+    className: "pp-ref-chip",
+    title: String(raw ?? ""),
+    role: interactive ? "button" : void 0,
+    onClick: interactive ? () => {
+      let projectId = String(data.projectId ?? "");
+      let endpointId = String(data.endpointId ?? "");
+      try {
+        projectId = decodeURIComponent(projectId);
+      } catch {
+      }
+      try {
+        endpointId = decodeURIComponent(endpointId);
+      } catch {
+      }
+      open(projectId, endpointId);
+    } : void 0
+  }, children);
+}
+function installEndpointReferences(ctx) {
+  if (typeof window !== "undefined" && ctx.sessions && typeof ctx.sessions.scope === "function") {
+    window.__postapiSessions = ctx.sessions;
+  }
+  const openEndpoint = (projectId, endpointId) => {
+    if (typeof location !== "undefined") {
+      try {
+        location.hash = "#/doc/" + encodeURIComponent(String(endpointId ?? ""));
+      } catch {
+      }
+    }
+    try {
+      ctx.sidebarRight.openTab(POSTAPI_KIND);
+    } catch (err) {
+      console.warn("[dsh-postapi] \u63A5\u53E3\u5F15\u7528\u6253\u5F00\u9875\u7B7E\u5931\u8D25\uFF1A", err && err.message);
+    }
+  };
+  const disposeRule = ctx.uiConversation.userText.register(endpointReferenceRule);
+  const disposeNode = ctx.slots.inject("conversation.user.text.node", () => ctx.slots.register(
+    {
+      name: "conversation.user.text.node",
+      key: ENDPOINT_RULE_ID,
+      priority: 100,
+      inject: () => ({ openEndpoint })
+    },
+    EndpointReference
+  ));
+  const disposeSource = ctx.inputTriggers.registerSource(
+    createEndpointTriggerSource({ openEndpoint, icon: PostApiIcon })
+  );
+  return () => {
+    disposeSource();
+    disposeNode();
+    disposeRule();
+    if (typeof window !== "undefined" && window.__postapiSessions === ctx.sessions) {
+      delete window.__postapiSessions;
+    }
+    if (typeof window !== "undefined" && window.__postapiComposer) {
+      delete window.__postapiComposer;
+    }
+  };
 }
 
 // src/client/pages/design-tokens.css
@@ -6061,10 +6342,57 @@ var design_tokens_default = `/* ================================================
   color: var(--accent);
   font-weight: var(--fw-medium);
 }
+
+/* \u2014\u2014 \u4F1A\u8BDD\u6C14\u6CE1\u91CC\u7684\u63A5\u53E3\u5F15\u7528 chip\uFF08EndpointSource.js \u7684 EndpointReference\uFF09\u2014\u2014
+   \u6C14\u6CE1\u5728\u5BBF\u4E3B\u4F1A\u8BDD DOM \u91CC\uFF0C\u4E0D\u5728 .pp-scope \u4F5C\u7528\u57DF\u5185\uFF0C\u5BBF\u4E3B token \u53D6\u4E0D\u5230\uFF0C
+   \u6240\u4EE5 token \u81EA\u5E26\u5728\u7C7B\u4E0A\uFF1B\u9AD8\u5EA6\u4E0D\u5199 height\uFF08\u884C\u5185\u5143\u7D20\u968F\u6587\u5B57\u884C\u9AD8\u81EA\u9002\u5E94\uFF0Cheights \u7EAA\u5F8B 0 \u8FDD\u89C4\uFF09\u3002 */
+.pp-ref-chip {
+  --ref-ink: #6172f3;
+  --ref-ink-soft: rgba(97, 114, 243, 0.10);
+  --ref-border: rgba(97, 114, 243, 0.28);
+  --ref-fs: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  margin: 0 2px;
+  padding: 1px 8px;
+  border: 1px solid var(--ref-border);
+  border-radius: 999px;
+  background: var(--ref-ink-soft);
+  color: var(--ref-ink);
+  font-size: var(--ref-fs);
+  line-height: 18px;
+  max-width: 320px;
+  white-space: nowrap;
+}
+.pp-ref-chip[role="button"] {
+  cursor: pointer;
+}
+.pp-ref-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* \u2014\u2014 \u63A5\u53E3\u884C\u7684 @ \u5F15\u7528\u6807\u8BC6\uFF08FolderTree / overview \u6700\u8FD1\u63A5\u53E3 / search \u63A5\u53E3\u7EC4\uFF09\u2014\u2014
+   \u540D\u79F0\u524D\u7684\u53EF\u70B9 @\uFF1A\u5355\u51FB\u628A\u8BE5\u63A5\u53E3\u4F5C\u4E3A\u84DD\u8272\u5F15\u7528 chip \u63D2\u8FDB\u4F1A\u8BDD\u8F93\u5165\u6846\uFF08EndpointInsert.js\uFF09\u3002
+   \u9ED8\u8BA4\u5F31\u5316\uFF08\u4E09\u7EA7\u524D\u666F\u8272\uFF09\uFF0C\u60AC\u505C\u70B9\u4EAE accent\uFF1B\u884C\u5185\u5143\u7D20\u4E0D\u5199 height\uFF08heights \u7EAA\u5F8B\uFF09\u3002 */
+.pp-ep-at {
+  color: var(--fg-tertiary);
+  cursor: pointer;
+  padding: 0 var(--sp-1);
+  font-family: var(--font-mono);
+  user-select: none;
+  flex-shrink: 0;
+}
+.pp-ep-at:hover,
+.pp-ep-at:focus-visible {
+  color: var(--accent);
+}
 `;
 
 // src/client/pages/overview.jsx
-var import_react6 = __toESM(require("react"), 1);
+var import_react7 = __toESM(require("react"), 1);
 
 // src/client/pages/theme.js
 var THEME_KEY2 = "postapi.settings.theme";
@@ -6100,7 +6428,7 @@ function applyTheme(el) {
 }
 
 // src/client/pages/components/EmptyState.jsx
-var import_react4 = require("react");
+var import_react5 = require("react");
 var EMPTY_ICONS = {
   box: ["M4 8.5L12 4l8 4.5v7L12 20l-8-4.5z", "M12 12l8-4.5", "M12 12v8", "M12 12L4 7.5"],
   search: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z", "M20 20l-4.2-4.2"],
@@ -6108,7 +6436,7 @@ var EMPTY_ICONS = {
 };
 function EmptyIcon({ name = "box" }) {
   const paths = EMPTY_ICONS[name] || EMPTY_ICONS.box;
-  return (0, import_react4.createElement)("svg", {
+  return (0, import_react5.createElement)("svg", {
     viewBox: "0 0 24 24",
     width: 28,
     height: 28,
@@ -6119,26 +6447,26 @@ function EmptyIcon({ name = "box" }) {
     strokeLinejoin: "round",
     "aria-hidden": true,
     className: "pp-empty-icon"
-  }, paths.map((d, i) => (0, import_react4.createElement)("path", { key: i, d })));
+  }, paths.map((d, i) => (0, import_react5.createElement)("path", { key: i, d })));
 }
 function EmptyState({ text = "\u6682\u65E0\u6570\u636E", hint = "", icon = "box", action = null }) {
-  const node = action ? action.href ? (0, import_react4.createElement)("a", { className: "pp-btn pp-btn-sm pp-btn-primary", href: action.href }, action.label) : (0, import_react4.createElement)("button", {
+  const node = action ? action.href ? (0, import_react5.createElement)("a", { className: "pp-btn pp-btn-sm pp-btn-primary", href: action.href }, action.label) : (0, import_react5.createElement)("button", {
     type: "button",
     className: "pp-btn pp-btn-sm pp-btn-primary",
     onClick: action.onClick
   }, action.label) : null;
-  return (0, import_react4.createElement)(
+  return (0, import_react5.createElement)(
     "div",
     { className: "pp-empty" },
-    icon ? (0, import_react4.createElement)(EmptyIcon, { name: icon }) : null,
-    (0, import_react4.createElement)("div", { className: "pp-empty-text" }, text),
-    hint ? (0, import_react4.createElement)("div", { className: "pp-meta" }, hint) : null,
-    node ? (0, import_react4.createElement)("div", { className: "pp-empty-action" }, node) : null
+    icon ? (0, import_react5.createElement)(EmptyIcon, { name: icon }) : null,
+    (0, import_react5.createElement)("div", { className: "pp-empty-text" }, text),
+    hint ? (0, import_react5.createElement)("div", { className: "pp-meta" }, hint) : null,
+    node ? (0, import_react5.createElement)("div", { className: "pp-empty-action" }, node) : null
   );
 }
 
 // src/client/pages/components/ContextMenu.jsx
-var import_react5 = require("react");
+var import_react6 = require("react");
 var EST_ITEM_H = 32;
 var EST_SEP_H = 9;
 var EST_WIDTH = 200;
@@ -6164,9 +6492,9 @@ function flipPosition(x, y, width, height) {
   return { left, top };
 }
 function ContextMenu({ x, y, items, onClose }) {
-  const rootRef = (0, import_react5.useRef)(null);
+  const rootRef = (0, import_react6.useRef)(null);
   const list = Array.isArray(items) ? items.filter(Boolean) : [];
-  (0, import_react5.useEffect)(() => {
+  (0, import_react6.useEffect)(() => {
     if (typeof document === "undefined") return void 0;
     const close = () => {
       if (typeof onClose === "function") onClose();
@@ -6212,6 +6540,60 @@ function ContextMenu({ x, y, items, onClose }) {
     },
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-menu-label" }, item && item.label != null ? item.label : "")
   )));
+}
+
+// src/client/shell/EndpointInsert.js
+function composerBridge() {
+  if (typeof window === "undefined") return void 0;
+  const bridge = window.__postapiComposer;
+  if (!bridge || typeof bridge.sessionId !== "string" || bridge.sessionId === "") return void 0;
+  if (!bridge.inputActions || typeof bridge.inputActions.captureInsertion !== "function") return void 0;
+  return bridge;
+}
+function sessionsFace() {
+  if (typeof window === "undefined") return void 0;
+  const sessions = window.__postapiSessions;
+  return sessions && typeof sessions.scope === "function" ? sessions : void 0;
+}
+function insertEndpointReference(item) {
+  const bridge = composerBridge();
+  if (!bridge) return { ok: false, reason: "no-composer" };
+  const sessions = sessionsFace();
+  const actx = sessions ? sessions.scope(bridge.sessionId) : void 0;
+  if (!actx || typeof actx.bail !== "function") return { ok: false, reason: "no-scope" };
+  const ref = makeEndpointRef(item);
+  const payload = readEndpointRef(ref);
+  if (!payload) return { ok: false, reason: "bad-item" };
+  let span;
+  try {
+    span = bridge.inputActions.captureInsertion();
+  } catch {
+    return { ok: false, reason: "no-span" };
+  }
+  const reference = {
+    source: "postapi",
+    ref,
+    label: payload.n || payload.e,
+    appearance: "file",
+    clipboardText: endpointMention(payload)
+  };
+  try {
+    const applied = actx.bail(actx, "slash/input-insert-reference", { reference, span }) === true;
+    return applied ? { ok: true } : { ok: false, reason: "refused" };
+  } catch {
+    return { ok: false, reason: "emit-failed" };
+  }
+}
+function endpointAtClickHandler(item) {
+  return (event) => {
+    if (event && typeof event.stopPropagation === "function") event.stopPropagation();
+    if (event && event.preventDefault) event.preventDefault();
+    const result = insertEndpointReference(item);
+    if (!result.ok) {
+      console.warn("[dsh-postapi] \u63A5\u53E3\u5F15\u7528\u672A\u63D2\u5165\uFF08" + (result.reason || "unknown") + "\uFF09\uFF1A\u9700\u5F53\u524D\u6709\u53EF\u89C1\u4F1A\u8BDD\u8F93\u5165\u6846");
+    }
+    return result;
+  };
 }
 
 // src/client/pages/overview.jsx
@@ -6307,23 +6689,23 @@ var FEATURE_CARDS = [
   { key: "codegen", title: "\u4EE3\u7801\u751F\u6210", info: "\u6839\u636E\u63A5\u53E3 / \u6A21\u578B\u5B9A\u4E49\uFF0C\u81EA\u52A8\u751F\u6210\u5404\u8BED\u8A00\u4E0E\u6846\u67B6\u7684\u4E1A\u52A1\u4EE3\u7801", action: "\u7ACB\u5373\u751F\u6210", hash: "#/import" }
 ];
 function OverviewPage(props) {
-  const rootRef = (0, import_react6.useRef)(null);
+  const rootRef = (0, import_react7.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react6.useState)([]);
-  const [project, setProject] = (0, import_react6.useState)(null);
-  const [currentId, setCurrentId] = (0, import_react6.useState)("");
-  const [isMock, setIsMock] = (0, import_react6.useState)(true);
-  const [error, setError] = (0, import_react6.useState)("");
-  const [notice, setNotice] = (0, import_react6.useState)("");
-  const [newName, setNewName] = (0, import_react6.useState)("");
-  const [renameName, setRenameName] = (0, import_react6.useState)("");
-  const [pendingDelete, setPendingDelete] = (0, import_react6.useState)("");
-  const [formOpen, setFormOpen] = (0, import_react6.useState)(false);
-  const [projectFilter, setProjectFilter] = (0, import_react6.useState)("");
-  const [cardMenu, setCardMenu] = (0, import_react6.useState)(null);
-  const [cardRename, setCardRename] = (0, import_react6.useState)(null);
-  (0, import_react6.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react7.useState)([]);
+  const [project, setProject] = (0, import_react7.useState)(null);
+  const [currentId, setCurrentId] = (0, import_react7.useState)("");
+  const [isMock, setIsMock] = (0, import_react7.useState)(true);
+  const [error, setError] = (0, import_react7.useState)("");
+  const [notice, setNotice] = (0, import_react7.useState)("");
+  const [newName, setNewName] = (0, import_react7.useState)("");
+  const [renameName, setRenameName] = (0, import_react7.useState)("");
+  const [pendingDelete, setPendingDelete] = (0, import_react7.useState)("");
+  const [formOpen, setFormOpen] = (0, import_react7.useState)(false);
+  const [projectFilter, setProjectFilter] = (0, import_react7.useState)("");
+  const [cardMenu, setCardMenu] = (0, import_react7.useState)(null);
+  const [cardRename, setCardRename] = (0, import_react7.useState)(null);
+  (0, import_react7.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const refresh = async () => {
@@ -6348,7 +6730,7 @@ function OverviewPage(props) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5217\u8868\u5931\u8D25\uFF1A" + errText(err));
     }
   };
-  (0, import_react6.useEffect)(() => {
+  (0, import_react7.useEffect)(() => {
     refresh();
   }, []);
   const openProject = async (projectId) => {
@@ -6595,7 +6977,17 @@ function OverviewPage(props) {
     /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar-inline", style: { marginTop: "var(--sp-3)" } }, /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn", onClick: () => openProject(p.id) }, "\u6253\u5F00"), /* @__PURE__ */ (0, import_react.createElement)("button", { className: "pp-btn pp-btn-danger", onClick: () => deleteProject(p.id) }, pendingDelete === p.id ? "\u786E\u8BA4\u5220\u9664" : "\u5220\u9664"))
   )), cards.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)(EmptyState, { text: "\u6682\u65E0\u9879\u76EE", hint: "\u5148\u5728\u4E0A\u65B9\u65B0\u5EFA\u4E00\u4E2A\u9879\u76EE" }) : null), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-card-title" }, "\u6700\u8FD1\u63A5\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-table-wrap" }, /* @__PURE__ */ (0, import_react.createElement)("table", { className: "pp-table pp-table-recent" }, /* @__PURE__ */ (0, import_react.createElement)("thead", null, /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-md)" } }, "\u65B9\u6CD5"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "\u540D\u79F0"), /* @__PURE__ */ (0, import_react.createElement)("th", null, "URL"), /* @__PURE__ */ (0, import_react.createElement)("th", { style: { width: "var(--col-xl)" } }, "\u66F4\u65B0\u65F6\u95F4"))), /* @__PURE__ */ (0, import_react.createElement)("tbody", null, recent.map((e) => /* @__PURE__ */ (0, import_react.createElement)("tr", { key: e.id, onClick: () => {
     window.location.hash = "#/doc/" + encodeURIComponent(e.id);
-  }, "data-clickable": "true" }, /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": e.method }, e.method)), /* @__PURE__ */ (0, import_react.createElement)("td", null, e.name || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono pp-muted pp-cell-clip", title: e.url || "" }, e.url || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-muted" }, fmtTime(e.updatedAt)))), recent.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 4, className: "pp-muted pp-table-empty" }, hasCurrent ? "\u5F53\u524D\u9879\u76EE\u6682\u65E0\u63A5\u53E3" : "\u5C1A\u672A\u9009\u62E9\u9879\u76EE")) : null)))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-card-title", style: { margin: 0 } }, "\u5FEB\u6377\u5165\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), SHORTCUTS.map((s) => /* @__PURE__ */ (0, import_react.createElement)("a", { key: s.hash, className: "pp-btn", href: s.hash }, s.label)))))), cardMenu ? /* @__PURE__ */ (0, import_react.createElement)(
+  }, "data-clickable": "true" }, /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": e.method }, e.method)), /* @__PURE__ */ (0, import_react.createElement)("td", null, /* @__PURE__ */ (0, import_react.createElement)(
+    "span",
+    {
+      className: "pp-ep-at",
+      title: "\u5F15\u7528\u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+      role: "button",
+      "aria-label": "\u5F15\u7528\u63A5\u53E3 " + (e.name || e.id) + " \u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+      onClick: endpointAtClickHandler({ projectId: project && project.id, id: e.id, name: e.name, method: e.method, url: e.url })
+    },
+    "@"
+  ), e.name || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-table-mono pp-muted pp-cell-clip", title: e.url || "" }, e.url || "-"), /* @__PURE__ */ (0, import_react.createElement)("td", { className: "pp-muted" }, fmtTime(e.updatedAt)))), recent.length === 0 ? /* @__PURE__ */ (0, import_react.createElement)("tr", null, /* @__PURE__ */ (0, import_react.createElement)("td", { colSpan: 4, className: "pp-muted pp-table-empty" }, hasCurrent ? "\u5F53\u524D\u9879\u76EE\u6682\u65E0\u63A5\u53E3" : "\u5C1A\u672A\u9009\u62E9\u9879\u76EE")) : null)))), /* @__PURE__ */ (0, import_react.createElement)("div", { className: "pp-toolbar", style: { marginTop: "var(--sp-5)" } }, /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-card-title", style: { margin: 0 } }, "\u5FEB\u6377\u5165\u53E3"), /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-toolbar-spacer" }), SHORTCUTS.map((s) => /* @__PURE__ */ (0, import_react.createElement)("a", { key: s.hash, className: "pp-btn", href: s.hash }, s.label)))))), cardMenu ? /* @__PURE__ */ (0, import_react.createElement)(
     ContextMenu,
     {
       x: cardMenu.x,
@@ -6607,10 +6999,10 @@ function OverviewPage(props) {
 }
 
 // src/client/pages/doc.jsx
-var import_react10 = require("react");
+var import_react11 = require("react");
 
 // src/client/pages/components/ParamTable.jsx
-var import_react7 = require("react");
+var import_react8 = require("react");
 var COLUMN_META = {
   enabled: { title: "", width: "40px", minWidth: 40 },
   key: { title: "\u53C2\u6570\u540D", width: "20%", minWidth: 140, mono: true },
@@ -6725,7 +7117,7 @@ function ParamTable({
   const list = Array.isArray(rows) ? rows : [];
   const editable = !readOnly && typeof onChange === "function";
   const hasSuggest = editable && typeof suggest === "function";
-  const [suggestId] = (0, import_react7.useState)(nextSuggestId);
+  const [suggestId] = (0, import_react8.useState)(nextSuggestId);
   const patch = (index, field, value) => {
     const next = list.slice();
     const fields = field && typeof field === "object" ? field : { [field]: value };
@@ -6767,7 +7159,7 @@ function ParamTable({
 }
 
 // src/client/pages/components/FolderTree.jsx
-var import_react8 = require("react");
+var import_react9 = require("react");
 var INDENT_STEP = "var(--sp-4)";
 function indentStyle(depth) {
   const step = Math.max(0, (Number(depth) || 1) - 1);
@@ -6880,8 +7272,8 @@ function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, re
   const endpoints = (Array.isArray(project && project.endpoints) ? project.endpoints : []).filter(Boolean);
   const collapsedMap = collapsed && typeof collapsed === "object" ? collapsed : {};
   const folderIds = new Set(folders.map((f) => f.id));
-  const dragRef = (0, import_react8.useRef)(null);
-  const [dropHint, setDropHint] = (0, import_react8.useState)(null);
+  const dragRef = (0, import_react9.useRef)(null);
+  const [dropHint, setDropHint] = (0, import_react9.useState)(null);
   const pick = (endpointId) => {
     if (readOnly || typeof onPick !== "function") return;
     onPick(endpointId);
@@ -6970,6 +7362,17 @@ function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, re
       onContextMenu: contextMenuAt("endpoint", ep.id),
       ...rowDropProps("endpoint", ep.id)
     },
+    /* @__PURE__ */ (0, import_react.createElement)(
+      "span",
+      {
+        className: "pp-ep-at",
+        title: "\u5F15\u7528\u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+        role: "button",
+        "aria-label": "\u5F15\u7528\u63A5\u53E3 " + (ep.name || ep.id) + " \u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+        onClick: endpointAtClickHandler({ projectId: project && project.id, id: ep.id, name: ep.name, method: ep.method, url: ep.url })
+      },
+      "@"
+    ),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": ep.method }, ep.method),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis" }, ep.name || "\u672A\u547D\u540D\u63A5\u53E3")
   );
@@ -6998,9 +7401,9 @@ function FolderTree({ project, activeEndpointId, onPick, onToggle, collapsed, re
 }
 
 // src/client/pages/components/JsonEditor.jsx
-var import_react9 = require("react");
+var import_react10 = require("react");
 function JsonEditor({ value = "", onChange, readOnly = false, rows = 8, placeholder = "{}" }) {
-  const [error, setError] = (0, import_react9.useState)("");
+  const [error, setError] = (0, import_react10.useState)("");
   const text = value == null ? "" : String(value);
   const transform = (fn, label) => {
     try {
@@ -7396,33 +7799,33 @@ function buildCurl(ep, baseUrl) {
   return lines.join(" \\\n");
 }
 function DocPage({ route, api }) {
-  const rootRef = (0, import_react10.useRef)(null);
-  (0, import_react10.useEffect)(() => applyTheme(rootRef.current), []);
+  const rootRef = (0, import_react11.useRef)(null);
+  (0, import_react11.useEffect)(() => applyTheme(rootRef.current), []);
   const apiRef = resolveApi() || api;
-  const [projects, setProjects] = (0, import_react10.useState)([]);
-  const [projectId, setProjectId] = (0, import_react10.useState)("");
-  const [project, setProject] = (0, import_react10.useState)(null);
-  const [isMock, setIsMock] = (0, import_react10.useState)(false);
-  const [error, setError] = (0, import_react10.useState)("");
-  const [notice, setNotice] = (0, import_react10.useState)("");
-  const [selectedId, setSelectedId] = (0, import_react10.useState)(() => route && route.arg || readEndpointIdFromHash());
-  const [collapsed, setCollapsed] = (0, import_react10.useState)({});
-  const [view, setView] = (0, import_react10.useState)("doc");
-  const [activeSec, setActiveSec] = (0, import_react10.useState)("sec-info");
-  const [responseId, setResponseId] = (0, import_react10.useState)("");
-  const [copied, setCopied] = (0, import_react10.useState)("");
-  const [formOpen, setFormOpen] = (0, import_react10.useState)(false);
-  const [treeQuery, setTreeQuery] = (0, import_react10.useState)("");
-  const [form, setForm] = (0, import_react10.useState)({ name: "", method: "GET", url: "", folderId: "" });
-  const [editDraft, setEditDraft] = (0, import_react10.useState)(null);
-  const [pendingDelete, setPendingDelete] = (0, import_react10.useState)("");
-  const [saving, setSaving] = (0, import_react10.useState)(false);
-  const [ctxMenu, setCtxMenu] = (0, import_react10.useState)(null);
-  const [treeForm, setTreeForm] = (0, import_react10.useState)(null);
-  const [confirmDelete, setConfirmDelete] = (0, import_react10.useState)(null);
-  const [treeNotice, setTreeNotice] = (0, import_react10.useState)("");
-  const [treeBad, setTreeBad] = (0, import_react10.useState)(false);
-  (0, import_react10.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react11.useState)([]);
+  const [projectId, setProjectId] = (0, import_react11.useState)("");
+  const [project, setProject] = (0, import_react11.useState)(null);
+  const [isMock, setIsMock] = (0, import_react11.useState)(false);
+  const [error, setError] = (0, import_react11.useState)("");
+  const [notice, setNotice] = (0, import_react11.useState)("");
+  const [selectedId, setSelectedId] = (0, import_react11.useState)(() => route && route.arg || readEndpointIdFromHash());
+  const [collapsed, setCollapsed] = (0, import_react11.useState)({});
+  const [view, setView] = (0, import_react11.useState)("doc");
+  const [activeSec, setActiveSec] = (0, import_react11.useState)("sec-info");
+  const [responseId, setResponseId] = (0, import_react11.useState)("");
+  const [copied, setCopied] = (0, import_react11.useState)("");
+  const [formOpen, setFormOpen] = (0, import_react11.useState)(false);
+  const [treeQuery, setTreeQuery] = (0, import_react11.useState)("");
+  const [form, setForm] = (0, import_react11.useState)({ name: "", method: "GET", url: "", folderId: "" });
+  const [editDraft, setEditDraft] = (0, import_react11.useState)(null);
+  const [pendingDelete, setPendingDelete] = (0, import_react11.useState)("");
+  const [saving, setSaving] = (0, import_react11.useState)(false);
+  const [ctxMenu, setCtxMenu] = (0, import_react11.useState)(null);
+  const [treeForm, setTreeForm] = (0, import_react11.useState)(null);
+  const [confirmDelete, setConfirmDelete] = (0, import_react11.useState)(null);
+  const [treeNotice, setTreeNotice] = (0, import_react11.useState)("");
+  const [treeBad, setTreeBad] = (0, import_react11.useState)(false);
+  (0, import_react11.useEffect)(() => {
     const storage = apiRef && apiRef.storage;
     if (!storage || typeof storage.listProjects !== "function") {
       setProject(MOCK_PROJECT2);
@@ -7444,14 +7847,14 @@ function DocPage({ route, api }) {
       cancelled = true;
     };
   }, [apiRef]);
-  (0, import_react10.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     if (typeof window === "undefined") return void 0;
     const onHash = () => setSelectedId(readEndpointIdFromHash());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  const newQueryHandledRef = (0, import_react10.useRef)("");
-  (0, import_react10.useEffect)(() => {
+  const newQueryHandledRef = (0, import_react11.useRef)("");
+  (0, import_react11.useEffect)(() => {
     const query = route && typeof route.query === "string" ? route.query : "";
     const wants = query.includes("new=1") || query.includes("newFolder=1");
     if (!wants || isMock || !project || !project.id) return;
@@ -7474,9 +7877,9 @@ function DocPage({ route, api }) {
       window.location.hash = "#/doc" + (selectedId ? "/" + encodeURIComponent(selectedId) : "");
     }
   }, [project && project.id, isMock, route && route.query]);
-  const endpoints = (0, import_react10.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
-  const folders = (0, import_react10.useMemo)(() => Array.isArray(project && project.folders) ? project.folders : [], [project]);
-  const filteredProject = (0, import_react10.useMemo)(() => {
+  const endpoints = (0, import_react11.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
+  const folders = (0, import_react11.useMemo)(() => Array.isArray(project && project.folders) ? project.folders : [], [project]);
+  const filteredProject = (0, import_react11.useMemo)(() => {
     if (!project) return project;
     const kw = treeQuery.trim().toLowerCase();
     if (!kw) return project;
@@ -7485,7 +7888,7 @@ function DocPage({ route, api }) {
   }, [project, endpoints, treeQuery]);
   const ep = endpoints.find((e) => e.id === selectedId) || endpoints[0] || null;
   const epId = ep ? ep.id : "";
-  (0, import_react10.useEffect)(() => {
+  (0, import_react11.useEffect)(() => {
     setEditDraft(ep ? {
       name: ep.name || "",
       method: ep.method || "GET",
@@ -7496,21 +7899,21 @@ function DocPage({ route, api }) {
     } : null);
     setPendingDelete("");
   }, [epId]);
-  const responses = (0, import_react10.useMemo)(() => {
+  const responses = (0, import_react11.useMemo)(() => {
     const list = Array.isArray(ep && ep.responses) ? ep.responses.filter((r) => r && r.enabled !== false) : [];
     return list;
   }, [ep]);
-  const activeResponse = (0, import_react10.useMemo)(() => {
+  const activeResponse = (0, import_react11.useMemo)(() => {
     const found = responses.find((r) => r.id === responseId);
     if (found) return found;
     return responses.find((r) => r.isDefault) || responses[0] || null;
   }, [responses, responseId]);
-  const baseUrl = (0, import_react10.useMemo)(() => {
+  const baseUrl = (0, import_react11.useMemo)(() => {
     const envs = Array.isArray(project && project.environments) ? project.environments : [];
     const def = envs.find((e) => e.isDefault) || envs[0];
     return def && def.baseUrl ? def.baseUrl : "";
   }, [project]);
-  const caseRows = (0, import_react10.useMemo)(() => {
+  const caseRows = (0, import_react11.useMemo)(() => {
     const all = Array.isArray(project && project.testCases) ? project.testCases : [];
     return all.filter((c) => c && c.endpointId === epId);
   }, [project, epId]);
@@ -7813,7 +8216,7 @@ function DocPage({ route, api }) {
     }
     Promise.resolve(navigator.clipboard.writeText(url)).then(() => setTreeMsg("\u5DF2\u590D\u5236 URL")).catch((err) => setTreeMsg("\u590D\u5236\u5931\u8D25\uFF1A" + errText2(err), true));
   };
-  const ctxItems = (0, import_react10.useMemo)(() => {
+  const ctxItems = (0, import_react11.useMemo)(() => {
     if (!ctxMenu) return [];
     const folders2 = Array.isArray(project.folders) ? project.folders : [];
     const endpoints2 = Array.isArray(project.endpoints) ? project.endpoints : [];
@@ -8077,7 +8480,7 @@ function DocPage({ route, api }) {
 }
 
 // src/client/pages/debug.jsx
-var import_react12 = require("react");
+var import_react13 = require("react");
 
 // src/client/pages/components/headerPresets.js
 var COMMON_HEADERS = [
@@ -8381,7 +8784,7 @@ function ScriptPanel({ value, onChange, showExtractors = true, showPre = true, s
 }
 
 // src/client/pages/components/ResponsePanel.jsx
-var import_react11 = require("react");
+var import_react12 = require("react");
 var RESPONSE_TABS = [
   { id: "body", label: "Body" },
   { id: "headers", label: "Headers" },
@@ -8491,10 +8894,10 @@ var COOKIE_COLS = [
   { title: "\u5C5E\u6027", width: "" }
 ];
 function ResponsePanel({ resp, sending = false, onCancel }) {
-  const [tab, setTab] = (0, import_react11.useState)("body");
-  const [bodyView, setBodyView] = (0, import_react11.useState)("pretty");
-  const [copyError, setCopyError] = (0, import_react11.useState)("");
-  const [openTest, setOpenTest] = (0, import_react11.useState)(null);
+  const [tab, setTab] = (0, import_react12.useState)("body");
+  const [bodyView, setBodyView] = (0, import_react12.useState)("pretty");
+  const [copyError, setCopyError] = (0, import_react12.useState)("");
+  const [openTest, setOpenTest] = (0, import_react12.useState)(null);
   const writeClipboard = (text, failNote) => {
     const clip = typeof navigator === "undefined" || !navigator ? null : navigator.clipboard;
     if (!clip || typeof clip.writeText !== "function") {
@@ -8958,42 +9361,42 @@ function wsTime(at) {
   return raw.length >= 19 ? raw.slice(11, 19) : raw;
 }
 function DebugPage({ route, api }) {
-  const rootRef = (0, import_react12.useRef)(null);
-  const abortRef = (0, import_react12.useRef)({ cancelled: false });
-  (0, import_react12.useEffect)(() => applyTheme(rootRef.current), []);
+  const rootRef = (0, import_react13.useRef)(null);
+  const abortRef = (0, import_react13.useRef)({ cancelled: false });
+  (0, import_react13.useEffect)(() => applyTheme(rootRef.current), []);
   const apiRef = resolveApi2() || api;
-  const [projects, setProjects] = (0, import_react12.useState)([]);
-  const [projectId, setProjectId] = (0, import_react12.useState)("");
-  const [project, setProject] = (0, import_react12.useState)(null);
-  const [isMock, setIsMock] = (0, import_react12.useState)(false);
-  const [error, setError] = (0, import_react12.useState)("");
-  const [notice, setNotice] = (0, import_react12.useState)("");
-  const [envId, setEnvId] = (0, import_react12.useState)("");
-  const [endpointId, setEndpointId] = (0, import_react12.useState)(() => route && route.arg || "");
-  const [target, setTarget] = (0, import_react12.useState)(() => readDebugTarget());
-  const [draft, setDraft] = (0, import_react12.useState)(() => ({ ...blankDraft(), ...readStoredDraft() || {} }));
-  const [tab, setTab] = (0, import_react12.useState)("params");
-  const [resp, setResp] = (0, import_react12.useState)(null);
-  const [sending, setSending] = (0, import_react12.useState)(false);
-  const [timeoutMs, setTimeoutMs] = (0, import_react12.useState)(3e4);
-  const [urlFocused, setUrlFocused] = (0, import_react12.useState)(false);
-  const [collapsed, setCollapsed] = (0, import_react12.useState)({});
-  const [endpointFilter, setEndpointFilter] = (0, import_react12.useState)("");
-  const [savedHint, setSavedHint] = (0, import_react12.useState)("");
-  const [wsState, setWsState] = (0, import_react12.useState)({ id: "", status: "idle", messages: [], error: null });
-  const [wsInput, setWsInput] = (0, import_react12.useState)("");
-  const wsIndexRef = (0, import_react12.useRef)(0);
-  const wsTimerRef = (0, import_react12.useRef)(null);
-  const [dbConfig, setDbConfig] = (0, import_react12.useState)({ type: "sqlite", path: "", url: "", host: "", port: "", user: "", password: "", database: "", ssl: false });
-  const [dbSql, setDbSql] = (0, import_react12.useState)("SELECT 1");
-  const [dbHint, setDbHint] = (0, import_react12.useState)("");
-  const [dbResult, setDbResult] = (0, import_react12.useState)(null);
-  const [dbBusy, setDbBusy] = (0, import_react12.useState)(false);
-  const [projSettings, setProjSettings] = (0, import_react12.useState)(() => emptyProjSettings(MOCK_PROJECT3));
-  const [projSub, setProjSub] = (0, import_react12.useState)("basic");
-  const [projSaveHint, setProjSaveHint] = (0, import_react12.useState)("");
-  const [projSaveBad, setProjSaveBad] = (0, import_react12.useState)(false);
-  (0, import_react12.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react13.useState)([]);
+  const [projectId, setProjectId] = (0, import_react13.useState)("");
+  const [project, setProject] = (0, import_react13.useState)(null);
+  const [isMock, setIsMock] = (0, import_react13.useState)(false);
+  const [error, setError] = (0, import_react13.useState)("");
+  const [notice, setNotice] = (0, import_react13.useState)("");
+  const [envId, setEnvId] = (0, import_react13.useState)("");
+  const [endpointId, setEndpointId] = (0, import_react13.useState)(() => route && route.arg || "");
+  const [target, setTarget] = (0, import_react13.useState)(() => readDebugTarget());
+  const [draft, setDraft] = (0, import_react13.useState)(() => ({ ...blankDraft(), ...readStoredDraft() || {} }));
+  const [tab, setTab] = (0, import_react13.useState)("params");
+  const [resp, setResp] = (0, import_react13.useState)(null);
+  const [sending, setSending] = (0, import_react13.useState)(false);
+  const [timeoutMs, setTimeoutMs] = (0, import_react13.useState)(3e4);
+  const [urlFocused, setUrlFocused] = (0, import_react13.useState)(false);
+  const [collapsed, setCollapsed] = (0, import_react13.useState)({});
+  const [endpointFilter, setEndpointFilter] = (0, import_react13.useState)("");
+  const [savedHint, setSavedHint] = (0, import_react13.useState)("");
+  const [wsState, setWsState] = (0, import_react13.useState)({ id: "", status: "idle", messages: [], error: null });
+  const [wsInput, setWsInput] = (0, import_react13.useState)("");
+  const wsIndexRef = (0, import_react13.useRef)(0);
+  const wsTimerRef = (0, import_react13.useRef)(null);
+  const [dbConfig, setDbConfig] = (0, import_react13.useState)({ type: "sqlite", path: "", url: "", host: "", port: "", user: "", password: "", database: "", ssl: false });
+  const [dbSql, setDbSql] = (0, import_react13.useState)("SELECT 1");
+  const [dbHint, setDbHint] = (0, import_react13.useState)("");
+  const [dbResult, setDbResult] = (0, import_react13.useState)(null);
+  const [dbBusy, setDbBusy] = (0, import_react13.useState)(false);
+  const [projSettings, setProjSettings] = (0, import_react13.useState)(() => emptyProjSettings(MOCK_PROJECT3));
+  const [projSub, setProjSub] = (0, import_react13.useState)("basic");
+  const [projSaveHint, setProjSaveHint] = (0, import_react13.useState)("");
+  const [projSaveBad, setProjSaveBad] = (0, import_react13.useState)(false);
+  (0, import_react13.useEffect)(() => {
     const storage = apiRef && apiRef.storage;
     if (!storage || typeof storage.listProjects !== "function") {
       setProject(MOCK_PROJECT3);
@@ -9038,7 +9441,7 @@ function DebugPage({ route, api }) {
       cancelled = true;
     };
   }, [apiRef, target]);
-  (0, import_react12.useEffect)(() => {
+  (0, import_react13.useEffect)(() => {
     const snap = readReplay();
     if (!snap) return;
     setDraft((prev) => ({
@@ -9053,12 +9456,12 @@ function DebugPage({ route, api }) {
     } catch {
     }
   }, []);
-  const endpoints = (0, import_react12.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
-  const envs = (0, import_react12.useMemo)(() => Array.isArray(project && project.environments) ? project.environments : [], [project]);
-  const { table, env } = (0, import_react12.useMemo)(() => varTable(project, envId), [project, envId]);
-  const varRefs = (0, import_react12.useMemo)(() => collectVarRefs(draft), [draft]);
-  const missingVars = (0, import_react12.useMemo)(() => varRefs.filter((k) => !(k in table)), [varRefs, table]);
-  const finalUrl = (0, import_react12.useMemo)(() => {
+  const endpoints = (0, import_react13.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
+  const envs = (0, import_react13.useMemo)(() => Array.isArray(project && project.environments) ? project.environments : [], [project]);
+  const { table, env } = (0, import_react13.useMemo)(() => varTable(project, envId), [project, envId]);
+  const varRefs = (0, import_react13.useMemo)(() => collectVarRefs(draft), [draft]);
+  const missingVars = (0, import_react13.useMemo)(() => varRefs.filter((k) => !(k in table)), [varRefs, table]);
+  const finalUrl = (0, import_react13.useMemo)(() => {
     const raw = String(draft.url || "");
     if (/^wss?:\/\//i.test(raw)) return raw;
     if (draft.protocol === "grpc" || draft.protocol === "dubbo") return raw;
@@ -9069,7 +9472,7 @@ function DebugPage({ route, api }) {
   const dubboMode = draft.protocol === "dubbo";
   const rpcMode = grpcMode || dubboMode;
   const activeTabs = wsMode ? WS_TABS : rpcMode ? RPC_TABS : TABS;
-  const dbConnections = (0, import_react12.useMemo)(
+  const dbConnections = (0, import_react13.useMemo)(
     () => project && project.settings && Array.isArray(project.settings.dbConnections) ? project.settings.dbConnections : [],
     [project]
   );
@@ -9087,7 +9490,7 @@ function DebugPage({ route, api }) {
     }).catch(() => {
     });
   };
-  (0, import_react12.useEffect)(() => {
+  (0, import_react13.useEffect)(() => {
     if (wsTimerRef.current) {
       clearInterval(wsTimerRef.current);
       wsTimerRef.current = null;
@@ -9101,7 +9504,7 @@ function DebugPage({ route, api }) {
       }
     };
   }, [wsState.status, wsState.id, apiRef]);
-  (0, import_react12.useEffect)(() => () => {
+  (0, import_react13.useEffect)(() => () => {
     if (wsTimerRef.current) clearInterval(wsTimerRef.current);
   }, []);
   const patch = (field, value) => setDraft((prev) => ({ ...prev, [field]: value }));
@@ -9137,7 +9540,7 @@ function DebugPage({ route, api }) {
     const hit = endpoints.find((e) => e && e.id === id);
     setDraft(hit ? emptyDraft(hit) : blankDraft());
   };
-  const treeProject = (0, import_react12.useMemo)(() => {
+  const treeProject = (0, import_react13.useMemo)(() => {
     if (!project) return null;
     const kw = String(endpointFilter || "").trim().toLowerCase();
     if (!kw) return project;
@@ -10054,7 +10457,7 @@ function DebugPage({ route, api }) {
 }
 
 // src/client/pages/mock.jsx
-var import_react13 = require("react");
+var import_react14 = require("react");
 
 // src/client/pages/components/PageSidebar.jsx
 function PageSidebar({ title, tag, search, onSearch, searchPlaceholder, action, children, label }) {
@@ -10138,26 +10541,26 @@ function enabledRuleCount(rules) {
   return (Array.isArray(rules) ? rules : []).filter((r) => r && r.enabled !== false).length;
 }
 function MockPage({ route, api }) {
-  const rootRef = (0, import_react13.useRef)(null);
-  (0, import_react13.useEffect)(() => applyTheme(rootRef.current), []);
+  const rootRef = (0, import_react14.useRef)(null);
+  (0, import_react14.useEffect)(() => applyTheme(rootRef.current), []);
   const apiRef = resolveApi3() || api;
-  const [project, setProject] = (0, import_react13.useState)(MOCK_PROJECT4);
-  const [projects, setProjects] = (0, import_react13.useState)([]);
-  const [projectId, setProjectId] = (0, import_react13.useState)("");
-  const [isMock, setIsMock] = (0, import_react13.useState)(true);
-  const [error, setError] = (0, import_react13.useState)("");
-  const [notice, setNotice] = (0, import_react13.useState)("");
-  const [currentId, setCurrentId] = (0, import_react13.useState)("");
-  const [delayMs, setDelayMs] = (0, import_react13.useState)(0);
-  const [rules, setRules] = (0, import_react13.useState)([]);
-  const [mockEnabled, setMockEnabled] = (0, import_react13.useState)(false);
-  const [port, setPort] = (0, import_react13.useState)("4010");
-  const [service, setService] = (0, import_react13.useState)({ running: false, port: 4010 });
-  const [busy, setBusy] = (0, import_react13.useState)(false);
-  const [pendingRemove, setPendingRemove] = (0, import_react13.useState)(-1);
-  const [collapsed, setCollapsed] = (0, import_react13.useState)({});
-  const [treeQuery, setTreeQuery] = (0, import_react13.useState)("");
-  (0, import_react13.useEffect)(() => {
+  const [project, setProject] = (0, import_react14.useState)(MOCK_PROJECT4);
+  const [projects, setProjects] = (0, import_react14.useState)([]);
+  const [projectId, setProjectId] = (0, import_react14.useState)("");
+  const [isMock, setIsMock] = (0, import_react14.useState)(true);
+  const [error, setError] = (0, import_react14.useState)("");
+  const [notice, setNotice] = (0, import_react14.useState)("");
+  const [currentId, setCurrentId] = (0, import_react14.useState)("");
+  const [delayMs, setDelayMs] = (0, import_react14.useState)(0);
+  const [rules, setRules] = (0, import_react14.useState)([]);
+  const [mockEnabled, setMockEnabled] = (0, import_react14.useState)(false);
+  const [port, setPort] = (0, import_react14.useState)("4010");
+  const [service, setService] = (0, import_react14.useState)({ running: false, port: 4010 });
+  const [busy, setBusy] = (0, import_react14.useState)(false);
+  const [pendingRemove, setPendingRemove] = (0, import_react14.useState)(-1);
+  const [collapsed, setCollapsed] = (0, import_react14.useState)({});
+  const [treeQuery, setTreeQuery] = (0, import_react14.useState)("");
+  (0, import_react14.useEffect)(() => {
     const storage = apiRef && apiRef.storage;
     const mockApi = apiRef && apiRef.mock;
     let cancelled = false;
@@ -10199,16 +10602,16 @@ function MockPage({ route, api }) {
       cancelled = true;
     };
   }, [apiRef]);
-  const endpoints = (0, import_react13.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
-  const filteredProject = (0, import_react13.useMemo)(() => {
+  const endpoints = (0, import_react14.useMemo)(() => Array.isArray(project && project.endpoints) ? project.endpoints : [], [project]);
+  const filteredProject = (0, import_react14.useMemo)(() => {
     if (!project) return project;
     const kw = treeQuery.trim().toLowerCase();
     if (!kw) return project;
     const keep = endpoints.filter((e) => String(e.name || "").toLowerCase().includes(kw) || String(e.url || "").toLowerCase().includes(kw) || String(e.method || "").toLowerCase().includes(kw));
     return { ...project, endpoints: keep };
   }, [project, endpoints, treeQuery]);
-  const current = (0, import_react13.useMemo)(() => endpoints.find((e) => e && e.id === currentId) || endpoints[0] || null, [endpoints, currentId]);
-  const urls = (0, import_react13.useMemo)(
+  const current = (0, import_react14.useMemo)(() => endpoints.find((e) => e && e.id === currentId) || endpoints[0] || null, [endpoints, currentId]);
+  const urls = (0, import_react14.useMemo)(
     () => hitUrls(project && project.id, current, service.port || Number(port) || 4010),
     [project, current, service.port, port]
   );
@@ -10449,7 +10852,7 @@ function MockPage({ route, api }) {
 }
 
 // src/client/pages/schema.jsx
-var import_react14 = __toESM(require("react"), 1);
+var import_react15 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["schema", SchemaPage]);
 var MOCK_SCHEMAS = [
   {
@@ -10540,27 +10943,27 @@ function toText(value) {
   }
 }
 function SchemaPage(props) {
-  const rootRef = (0, import_react14.useRef)(null);
+  const rootRef = (0, import_react15.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
   const route = props && props.route || {};
-  const [projects, setProjects] = (0, import_react14.useState)([]);
-  const [projectId, setProjectId] = (0, import_react14.useState)("");
-  const [schemas, setSchemas] = (0, import_react14.useState)([]);
-  const [folders, setFolders] = (0, import_react14.useState)([]);
-  const [isMock, setIsMock] = (0, import_react14.useState)(true);
-  const [error, setError] = (0, import_react14.useState)("");
-  const [notice, setNotice] = (0, import_react14.useState)("");
-  const [currentId, setCurrentId] = (0, import_react14.useState)("");
-  const [name, setName] = (0, import_react14.useState)("");
-  const [description, setDescription] = (0, import_react14.useState)("");
-  const [text, setText] = (0, import_react14.useState)(toText({ type: "object", properties: {} }));
-  const [mode, setMode] = (0, import_react14.useState)("source");
-  const [checkResult, setCheckResult] = (0, import_react14.useState)(null);
-  const [example, setExample] = (0, import_react14.useState)("");
-  const [pendingDelete, setPendingDelete] = (0, import_react14.useState)("");
-  const [schemaFilter, setSchemaFilter] = (0, import_react14.useState)("");
-  (0, import_react14.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react15.useState)([]);
+  const [projectId, setProjectId] = (0, import_react15.useState)("");
+  const [schemas, setSchemas] = (0, import_react15.useState)([]);
+  const [folders, setFolders] = (0, import_react15.useState)([]);
+  const [isMock, setIsMock] = (0, import_react15.useState)(true);
+  const [error, setError] = (0, import_react15.useState)("");
+  const [notice, setNotice] = (0, import_react15.useState)("");
+  const [currentId, setCurrentId] = (0, import_react15.useState)("");
+  const [name, setName] = (0, import_react15.useState)("");
+  const [description, setDescription] = (0, import_react15.useState)("");
+  const [text, setText] = (0, import_react15.useState)(toText({ type: "object", properties: {} }));
+  const [mode, setMode] = (0, import_react15.useState)("source");
+  const [checkResult, setCheckResult] = (0, import_react15.useState)(null);
+  const [example, setExample] = (0, import_react15.useState)("");
+  const [pendingDelete, setPendingDelete] = (0, import_react15.useState)("");
+  const [schemaFilter, setSchemaFilter] = (0, import_react15.useState)("");
+  (0, import_react15.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
@@ -10597,7 +11000,7 @@ function SchemaPage(props) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5931\u8D25\uFF1A" + errText6(err));
     }
   };
-  (0, import_react14.useEffect)(() => {
+  (0, import_react15.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -10841,7 +11244,7 @@ function safeParse(text) {
 }
 
 // src/client/pages/env.jsx
-var import_react15 = __toESM(require("react"), 1);
+var import_react16 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["env", EnvPage]);
 var MOCK_PROJECTS2 = [{ id: "env_sample_project", name: "\u793A\u4F8B\u9879\u76EE" }];
 var MOCK_PROJECT5 = {
@@ -10924,21 +11327,21 @@ function blankEnv() {
   return { name: "\u65B0\u73AF\u5883", baseUrl: "", isDefault: false, variables: [] };
 }
 function EnvPage(props) {
-  const rootRef = (0, import_react15.useRef)(null);
+  const rootRef = (0, import_react16.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react15.useState)([]);
-  const [projectId, setProjectId] = (0, import_react15.useState)("");
-  const [project, setProject] = (0, import_react15.useState)(null);
-  const [isMock, setIsMock] = (0, import_react15.useState)(true);
-  const [error, setError] = (0, import_react15.useState)("");
-  const [notice, setNotice] = (0, import_react15.useState)("");
-  const [draft, setDraft] = (0, import_react15.useState)(null);
-  const [globals, setGlobals] = (0, import_react15.useState)([]);
-  const [envTab, setEnvTab] = (0, import_react15.useState)("env");
-  const [envFilter, setEnvFilter] = (0, import_react15.useState)("");
-  const [pendingDelete, setPendingDelete] = (0, import_react15.useState)("");
-  (0, import_react15.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react16.useState)([]);
+  const [projectId, setProjectId] = (0, import_react16.useState)("");
+  const [project, setProject] = (0, import_react16.useState)(null);
+  const [isMock, setIsMock] = (0, import_react16.useState)(true);
+  const [error, setError] = (0, import_react16.useState)("");
+  const [notice, setNotice] = (0, import_react16.useState)("");
+  const [draft, setDraft] = (0, import_react16.useState)(null);
+  const [globals, setGlobals] = (0, import_react16.useState)([]);
+  const [envTab, setEnvTab] = (0, import_react16.useState)("env");
+  const [envFilter, setEnvFilter] = (0, import_react16.useState)("");
+  const [pendingDelete, setPendingDelete] = (0, import_react16.useState)("");
+  (0, import_react16.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
@@ -10982,7 +11385,7 @@ function EnvPage(props) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5931\u8D25\uFF1A" + errText7(err));
     }
   };
-  (0, import_react15.useEffect)(() => {
+  (0, import_react16.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -11201,7 +11604,7 @@ function EnvPage(props) {
 }
 
 // src/client/pages/history.jsx
-var import_react16 = __toESM(require("react"), 1);
+var import_react17 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["history", HistoryPage]);
 var REPLAY_KEY2 = "postapi.debug.replay";
 var MOCK_ENTRIES = [
@@ -11268,23 +11671,23 @@ function errText8(err) {
 }
 var METHODS3 = ["", "GET", "POST", "PUT", "DELETE", "PATCH"];
 function HistoryPage(props) {
-  const rootRef = (0, import_react16.useRef)(null);
+  const rootRef = (0, import_react17.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react16.useState)([]);
-  const [projectId, setProjectId] = (0, import_react16.useState)("");
-  const [entries, setEntries] = (0, import_react16.useState)([]);
-  const [isMock, setIsMock] = (0, import_react16.useState)(true);
-  const [error, setError] = (0, import_react16.useState)("");
-  const [notice, setNotice] = (0, import_react16.useState)("");
-  const [detailId, setDetailId] = (0, import_react16.useState)("");
-  const [pendingClear, setPendingClear] = (0, import_react16.useState)(false);
-  const [method, setMethod] = (0, import_react16.useState)("");
-  const [keyword, setKeyword] = (0, import_react16.useState)("");
-  const [filterStatus, setFilterStatus] = (0, import_react16.useState)("");
-  const [filterMethod, setFilterMethod] = (0, import_react16.useState)("");
-  const [filterText, setFilterText] = (0, import_react16.useState)("");
-  (0, import_react16.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react17.useState)([]);
+  const [projectId, setProjectId] = (0, import_react17.useState)("");
+  const [entries, setEntries] = (0, import_react17.useState)([]);
+  const [isMock, setIsMock] = (0, import_react17.useState)(true);
+  const [error, setError] = (0, import_react17.useState)("");
+  const [notice, setNotice] = (0, import_react17.useState)("");
+  const [detailId, setDetailId] = (0, import_react17.useState)("");
+  const [pendingClear, setPendingClear] = (0, import_react17.useState)(false);
+  const [method, setMethod] = (0, import_react17.useState)("");
+  const [keyword, setKeyword] = (0, import_react17.useState)("");
+  const [filterStatus, setFilterStatus] = (0, import_react17.useState)("");
+  const [filterMethod, setFilterMethod] = (0, import_react17.useState)("");
+  const [filterText, setFilterText] = (0, import_react17.useState)("");
+  (0, import_react17.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
@@ -11311,7 +11714,7 @@ function HistoryPage(props) {
       setError("\u52A0\u8F7D\u5386\u53F2\u5931\u8D25\uFF1A" + errText8(err));
     }
   };
-  (0, import_react16.useEffect)(() => {
+  (0, import_react17.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -11442,7 +11845,7 @@ function HistoryPage(props) {
 }
 
 // src/client/pages/test.jsx
-var import_react17 = __toESM(require("react"), 1);
+var import_react18 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["test", TestPage]);
 var OPS = ["eq", "neq", "gt", "lt", "contains", "notContains", "exists", "notExists", "regex"];
 var SOURCES = ["status", "body", "header", "time"];
@@ -11522,24 +11925,24 @@ function errText9(err) {
   return err && err.message ? err.message : String(err);
 }
 function TestPage(props) {
-  const rootRef = (0, import_react17.useRef)(null);
+  const rootRef = (0, import_react18.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react17.useState)([]);
-  const [projectId, setProjectId] = (0, import_react17.useState)("");
-  const [project, setProject] = (0, import_react17.useState)(null);
-  const [cases, setCases] = (0, import_react17.useState)([]);
-  const [scenarios, setScenarios] = (0, import_react17.useState)([]);
-  const [isMock, setIsMock] = (0, import_react17.useState)(true);
-  const [error, setError] = (0, import_react17.useState)("");
-  const [notice, setNotice] = (0, import_react17.useState)("");
-  const [tab, setTab] = (0, import_react17.useState)("cases");
-  const [activeCaseId, setActiveCaseId] = (0, import_react17.useState)("");
-  const [activeScenarioId, setActiveScenarioId] = (0, import_react17.useState)("");
-  const [result, setResult] = (0, import_react17.useState)(null);
-  const [running, setRunning] = (0, import_react17.useState)(false);
-  const [caseFilter, setCaseFilter] = (0, import_react17.useState)("");
-  (0, import_react17.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react18.useState)([]);
+  const [projectId, setProjectId] = (0, import_react18.useState)("");
+  const [project, setProject] = (0, import_react18.useState)(null);
+  const [cases, setCases] = (0, import_react18.useState)([]);
+  const [scenarios, setScenarios] = (0, import_react18.useState)([]);
+  const [isMock, setIsMock] = (0, import_react18.useState)(true);
+  const [error, setError] = (0, import_react18.useState)("");
+  const [notice, setNotice] = (0, import_react18.useState)("");
+  const [tab, setTab] = (0, import_react18.useState)("cases");
+  const [activeCaseId, setActiveCaseId] = (0, import_react18.useState)("");
+  const [activeScenarioId, setActiveScenarioId] = (0, import_react18.useState)("");
+  const [result, setResult] = (0, import_react18.useState)(null);
+  const [running, setRunning] = (0, import_react18.useState)(false);
+  const [caseFilter, setCaseFilter] = (0, import_react18.useState)("");
+  (0, import_react18.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
@@ -11580,7 +11983,7 @@ function TestPage(props) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5931\u8D25\uFF1A" + errText9(err));
     }
   };
-  (0, import_react17.useEffect)(() => {
+  (0, import_react18.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -11923,7 +12326,7 @@ function TestPage(props) {
 }
 
 // src/client/pages/import.jsx
-var import_react18 = __toESM(require("react"), 1);
+var import_react19 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["import", ImportPage]);
 var IO_TABS = [
   { id: "import", label: "\u5BFC\u5165" },
@@ -11992,38 +12395,38 @@ function errText10(err) {
   return err && err.message ? err.message : String(err);
 }
 function ImportPage(props) {
-  const rootRef = (0, import_react18.useRef)(null);
+  const rootRef = (0, import_react19.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react18.useState)([]);
-  const [projectId, setProjectId] = (0, import_react18.useState)("");
-  const [isMock, setIsMock] = (0, import_react18.useState)(true);
-  const [error, setError] = (0, import_react18.useState)("");
-  const [actionError, setActionError] = (0, import_react18.useState)("");
-  const [notice, setNotice] = (0, import_react18.useState)("");
-  const [ioTab, setIoTab] = (0, import_react18.useState)("import");
-  const [importKind, setImportKind] = (0, import_react18.useState)("openapi");
-  const [importText, setImportText] = (0, import_react18.useState)("");
-  const [importOut, setImportOut] = (0, import_react18.useState)("");
-  const [bundle, setBundle] = (0, import_react18.useState)(null);
-  const [fileName, setFileName] = (0, import_react18.useState)("");
-  const [exportKind, setExportKind] = (0, import_react18.useState)("openapi");
-  const [exportOut, setExportOut] = (0, import_react18.useState)("");
-  const [lang, setLang] = (0, import_react18.useState)("curl");
-  const [codeOut, setCodeOut] = (0, import_react18.useState)("");
-  const [busy, setBusy] = (0, import_react18.useState)(false);
-  const [formatFilter, setFormatFilter] = (0, import_react18.useState)("");
-  (0, import_react18.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react19.useState)([]);
+  const [projectId, setProjectId] = (0, import_react19.useState)("");
+  const [isMock, setIsMock] = (0, import_react19.useState)(true);
+  const [error, setError] = (0, import_react19.useState)("");
+  const [actionError, setActionError] = (0, import_react19.useState)("");
+  const [notice, setNotice] = (0, import_react19.useState)("");
+  const [ioTab, setIoTab] = (0, import_react19.useState)("import");
+  const [importKind, setImportKind] = (0, import_react19.useState)("openapi");
+  const [importText, setImportText] = (0, import_react19.useState)("");
+  const [importOut, setImportOut] = (0, import_react19.useState)("");
+  const [bundle, setBundle] = (0, import_react19.useState)(null);
+  const [fileName, setFileName] = (0, import_react19.useState)("");
+  const [exportKind, setExportKind] = (0, import_react19.useState)("openapi");
+  const [exportOut, setExportOut] = (0, import_react19.useState)("");
+  const [lang, setLang] = (0, import_react19.useState)("curl");
+  const [codeOut, setCodeOut] = (0, import_react19.useState)("");
+  const [busy, setBusy] = (0, import_react19.useState)(false);
+  const [formatFilter, setFormatFilter] = (0, import_react19.useState)("");
+  (0, import_react19.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
-  (0, import_react18.useEffect)(() => {
+  (0, import_react19.useEffect)(() => {
     const query = props && props.route && typeof props.route.query === "string" ? props.route.query : "";
     const m = /(?:^|&)kind=([^&]+)/.exec(query);
     if (!m) return;
     const kind = decodeURIComponent(m[1]);
     if (IMPORT_KINDS.some((k) => k.id === kind)) pickImportKind(kind);
   }, []);
-  (0, import_react18.useEffect)(() => {
+  (0, import_react19.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         setIsMock(true);
@@ -12297,10 +12700,10 @@ function ImportPage(props) {
 }
 
 // src/client/pages/flow.jsx
-var import_react20 = __toESM(require("react"), 1);
+var import_react21 = __toESM(require("react"), 1);
 
 // src/client/pages/sequence.jsx
-var import_react19 = require("react");
+var import_react20 = require("react");
 var ACTOR_GAP = 150;
 var MIN_W = 480;
 var MAX_W = 960;
@@ -12436,7 +12839,7 @@ function maskWidth(text) {
   return Math.max(24, Math.round(text.length * 6 + 12));
 }
 function SequenceDiagram({ steps, idPrefix = "flow-seq", title = "\u65F6\u5E8F\u56FE", desc = "\u63A5\u53E3\u8C03\u7528\u65F6\u5E8F", svgRef: externalSvgRef, activeIndex = -1, onSelectRow }) {
-  const innerRef = (0, import_react19.useRef)(null);
+  const innerRef = (0, import_react20.useRef)(null);
   const svgRef = externalSvgRef || innerRef;
   if (!steps || steps.length === 0) return null;
   const L = layoutSequence(steps);
@@ -12841,25 +13244,25 @@ function errText11(err) {
   return err && err.message ? err.message : String(err);
 }
 function FlowPage(props) {
-  const rootRef = (0, import_react20.useRef)(null);
-  const svgRef = (0, import_react20.useRef)(null);
+  const rootRef = (0, import_react21.useRef)(null);
+  const svgRef = (0, import_react21.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react20.useState)([]);
-  const [projectId, setProjectId] = (0, import_react20.useState)("");
-  const [flowName, setFlowName] = (0, import_react20.useState)("");
-  const [steps, setSteps] = (0, import_react20.useState)([]);
-  const [isMock, setIsMock] = (0, import_react20.useState)(true);
-  const [error, setError] = (0, import_react20.useState)("");
-  const [notice, setNotice] = (0, import_react20.useState)("");
-  const [activeIdx, setActiveIdx] = (0, import_react20.useState)(0);
-  const [stepFilter, setStepFilter] = (0, import_react20.useState)("");
-  const [pendingDel, setPendingDel] = (0, import_react20.useState)(false);
+  const [projects, setProjects] = (0, import_react21.useState)([]);
+  const [projectId, setProjectId] = (0, import_react21.useState)("");
+  const [flowName, setFlowName] = (0, import_react21.useState)("");
+  const [steps, setSteps] = (0, import_react21.useState)([]);
+  const [isMock, setIsMock] = (0, import_react21.useState)(true);
+  const [error, setError] = (0, import_react21.useState)("");
+  const [notice, setNotice] = (0, import_react21.useState)("");
+  const [activeIdx, setActiveIdx] = (0, import_react21.useState)(0);
+  const [stepFilter, setStepFilter] = (0, import_react21.useState)("");
+  const [pendingDel, setPendingDel] = (0, import_react21.useState)(false);
   const pickStep = (idx) => {
     setActiveIdx(idx);
     setPendingDel(false);
   };
-  (0, import_react20.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     applyTheme(rootRef.current);
     saveDraft(steps);
   }, [steps]);
@@ -12897,7 +13300,7 @@ function FlowPage(props) {
       setError("\u52A0\u8F7D\u9879\u76EE\u5931\u8D25\uFF1A" + errText11(err));
     }
   };
-  (0, import_react20.useEffect)(() => {
+  (0, import_react21.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -13129,7 +13532,7 @@ function FlowPage(props) {
 }
 
 // src/client/pages/search.jsx
-var import_react21 = __toESM(require("react"), 1);
+var import_react22 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["search", SearchPage]);
 var MOCK_RESULT = {
   endpoints: [{ id: "ep_sample01", name: "\u67E5\u8BE2\u8BA2\u5355\u5217\u8868", method: "GET", url: "/api/v1/orders" }],
@@ -13198,27 +13601,27 @@ function readQueryKeyword(query) {
   }
 }
 function SearchPage(props) {
-  const rootRef = (0, import_react21.useRef)(null);
+  const rootRef = (0, import_react22.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
   const route = props && props.route || {};
-  const [projects, setProjects] = (0, import_react21.useState)([]);
-  const [projectId, setProjectId] = (0, import_react21.useState)("");
-  const [keyword, setKeyword] = (0, import_react21.useState)(() => readQueryKeyword(route.query));
-  const [groups, setGroups] = (0, import_react21.useState)({ endpoints: [], schemas: [], folders: [], environments: [] });
-  const [isMock, setIsMock] = (0, import_react21.useState)(true);
-  const [searched, setSearched] = (0, import_react21.useState)(false);
-  const [collapsed, setCollapsed] = (0, import_react21.useState)({});
-  const [error, setError] = (0, import_react21.useState)("");
-  const [scopes, setScopes] = (0, import_react21.useState)({ endpoints: true, folders: true, schemas: true, environments: true });
-  (0, import_react21.useEffect)(() => {
+  const [projects, setProjects] = (0, import_react22.useState)([]);
+  const [projectId, setProjectId] = (0, import_react22.useState)("");
+  const [keyword, setKeyword] = (0, import_react22.useState)(() => readQueryKeyword(route.query));
+  const [groups, setGroups] = (0, import_react22.useState)({ endpoints: [], schemas: [], folders: [], environments: [] });
+  const [isMock, setIsMock] = (0, import_react22.useState)(true);
+  const [searched, setSearched] = (0, import_react22.useState)(false);
+  const [collapsed, setCollapsed] = (0, import_react22.useState)({});
+  const [error, setError] = (0, import_react22.useState)("");
+  const [scopes, setScopes] = (0, import_react22.useState)({ endpoints: true, folders: true, schemas: true, environments: true });
+  (0, import_react22.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
   const applyMock = () => {
     setIsMock(true);
     setProjects([{ id: "search_sample_project", name: "\u793A\u4F8B\u9879\u76EE" }]);
   };
-  (0, import_react21.useEffect)(() => {
+  (0, import_react22.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") {
         applyMock();
@@ -13266,8 +13669,8 @@ function SearchPage(props) {
       setError("\u641C\u7D22\u5931\u8D25\uFF1A" + errText12(err));
     }
   };
-  const [autoQuery, setAutoQuery] = (0, import_react21.useState)("");
-  (0, import_react21.useEffect)(() => {
+  const [autoQuery, setAutoQuery] = (0, import_react22.useState)("");
+  (0, import_react22.useEffect)(() => {
     const q = readQueryKeyword(route.query);
     if (!hasKeyword(q)) return;
     setKeyword(q);
@@ -13346,13 +13749,24 @@ function SearchPage(props) {
       href: g.target(item.id)
     },
     item.method ? /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-method", "data-method": item.method }, item.method) : /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-search-dot" }),
+    g.key === "endpoints" && /* @__PURE__ */ (0, import_react.createElement)(
+      "span",
+      {
+        className: "pp-ep-at",
+        title: "\u5F15\u7528\u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+        role: "button",
+        "aria-label": "\u5F15\u7528\u63A5\u53E3 " + (item.title || item.id) + " \u5230\u4F1A\u8BDD\u8F93\u5165\u6846",
+        onClick: endpointAtClickHandler({ projectId, id: item.id, name: item.title, method: item.method, url: item.url })
+      },
+      "@"
+    ),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-ellipsis pp-search-name" }, markParts(item.title, kw)),
     /* @__PURE__ */ (0, import_react.createElement)("span", { className: "pp-meta pp-ellipsis pp-search-sub" }, item.url || item.description || "")
   ))))))))));
 }
 
 // src/client/pages/settings.jsx
-var import_react22 = __toESM(require("react"), 1);
+var import_react23 = __toESM(require("react"), 1);
 (window.__postapiQueue = window.__postapiQueue || []).push(["settings", SettingsPage]);
 var DEFAULT_STORE_ROOT = "E:/User/\u6587\u6863/api";
 var DEFAULT_SETTINGS = { mockPort: 4010, proxyUrl: "", requestTimeoutMs: 3e4, historyLimit: 200 };
@@ -13390,27 +13804,27 @@ function errText13(err) {
   return err && err.message ? err.message : String(err);
 }
 function SettingsPage(props) {
-  const rootRef = (0, import_react22.useRef)(null);
+  const rootRef = (0, import_react23.useRef)(null);
   const api = props && props.api || (typeof window !== "undefined" ? window.__postapiApi : void 0);
   const storage = api && api.storage;
-  const [projects, setProjects] = (0, import_react22.useState)([]);
-  const [projectId, setProjectId] = (0, import_react22.useState)("");
-  const [storeRoot] = (0, import_react22.useState)(() => storeRootOf(props && props.storeRoot || api && api.storeRoot));
-  const [theme, setTheme] = (0, import_react22.useState)(readTheme);
-  const [locale, setLocale] = (0, import_react22.useState)(readLocale);
-  const [settings, setSettings] = (0, import_react22.useState)(DEFAULT_SETTINGS);
-  const [savedSnapshot, setSavedSnapshot] = (0, import_react22.useState)(() => JSON.stringify(normalizeSettings(DEFAULT_SETTINGS)));
+  const [projects, setProjects] = (0, import_react23.useState)([]);
+  const [projectId, setProjectId] = (0, import_react23.useState)("");
+  const [storeRoot] = (0, import_react23.useState)(() => storeRootOf(props && props.storeRoot || api && api.storeRoot));
+  const [theme, setTheme] = (0, import_react23.useState)(readTheme);
+  const [locale, setLocale] = (0, import_react23.useState)(readLocale);
+  const [settings, setSettings] = (0, import_react23.useState)(DEFAULT_SETTINGS);
+  const [savedSnapshot, setSavedSnapshot] = (0, import_react23.useState)(() => JSON.stringify(normalizeSettings(DEFAULT_SETTINGS)));
   const settingsKey = JSON.stringify(normalizeSettings(settings));
   const dirty = settingsKey !== savedSnapshot;
-  const [isMock, setIsMock] = (0, import_react22.useState)(true);
-  const [error, setError] = (0, import_react22.useState)("");
-  const [notice, setNotice] = (0, import_react22.useState)("");
-  const [group, setGroup] = (0, import_react22.useState)("all");
-  const [menuFilter, setMenuFilter] = (0, import_react22.useState)("");
-  (0, import_react22.useEffect)(() => {
+  const [isMock, setIsMock] = (0, import_react23.useState)(true);
+  const [error, setError] = (0, import_react23.useState)("");
+  const [notice, setNotice] = (0, import_react23.useState)("");
+  const [group, setGroup] = (0, import_react23.useState)("all");
+  const [menuFilter, setMenuFilter] = (0, import_react23.useState)("");
+  (0, import_react23.useEffect)(() => {
     applyTheme(rootRef.current);
   }, []);
-  (0, import_react22.useEffect)(() => {
+  (0, import_react23.useEffect)(() => {
     if (api && typeof api.storeRoot === "string" && api.storeRoot.trim()) return void 0;
     if (typeof setInterval !== "function") return void 0;
     let tries = 0;
@@ -13426,7 +13840,7 @@ function SettingsPage(props) {
     }, 200);
     return () => clearInterval(id);
   }, []);
-  (0, import_react22.useEffect)(() => {
+  (0, import_react23.useEffect)(() => {
     const boot = async () => {
       if (!storage || typeof storage.listProjects !== "function") return;
       try {
@@ -13606,15 +14020,6 @@ function safeEffect(ctx, label, body) {
     return void 0;
   }, label);
 }
-function ComposerBadge() {
-  return (0, import_react23.createElement)("svg", {
-    viewBox: "0 0 64 64",
-    width: 16,
-    height: 16,
-    "aria-hidden": true,
-    style: { display: "block", pointerEvents: "none" }
-  }, (0, import_react23.createElement)("path", { d: "M6 50 L54 26 L6 8 L6 24 L36 26 L6 28 Z", fill: "currentColor" }));
-}
 function apply(ctx) {
   console.info("[dsh-postapi] client apply \u5DF2\u6267\u884C", { hasTabs: !!ctx.sidebarRightTabs, hasSlots: !!ctx.slots, hasLocale: !!ctx.locale });
   ensureGlobals();
@@ -13638,7 +14043,7 @@ function apply(ctx) {
   )));
   try {
     safeEffect(ctx, "dsh-postapi: composer badge", () => ctx.slots.inject("conversation.composer.dock", () => ctx.slots.register(
-      { name: "conversation.composer.dock", id: "dsh-postapi", order: 5 },
+      { name: "conversation.composer.dock", id: "dsh-postapi", order: 5, inject: (sessionId) => ({ sessionId }) },
       ComposerBadge
     )));
   } catch (err) {
@@ -13650,6 +14055,15 @@ function apply(ctx) {
       if (typeof window !== "undefined" && window.__postapiApi) delete window.__postapiApi;
     };
   });
+  if (typeof ctx.inject === "function") {
+    try {
+      ctx.inject(["inputTriggers", "uiConversation", "sidebarRight", "sessions"], (scope) => {
+        safeEffect(scope, "dsh-postapi: endpoint references", () => installEndpointReferences(scope));
+      });
+    } catch (err) {
+      console.warn("[dsh-postapi] \u63A5\u53E3\u5F15\u7528\u6CE8\u518C\u5931\u8D25\uFF08\u529F\u80FD\u7F3A\u5E2D\uFF0C\u4E0D\u5F71\u54CD\u9875\u7B7E\uFF09\uFF1A", err && err.message);
+    }
+  }
 }
 
     Object.assign(exports, module.exports);

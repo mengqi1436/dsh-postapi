@@ -33,7 +33,7 @@ const deepEq = (a, b, message) => {
 const ALLOWED_CLASSES = new Set([
   'pp-tree', 'pp-tree-row', 'pp-tree-group', 'pp-tree-row-count',
   'pp-tree-node', 'pp-tree-caret',
-  'pp-method', 'pp-ellipsis', 'pp-empty', 'pp-meta',
+  'pp-method', 'pp-ellipsis', 'pp-empty', 'pp-meta', 'pp-ep-at',
 ])
 
 const BANNED_APIS = [/\balert\s*\(/, /\bconfirm\s*\(/, /\bprompt\s*\(/]
@@ -284,7 +284,7 @@ export const tests = [
     },
   },
   {
-    name: 'folder-tree: 目录行有 .pp-tree-caret 箭头，接口行只有 method 徽标 + 名称',
+    name: 'folder-tree: 目录行有 .pp-tree-caret 箭头，接口行为 @ 引用标识 + method 徽标 + 名称',
     async fn() {
       const { FolderTree } = await loadModule(FILE.tree)
       const root = FolderTree({ project: deepProject(), activeEndpointId: '', onPick() {}, onToggle() {}, collapsed: {} })
@@ -297,9 +297,10 @@ export const tests = [
       const ep = endpointRows(root)[0]
       const kids = flatten(ep.children || []).filter((k) => k && typeof k === 'object')
       assert(!kids.some((k) => hasClass(k, 'pp-tree-caret')), '接口行不应有 .pp-tree-caret')
-      assert(kids.length === 2, '接口行应只有方法徽标 + 名称两格，实际 ' + kids.length)
-      assert(hasClass(kids[0], 'pp-method'), '接口行首格应是 .pp-method 徽标')
-      assert(ep.props['data-method'] === undefined && kids[0].props['data-method'] === 'GET', '方法徽标应带 data-method=GET')
+      assert(kids.length === 3, '接口行应为 @ 引用标识 + 方法徽标 + 名称三格，实际 ' + kids.length)
+      assert(hasClass(kids[0], 'pp-ep-at'), '接口行首格应是 .pp-ep-at @ 引用标识')
+      assert(hasClass(kids[1], 'pp-method'), '接口行第二格应是 .pp-method 徽标')
+      assert(kids[1].props['data-method'] === 'GET', '方法徽标应带 data-method=GET')
     },
   },
   {

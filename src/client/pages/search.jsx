@@ -5,6 +5,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
+import { endpointAtClickHandler } from '../shell/EndpointInsert.js'
 
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['search', SearchPage]) // 注册表就绪前入队
 
@@ -293,6 +294,15 @@ export function SearchPage(props) {
                         {item.method
                           ? <span className="pp-method" data-method={item.method}>{item.method}</span>
                           : <span className="pp-search-dot" />}
+                        {g.key === 'endpoints' && (
+                          <span
+                            className="pp-ep-at"
+                            title="引用到会话输入框"
+                            role="button"
+                            aria-label={'引用接口 ' + (item.title || item.id) + ' 到会话输入框'}
+                            onClick={endpointAtClickHandler({ projectId, id: item.id, name: item.title, method: item.method, url: item.url })}
+                          >@</span>
+                        )}
                         <span className="pp-ellipsis pp-search-name">{markParts(item.title, kw)}</span>
                         <span className="pp-meta pp-ellipsis pp-search-sub">
                           {item.url || item.description || ''}

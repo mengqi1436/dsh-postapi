@@ -82,6 +82,8 @@ export function createBridgeStorage() {
   return {
     // 既有 9 方法（签名保持不变）
     listProjects: () => bridgeCall('/storage/listProjects'),
+    // 跨项目接口索引（@ 引用候选用，GET 形态同 listProjects）
+    listEndpoints: () => bridgeCall('/storage/listEndpoints'),
     createProject: (name) => post('createProject', { name }),
     renameProject: (id, name) => post('renameProject', { id, name }),
     deleteProject: (id) => post('deleteProject', { id }),
@@ -213,6 +215,10 @@ export function createStubStorage() {
       return [...projects.values()]
         .map((p) => ({ id: p.id, name: p.name, updatedAt: p.updatedAt }))
         .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
+    },
+    // 桥降级兜底：无数据可索引，@ 引用候选为空（不抛错）
+    listEndpoints() {
+      return []
     },
     createProject(name) {
       const created = emptyProject(makeId('proj_'), String(name ?? '新项目'))
@@ -485,7 +491,7 @@ export function createStubServices() {
 
 /** storage 桥/桩共有的全部方法名（installApi 逐方法包装的事实来源）。 */
 export const STORAGE_METHODS = [
-  'listProjects', 'createProject', 'renameProject', 'deleteProject', 'getProject',
+  'listProjects', 'listEndpoints', 'createProject', 'renameProject', 'deleteProject', 'getProject',
   'saveEndpoint', 'deleteEndpoint', 'saveFolder', 'deleteFolder',
   'moveNode', 'importBundle', 'saveSchema', 'deleteSchema', 'saveEnvironment', 'deleteEnvironment',
   'saveGlobals', 'saveProjectSettings', 'saveFlow', 'saveResponse', 'deleteResponse',

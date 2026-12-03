@@ -18,6 +18,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { applyTheme } from './theme.js'
 import { EmptyState } from './components/EmptyState.jsx'
 import { ContextMenu } from './components/ContextMenu.jsx'
+import { endpointAtClickHandler } from '../shell/EndpointInsert.js'
 
 ;(window.__postapiQueue = window.__postapiQueue || []).push(['overview', OverviewPage]) // 注册表就绪前入队
 
@@ -592,7 +593,13 @@ export function OverviewPage(props) {
               {recent.map((e) => (
                 <tr key={e.id} onClick={() => { window.location.hash = '#/doc/' + encodeURIComponent(e.id) }} data-clickable="true">
                   <td><span className="pp-method" data-method={e.method}>{e.method}</span></td>
-                  <td>{e.name || '-'}</td>
+                  <td><span
+                    className="pp-ep-at"
+                    title="引用到会话输入框"
+                    role="button"
+                    aria-label={'引用接口 ' + (e.name || e.id) + ' 到会话输入框'}
+                    onClick={endpointAtClickHandler({ projectId: project && project.id, id: e.id, name: e.name, method: e.method, url: e.url })}
+                  >@</span>{e.name || '-'}</td>
                   <td className="pp-table-mono pp-muted pp-cell-clip" title={e.url || ''}>{e.url || '-'}</td>
                   <td className="pp-muted">{fmtTime(e.updatedAt)}</td>
                 </tr>

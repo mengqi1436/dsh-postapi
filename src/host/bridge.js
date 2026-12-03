@@ -122,6 +122,32 @@ export async function handlePostapiRequest(req, res, { storage, request, service
     if (key === 'GET /storage/listProjects') {
       return sendOk(res, await storage.listProjects())
     }
+    // 跨项目接口索引（会话 @ 引用候选用）：只回摘要字段，不回全量 endpoint body。
+    // 单项目读取失败按该项目无接口处理（隔离损坏项目，不让一个坏项目拖垮候选菜单）。
+    if (key === 'GET /storage/listEndpoints') {
+      const projects = await storage.listProjects()
+      const items = []
+      for (const project of projects) {
+        try {
+          const full = await storage.getProject(project.id)
+          for (const ep of (full && Array.isArray(full.endpoints) ? full.endpoints : [])) {
+            if (items.length >= 500) return sendOk(res, items)
+            items.push({
+              projectId: project.id,
+              projectName: project.name || '',
+              id: ep.id,
+              name: ep.name || '',
+              method: ep.method || 'GET',
+              url: ep.url || '',
+              updatedAt: ep.updatedAt || '',
+            })
+          }
+        } catch {
+          // 单项目损坏隔离：跳过
+        }
+      }
+      return sendOk(res, items)
+    }
     // POST 形态兼容（client 桥映射 POST /storage/getProject，body 携 projectId），与 GET query 形态同行为同返回
     if (key === 'GET /storage/getProject' || key === 'POST /storage/getProject') {
       const projectId = key.startsWith('POST ')

@@ -4664,3 +4664,50 @@
   color: var(--accent);
   font-weight: var(--fw-medium);
 }
+
+/* —— 会话气泡里的接口引用 chip（EndpointSource.js 的 EndpointReference）——
+   气泡在宿主会话 DOM 里，不在 .pp-scope 作用域内，宿主 token 取不到，
+   所以 token 自带在类上；高度不写 height（行内元素随文字行高自适应，heights 纪律 0 违规）。 */
+.pp-ref-chip {
+  --ref-ink: #6172f3;
+  --ref-ink-soft: rgba(97, 114, 243, 0.10);
+  --ref-border: rgba(97, 114, 243, 0.28);
+  --ref-fs: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  vertical-align: middle;
+  margin: 0 2px;
+  padding: 1px 8px;
+  border: 1px solid var(--ref-border);
+  border-radius: 999px;
+  background: var(--ref-ink-soft);
+  color: var(--ref-ink);
+  font-size: var(--ref-fs);
+  line-height: 18px;
+  max-width: 320px;
+  white-space: nowrap;
+}
+.pp-ref-chip[role="button"] {
+  cursor: pointer;
+}
+.pp-ref-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* —— 接口行的 @ 引用标识（FolderTree / overview 最近接口 / search 接口组）——
+   名称前的可点 @：单击把该接口作为蓝色引用 chip 插进会话输入框（EndpointInsert.js）。
+   默认弱化（三级前景色），悬停点亮 accent；行内元素不写 height（heights 纪律）。 */
+.pp-ep-at {
+  color: var(--fg-tertiary);
+  cursor: pointer;
+  padding: 0 var(--sp-1);
+  font-family: var(--font-mono);
+  user-select: none;
+  flex-shrink: 0;
+}
+.pp-ep-at:hover,
+.pp-ep-at:focus-visible {
+  color: var(--accent);
+}

@@ -14,6 +14,7 @@
 //   落点提示只变文字色不变布局（data-drop="true"，样式见 design-tokens.css 尾部新增规则）。
 import { useRef, useState } from 'react'
 import { EmptyState } from './EmptyState.jsx'
+import { endpointAtClickHandler } from '../../shell/EndpointInsert.js'
 
 /** 缩进步长 16px。 */
 const INDENT_STEP = 'var(--sp-4)'
@@ -266,7 +267,7 @@ export function FolderTree({ project, activeEndpointId, onPick, onToggle, collap
     'data-drop': dropHint && dropHint.kind === kind && dropHint.id === id ? 'true' : undefined,
   })
 
-  /** 接口行：method 徽标 + 名称（无箭头，缩进比父目录多一个步长）。 */
+  /** 接口行：@ 引用标识（单击插入会话）+ method 徽标 + 名称（无箭头，缩进比父目录多一个步长）。 */
   const renderEndpoint = (ep, depth) => (
     <div
       key={ep.id}
@@ -278,6 +279,13 @@ export function FolderTree({ project, activeEndpointId, onPick, onToggle, collap
       onContextMenu={contextMenuAt('endpoint', ep.id)}
       {...rowDropProps('endpoint', ep.id)}
     >
+      <span
+        className="pp-ep-at"
+        title="引用到会话输入框"
+        role="button"
+        aria-label={'引用接口 ' + (ep.name || ep.id) + ' 到会话输入框'}
+        onClick={endpointAtClickHandler({ projectId: project && project.id, id: ep.id, name: ep.name, method: ep.method, url: ep.url })}
+      >@</span>
       <span className="pp-method" data-method={ep.method}>{ep.method}</span>
       <span className="pp-ellipsis">{ep.name || '未命名接口'}</span>
     </div>
