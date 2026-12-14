@@ -2,6 +2,18 @@
 
 本项目版本遵循语义化版本；发布包见 https://www.npmjs.com/package/dsh-postapi 。
 
+## 0.4.2 — 对齐 dsh 0.3.0-rc.2
+
+### 变更
+
+- **dsh 0.3.0-rc.2 拆解结论：对本插件零运行时差异**。逐包对比 rc.1 ↔ rc.2 产物：主包 `lib/` 0 文件差异（本次仅文档与依赖版本号）；`dsh-plugin-manager`、`dsh-client-locale`、`dsh-client-ui-sidebar-right` 的 `lib/` 同为 0 差异；`dsh-app-boot` 的变化是 CUA 迁移钩子与 yaml 依赖由内联改外部导入，`evaluatePluginCompatibility` 函数体逐字节一致；`dsh-official-bundles` 仅 CUA 相关清单增删（`@deepseek-ai/dsh-cua-bundle` 移除、`cua-mcp` 独立 profile），sidebar-right 相关清单未动。rc.2 唯一移除的包 `@deepseek-ai/dsh-cua-bundle` 与本插件无关。0.4.1 的 `engines.dsh`（`>=0.2.1-rc.2 <0.4.0-0`）已覆盖 rc.2，无需再改。
+- README 安装示例：sidebar-right 钉版随最新宿主改 0.3.0-rc.2（其 `lib/` 与 rc.1 逐字节一致），本插件示例同步 0.4.2。补齐 `package-lock.json` 根块 version/engines 与 `package.json` 一致（0.4.1 未随包同步，本次修正）。
+
+### 测试
+
+- 宿主兼容门实测（`evaluatePluginCompatibility` 取自本机运行中宿主 0.3.0-rc.1 安装；函数体与 rc.2 逐字节一致，结论对 rc.2 等效）：`>=0.2.1-rc.2 <0.4.0-0` 对 dsh `0.3.0-rc.2` 兼容（返回 undefined）；对照旧范围 `>=0.2.1-rc.2 <0.3.0-0` 对 rc.2 判 `incompatible-version`。
+- 全量 `npm run verify`（构建 + vm 产物冒烟 + 516 用例 + 30 项宿主侧端到端冒烟）通过，失败 0；`dist/client.js` 同步重建，产物与仓库版本逐字节一致（client 源码未动）。
+
 ## 0.4.1 — 兼容 dsh 0.3.x
 
 ### 变更
