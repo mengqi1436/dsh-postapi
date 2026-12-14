@@ -1,6 +1,6 @@
 {
   "name": "dsh-postapi",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": false,
   "type": "module",
   "description": "DSH plugin: API workspace (docs, debug, mock, schema, env, history, tests, import/export, flow, search) inside the official right sidebar",
@@ -26,7 +26,7 @@
   "homepage": "https://github.com/mengqi1436/dsh-postapi#readme",
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "scripts": {
     "build": "node build.mjs",

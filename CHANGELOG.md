@@ -2,6 +2,17 @@
 
 本项目版本遵循语义化版本；发布包见 https://www.npmjs.com/package/dsh-postapi 。
 
+## 0.4.1 — 兼容 dsh 0.3.x
+
+### 变更
+
+- **`engines.dsh` 覆盖 0.3.x（`>=0.2.1-rc.2 <0.3.0-0` → `>=0.2.1-rc.2 <0.4.0-0`）**：0.2.1-rc.2 起的兼容性检查只读 `engines.dsh` 且预发布版参与匹配，旧范围对 dsh 0.3.0-rc.1 判 `incompatible-version` 直接拒装（经宿主 `evaluatePluginCompatibility` 实测复现）。核对 0.3 清单解析面后确认本插件配置形态不变：`dsh.bundle.patch`、`dsh.client.platform/inject` 与官方 0.3.0-rc.1 bundle 同形；依赖的 `@deepseek-ai/dsh-client-locale`、`@deepseek-ai/dsh-client-ui-sidebar-right` 仍随 0.3.0-rc.1 发布，`sidebarRightTabs` face 与 `sidebar.right.pane.tab(.title)`、`conversation.composer.dock` slot 均在；client 产物 React 仅走 external `require('react')` classic createElement（宿主已升 React 19，createElement 保留），无 `react-dom`/已移除 API。
+- README 版本行与安装示例同步（sidebar-right 示例钉到 0.3.0-rc.1，本插件示例改 0.4.1）。
+
+### 测试
+
+- 全量 `npm run verify`（构建 + vm 产物冒烟 + 516 用例 + 30 项宿主侧端到端冒烟）通过，失败 0；`dist/client.js` 同步重建。
+
 ## 0.4.0 — 接口蓝色引用（@ 标识单击插入）
 
 ### 新增
